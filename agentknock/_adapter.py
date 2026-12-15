@@ -11,6 +11,7 @@ DESIGN-0001 D0/D1 契約 + v0.3.1 TOCTOU 封鎖:
 
 from datetime import datetime, timezone
 from pathlib import Path
+import re
 import sys
 from typing import Any, Final, Optional, Sequence
 
@@ -35,17 +36,24 @@ except ImportError:
     except Exception:
         _win_console = None  # type: ignore[assignment]
 
-from console_injector import (
-    AGY_BASE_DIR,
-    BRAIN_DIR,
-    PRESENCE_DIR,
-    REGISTRY_DIR,
-    UUID_REGEX,
-    list_recipients,
+from agentknock._contract import (
+    AGY_BASE_SUBDIR,
+    REGISTRY_DIRNAME,
+    UUID_REGEX as UUID_REGEX_PATTERN,
+)
+from agentknock._locale import (
     resolve_output_locale,
     resolve_wake_locale,
     resolve_wake_prompt,
 )
+from agentknock.core.probe import FileLockLivenessProbe
+from agentknock.core.registry import FileSystemAliasRegistry
+
+UUID_REGEX: Final[re.Pattern[str]] = re.compile(UUID_REGEX_PATTERN)
+AGY_BASE_DIR: Path = Path.home() / AGY_BASE_SUBDIR
+BRAIN_DIR: Path = AGY_BASE_DIR / "brain"
+PRESENCE_DIR: Path = AGY_BASE_DIR / "presence"
+REGISTRY_DIR: Path = AGY_BASE_DIR / REGISTRY_DIRNAME
 
 DEFAULT_ALLOWED_IMAGES: Final[tuple[str, ...]] = ("agy.exe",)
 
@@ -343,9 +351,8 @@ def _run_doctor(adapter: Optional["_AgyAdapter"] = None) -> dict[str, Any]:
     )
     active_aliases = sorted(
         r["alias"]
-        for r in list_recipients(
-            registry_dir=adp.registry_dir,
-            presence_dir=adp.presence_dir,
+        for r in FileSystemAliasRegistry(registry_dir=adp.registry_dir).list_active(
+            probe=FileLockLivenessProbe(presence_dir=adp.presence_dir)
         )
     )
     active_set = set(active_aliases)

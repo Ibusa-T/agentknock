@@ -47,7 +47,7 @@ watch = ["watchdog>=4.0.0"]
 # 同ディレクトリの agent_tools.py 等の無関係なファイルはパッケージに含めない。
 [tool.setuptools]
 packages = ["agentknock", "agentknock.core", "agentknock.adapters"]
-py-modules = ["console_injector", "_contract", "_registry", "_watcher"]
+py-modules = ["console_injector", "_contract", "_registry"]
 
 # ネイティブ拡張 (_win_console) のビルドは setup.py (cythonize / zig) が担う。
 # MSVC がある環境:  uv run python setup.py build_ext --inplace
