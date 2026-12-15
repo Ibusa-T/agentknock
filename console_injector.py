@@ -21,6 +21,7 @@ import os
 import re
 import sys
 import uuid
+import warnings
 from pathlib import Path
 from typing import Optional, Dict, Any
 
@@ -70,6 +71,25 @@ from _registry import (
     register_self,
     unregister_self,
     _resolve_alias_from_registry,
+)
+
+warnings.warn(
+    (
+        "console_injector は v0.2互換モジュール。agentknock パッケージ(agentknock.*)へ移行してください。"
+        "2026年内に削除予定。"
+        "移行先は agentknock (send, list_recipients, register_self, unregister_self)、"
+        "agentknock.core.mailbox (Mailbox, validate_sender, sanitize_title, attributed_title)、"
+        "agentknock.core.watcher (ResidentWatcher)、"
+        "agentknock.adapters.agy (AgyDeliveryAdapter, resolve_wake_prompt, WAKE_NUDGE_CATALOG 等)、"
+        "agentknock.cli (python -m agentknock watch)、"
+        "agentknock.mcp_server (run_stdio_server) です"
+        "（CLI の doctor / --doctor / --undelivered-file および公開 API としての "
+        "resolve_locale / resolve_wake_locale / resolve_output_locale / "
+        "create_external_message / validate_and_load_message / on_undelivered_file_created "
+        "への直接代替はありません）。"
+    ),
+    DeprecationWarning,
+    stacklevel=2,
 )
 
 

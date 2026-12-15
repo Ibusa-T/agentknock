@@ -21,6 +21,7 @@ from pathlib import Path
 import re
 from typing import Callable, Optional
 import uuid
+import warnings
 
 try:
     from ._contract import (
@@ -42,6 +43,21 @@ except ImportError:
         Recipient,
         RegistryEntry,
     )
+
+warnings.warn(
+    (
+        "_registry は v0.2互換モジュール。agentknock パッケージ(agentknock.*)へ移行してください。"
+        "2026年内に削除予定。"
+        "移行先は agentknock.core.registry (FileSystemAliasRegistry, is_valid_alias) "
+        "および agentknock (list_recipients, register_self, unregister_self) です"
+        "（モジュール直下の _resolve_alias_from_registry / is_valid_uuid / "
+        "DEFAULT_PRESENCE_DIR / DEFAULT_AGY_BASE_DIR / DEFAULT_REGISTRY_DIR / "
+        "DEFAULT_TTL_SECONDS / DEFAULT_AGY_CAPABILITIES や "
+        "register_self の ttl_iso・require_live_lock 引数に同一シグネチャの代替はありません）。"
+    ),
+    DeprecationWarning,
+    stacklevel=2,
+)
 
 _ALIAS_RE = re.compile(ALIAS_PATTERN)
 _UUID_RE = re.compile(UUID_REGEX, re.IGNORECASE)

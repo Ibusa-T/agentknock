@@ -21,6 +21,21 @@ Invariants this shape enforces:
 from __future__ import annotations
 
 from typing import Optional, Protocol, TypedDict, runtime_checkable
+import warnings
+
+warnings.warn(
+    (
+        "_contract は v0.2互換モジュール。agentknock パッケージ(agentknock.*)へ移行してください。"
+        "2026年内に削除予定。"
+        "型・定数・プロトコルの移行先は agentknock._contract、"
+        "公開API(send / list_recipients)は agentknock、"
+        "監視プロトコル相当は agentknock.core.watcher.ResidentWatcher を使用してください"
+        "（旧 D0 スタブ send / list_recipients / _resolve_alias_from_registry や "
+        "PublicApi / _AgyAdapter / _Watcher 同名プロトコルそのものへの直接代替はありません）。"
+    ),
+    DeprecationWarning,
+    stacklevel=2,
+)
 
 # ---- alias / sender format (kept in sync with ALLOWED_SENDERS) --------------
 ALIAS_PATTERN: str = r"^[a-zA-Z0-9_-]{1,64}$"
