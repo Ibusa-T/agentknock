@@ -26,6 +26,11 @@ from agentknock._contract import (
     DeadLetterStore,
     MessagePayload,
 )
+from agentknock.core.pathsafe import (
+    ensure_within_root,
+    is_safe_path_id,
+    require_safe_path_id,
+)
 
 SENDER_FORMAT_REGEX: Final[re.Pattern[str]] = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 _UUID_RE: Final[re.Pattern[str]] = re.compile(UUID_REGEX, re.IGNORECASE)
@@ -62,6 +67,13 @@ def validate_sender(
         if sender_id not in effective_allowed:  # type: ignore[operator]
             return False
     return True
+
+
+def validate_content(content: object) -> str:
+    """P1: content は空白のみでない str でなければならない。違反時は ValueError。"""
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("content must be a non-empty string (not whitespace-only)")
+    return content
 
 
 def sanitize_title(title: object, max_len: int = _TITLE_MAX_LEN) -> str:
@@ -180,7 +192,10 @@ class Mailbox:
     def get_messages_dir(self, recipient_id: str) -> Path:
         if self.direct_mode:
             return self.root_dir / "messages"
-        return self.root_dir / recipient_id / ".system_generated" / "messages"
+        # P2: recipient_id は安全な単一パス識別子のみ。brain 外への脱出を封鎖する。
+        require_safe_path_id(recipient_id, what="recipient_id")
+        messages_dir = self.root_dir / recipient_id / ".system_generated" / "messages"
+        return ensure_within_root(self.root_dir, messages_dir, what="messages dir")
 
     def get_undelivered_dir(self, recipient_id: str) -> Path:
         return self.get_messages_dir(recipient_id) / "undelivered"
@@ -200,6 +215,7 @@ class Mailbox:
         """
         if not validate_sender(sender):
             raise ValueError(f"Invalid sender ID: {sender!r}")
+        validate_content(content)  # P1
 
         messages_dir = self.get_messages_dir(recipient_id)
         undelivered_dir = self.get_undelivered_dir(recipient_id)
@@ -240,7 +256,9 @@ class Mailbox:
         recipient_id: str,
         message_id: str,
     ) -> Optional[MessagePayload]:
+        require_safe_path_id(message_id, what="message_id")  # P2
         json_path = self.get_messages_dir(recipient_id) / f"{message_id}.json"
+        ensure_within_root(self.root_dir, json_path, what="message json")
         if not json_path.is_file():
             return None
         return self._load_json(json_path)
@@ -252,6 +270,9 @@ class Mailbox:
         """
         path = Path(marker_path)
         message_id = path.name.removesuffix(".json")
+        # P2: 安全でない識別子は fail-closed で None（watcher が validation_failed として隔離する）。
+        if not is_safe_path_id(message_id):
+            return None
 
         if path.parent.name == "undelivered":
             json_path = path.parent.parent / f"{message_id}.json"

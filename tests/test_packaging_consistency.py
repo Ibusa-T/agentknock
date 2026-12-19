@@ -4,8 +4,8 @@
 D6: Packaging consistency.
 
 Reads `[tool.setuptools]` from `pyproject.toml` and verifies:
-  (a) every dotted name in `packages` and `py-modules` points to an actual
-      file in the repository, and no runtime root `.py` is left unclassified;
+  (a) every dotted name in `packages` (and any `py-modules`, if present) points to
+      an actual file in the repository, and no runtime root `.py` is left unclassified;
   (b) every module that WILL be shipped (via `packages` / `py-modules`) only
       imports modules that will ALSO be shipped — i.e. no shipped module
       depends on a root file that is deliberately excluded from the wheel
@@ -198,18 +198,18 @@ def _format_sorted(items: Iterable[str]) -> str:
 
 def test_pyproject_has_setuptools_packages_and_py_modules():
     """
-    Baseline: `[tool.setuptools]` exists in `pyproject.toml` and declares BOTH
-    `packages` (for `agentknock/`) and `py-modules` (for root flat modules).
-    If this fails every downstream D6 assertion is meaningless.
+    Baseline: `[tool.setuptools]` exists in `pyproject.toml`, declares `packages`
+    (for `agentknock/`), and configures `py-modules` as a list (empty after v0.4
+    legacy root module removal).
     """
     cfg = _load_setuptools_config()
     assert cfg["packages"], (
         "pyproject.toml [tool.setuptools] must declare `packages` "
         "for the agentknock package tree."
     )
-    assert cfg["py-modules"], (
-        "pyproject.toml [tool.setuptools] must declare `py-modules` "
-        "for root flat modules (v0.2 compat: console_injector, _contract, _registry; _watcher removed in v0.4 Step2a)."
+    assert isinstance(cfg["py-modules"], list), (
+        "pyproject.toml [tool.setuptools] `py-modules` must be a list "
+        "(empty [] after v0.4 legacy module removal)."
     )
 
 
@@ -305,9 +305,9 @@ def test_distributed_modules_do_not_import_non_distributed_root_modules():
             if imported in non_distributed_root:
                 violations.append(f"{mod} → {imported}")
     assert not violations, (
-        "Distributed modules depend on root `.py` files that are NOT shipped "
-        f"(see [tool.setuptools] py-modules). These imports would ImportError "
-        f"at runtime in a wheel install:\n  "
+        "Distributed modules depend on non-distributed root `.py` files "
+        "(not shipped in the wheel). These imports would ImportError "
+        "at runtime in a wheel install:\n  "
         + "\n  ".join(violations)
     )
 

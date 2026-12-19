@@ -29,10 +29,10 @@ from tests._depgraph import (
 # ---------------------------------------------------------------------------
 LEGACY_ROOT_MODULES: frozenset[str] = frozenset(
     {
-        "console_injector",  # v0.2 旧一体モジュール（v0.4 Step1 で一方向シム化）
-        "_contract",  # v0.2 旧プロトコル定義（agentknock._contract へ移行済み）
-        "_registry",  # v0.2 旧エイリアス台帳（core.registry へ移行済み）
-        "_watcher",  # v0.2 旧受信ウォッチャ（core.watcher へ移行・v0.4 Step2a で撤去済み。再導入検知用に保持）
+        "console_injector",  # v0.2 旧一体モジュール（v0.4 S2 で削除済み。再導入検知用に保持）
+        "_contract",  # v0.2 旧プロトコル定義（v0.4 S2 で削除済み。再導入検知用に保持）
+        "_registry",  # v0.2 旧エイリアス台帳（v0.4 S2 で削除済み。再導入検知用に保持）
+        "_watcher",  # v0.2 旧受信ウォッチャ（v0.4 Step2a で撤去済み。再導入検知用に保持）
     }
 )
 
@@ -47,7 +47,6 @@ ENTRYPOINTS: frozenset[str] = frozenset(
         "agentknock.__main__",  # `python -m agentknock` 実行入口
         "agentknock.cli",  # CLI / WatchDaemon 実行入口
         "agentknock.mcp_server",  # MCP stdio サーバ入口
-        "console_injector",  # v0.2 互換公開入口/CLI (py-modules)
     }
 )
 
@@ -165,7 +164,7 @@ def test_d3_legacy_root_cluster_import_allowlist() -> None:
 
 def test_d4_no_unexpected_orphan_modules() -> None:
     """
-    D4: エントリポイント (agentknock, __main__, cli, mcp_server, console_injector) から
+    D4: エントリポイント (agentknock, __main__, cli, mcp_server) から
     到達できないモジュールは ORPHAN_ALLOWLIST に列挙されたもののみ許可する。
     """
     modules = discover_modules(REPO_ROOT, include_tests=False)

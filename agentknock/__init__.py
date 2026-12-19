@@ -24,7 +24,7 @@ from agentknock._contract import (
     LivenessProbe,
     Recipient,
 )
-from agentknock.core.mailbox import Mailbox
+from agentknock.core.mailbox import Mailbox, validate_content
 from agentknock.core.probe import FileLockLivenessProbe
 from agentknock.core.registry import (
     DEFAULT_TTL_SEC,
@@ -56,6 +56,7 @@ class AgentKnock:
         """
         if not is_valid_alias(recipient):
             raise ValueError(f"Invalid recipient alias: {recipient!r}")
+        validate_content(content)  # P1: str でない / 空白のみは宛先解決の前に拒否
         target_id = self.registry.resolve(recipient, probe=self.probe)
         if target_id is None:
             raise LookupError(f"Recipient alias not found or inactive: {recipient!r}")

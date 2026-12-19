@@ -99,13 +99,9 @@ def test_clean_import_without_native_cython_extension() -> None:
     probe = (
         "sys.modules['_win_console'] = None\n"
         "import agentknock.adapters.agy as agy_mod\n"
-        "import agentknock._adapter as legacy_adp\n"
         "import agentknock.cli\n"
-        "import console_injector\n"
         "assert agy_mod._win_console is not None\n"
         "assert agy_mod._win_console._BACKEND == 'ctypes'\n"
-        "assert legacy_adp._win_console is not None\n"
-        "assert legacy_adp._win_console._BACKEND == 'ctypes'\n"
         "assert 'pyximport' not in sys.modules\n"
     )
     proc = _run_isolated_import(probe)
@@ -121,8 +117,6 @@ def test_clean_import_without_native_cython_extension() -> None:
         "agentknock",
         "agentknock.adapters._win_console_ctypes",
         "agentknock.adapters.agy",
-        "agentknock._adapter",
-        "console_injector",
     ),
 )
 def test_windows_specific_modules_do_not_crash_on_import_non_win32(

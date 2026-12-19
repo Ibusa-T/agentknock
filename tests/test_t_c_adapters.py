@@ -15,7 +15,7 @@ if str(_AGENTKNOCK_DIR) not in sys.path:
 from agentknock.adapters.callback import CallbackDeliveryAdapter
 from agentknock.adapters.agy import AgyDeliveryAdapter
 from agentknock.adapters.outbox import OutboxDeliveryAdapter, ClaudeSessionLivenessProbe
-from agentknock.testing import assert_send_cannot_reach
+from agentknock.testing import assert_send_cannot_reach, assert_send_closure_cannot_reach
 from agentknock.core.mailbox import Mailbox
 from agentknock.core.registry import FileSystemAliasRegistry
 
@@ -42,15 +42,22 @@ def test_a1_wake_signature_has_no_text_argument():
 def test_b1_assert_send_cannot_reach_passes():
     """
     【B1 受入条件】:
-    testing.py の assert_send_cannot_reach() を console_injector.py および
-    agentknock/__init__.py に実行して PASS することを確認する。
+    testing.py の検査を agentknock/__init__.py の send に実行して PASS することを確認する。
+    S1: 旧 console_injector.py ではなく、浅い検査（クラス内メソッド AgentKnock.send を含む）と
+    推移閉包検査（import 閉包＋名前一致の到達関数）の両方を実施する。
     """
     root_dir = Path(__file__).parent.parent
-    ci_file = root_dir / "console_injector.py"
     init_file = root_dir / "agentknock" / "__init__.py"
 
-    assert_send_cannot_reach(ci_file, entry_func_name="send")
     assert_send_cannot_reach(init_file, entry_func_name="send")
+    assert_send_cannot_reach(init_file, entry_func_name="send", entry_class="AgentKnock")
+    closure = assert_send_closure_cannot_reach(
+        init_file,
+        "send",
+        package_root=root_dir,
+        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+    )
+    assert "agentknock.core.mailbox" in closure
 
 
 def test_br1_gemini_to_claude_outbox_roundtrip(tmp_path):

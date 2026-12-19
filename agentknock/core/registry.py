@@ -31,6 +31,7 @@ from agentknock._contract import (
     Recipient,
     RegistryEntry,
 )
+from agentknock.core.pathsafe import is_safe_path_id, require_safe_path_id
 
 _ALIAS_RE: Final[re.Pattern[str]] = re.compile(ALIAS_PATTERN)
 _UUID_RE: Final[re.Pattern[str]] = re.compile(UUID_REGEX, re.IGNORECASE)
@@ -103,6 +104,8 @@ class FileSystemAliasRegistry(AliasRegistry):
             )
         if not isinstance(target_id, str) or not target_id.strip():
             raise ValueError("target_id must be a non-empty string")
+        # P2: target_id は後段でパス要素として使われるため安全な単一識別子のみ許可する。
+        require_safe_path_id(target_id, what="target_id")
         if not isinstance(role, str):
             role = str(role)
 
@@ -172,6 +175,8 @@ class FileSystemAliasRegistry(AliasRegistry):
         if alias != expected_alias or not is_valid_alias(alias):
             return None
         if not isinstance(conv_id, str) or not conv_id.strip():
+            return None
+        if not is_safe_path_id(conv_id):  # P2: 不正な識別子を持つ台帳エントリは無視
             return None
 
         expiry = _parse_iso_utc(ttl_str)

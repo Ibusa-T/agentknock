@@ -42,12 +42,12 @@ Repository = "https://github.com/Ibusa-T/agentknock"
 [project.optional-dependencies]
 watch = ["watchdog>=4.0.0"]
 
-# agentknock (v0.3) は公開パッケージ agentknock/ (core/ adapters/ を含む) を配布する。
-# v0.2 互換のため従来のフラットモジュール (console_injector 等) も py-modules として併置する。
+# agentknock (v0.4) は公開パッケージ agentknock/ (core/ adapters/ を含む) のみを配布する。
+# 旧 v0.2 フラットモジュール (console_injector 等) は削除済みのため py-modules は空とする。
 # 同ディレクトリの agent_tools.py 等の無関係なファイルはパッケージに含めない。
 [tool.setuptools]
 packages = ["agentknock", "agentknock.core", "agentknock.adapters"]
-py-modules = ["console_injector", "_contract", "_registry"]
+py-modules = []
 
 # ネイティブ拡張 (_win_console) のビルドは setup.py (cythonize / zig) が担う。
 # MSVC がある環境:  uv run python setup.py build_ext --inplace

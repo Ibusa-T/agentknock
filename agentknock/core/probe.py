@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from agentknock._contract import AGY_BASE_SUBDIR, LivenessProbe
+from agentknock.core.pathsafe import ensure_within_root, is_safe_path_id
 
 
 class AlwaysAliveProbe(LivenessProbe):
@@ -45,7 +46,14 @@ class FileLockLivenessProbe(LivenessProbe):
     def is_alive(self, target_id: str) -> bool:
         if not isinstance(target_id, str) or not target_id.strip():
             return False
+        # P2: 安全でない識別子は「生存していない」(fail-closed)。presence_dir 外は参照しない。
+        if not is_safe_path_id(target_id):
+            return False
         lock_path = self.presence_dir / f"{target_id}{self.lock_extension}"
+        try:
+            ensure_within_root(self.presence_dir, lock_path, what="presence lock")
+        except ValueError:
+            return False
         if not lock_path.is_file():
             return False
         if self.extra_checker is not None:

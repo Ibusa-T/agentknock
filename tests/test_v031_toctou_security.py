@@ -32,10 +32,13 @@ from agentknock.adapters.agy import (
     AgyDeliveryAdapter,
     AgyLockLivenessProbe,
 )
-import agentknock._adapter as legacy_adp
 from agentknock.core.mailbox import Mailbox
 from agentknock.core.watcher import ResidentWatcher
-from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_cannot_reach
+from agentknock.testing import (
+    DEFAULT_FORBIDDEN_SYMBOLS,
+    assert_send_cannot_reach,
+    assert_send_closure_cannot_reach,
+)
 
 
 # ============================================================================
@@ -67,10 +70,6 @@ def test_inject_console_input_fail_closed_without_expected_start_time():
     assert adapter._inject(os.getpid(), "hello", expected_start_time=0) is False
     assert adapter.last_wake_detail is not None
     assert adapter.last_wake_detail["reason"] == "invalid_pid_or_start_time"
-
-    legacy = legacy_adp._AgyAdapter()
-    assert legacy._inject(os.getpid(), "hello") is False
-    assert legacy._inject(os.getpid(), "hello", expected_start_time=0) is False
 
 
 # ============================================================================
@@ -621,7 +620,6 @@ def test_inject_fail_closed_rejects_bool_and_invalid_pid_without_win32_calls(mon
     bad_pids = [0, -1, True, False]
 
     adapter = AgyDeliveryAdapter()
-    legacy = legacy_adp._AgyAdapter()
 
     for bad_st in bad_start_times:
         assert wc.inject_console_input_verified(4242, bad_st, "wake") == (  # type: ignore[arg-type]
@@ -633,7 +631,6 @@ def test_inject_fail_closed_rejects_bool_and_invalid_pid_without_win32_calls(mon
         assert adapter._inject(4242, "wake", expected_start_time=bad_st) is False  # type: ignore[arg-type]
         assert adapter.last_wake_detail is not None
         assert adapter.last_wake_detail["reason"] == "invalid_pid_or_start_time"
-        assert legacy._inject(4242, "wake", expected_start_time=bad_st) is False  # type: ignore[arg-type]
 
     for bad_pid in bad_pids:
         assert wc.inject_console_input_verified(bad_pid, valid_ft, "wake") == (  # type: ignore[arg-type]
@@ -645,7 +642,6 @@ def test_inject_fail_closed_rejects_bool_and_invalid_pid_without_win32_calls(mon
         assert adapter._inject(bad_pid, "wake", expected_start_time=valid_ft) is False  # type: ignore[arg-type]
         assert adapter.last_wake_detail is not None
         assert adapter.last_wake_detail["reason"] == "invalid_pid_or_start_time"
-        assert legacy._inject(bad_pid, "wake", expected_start_time=valid_ft) is False  # type: ignore[arg-type]
 
     assert fake_k32.events == []
 
@@ -1182,25 +1178,22 @@ def test_win_console_ctypes_packaging_and_no_root_stub():
     """TC-3-02: Verify root _win_console.py is gone, pyximport is unused, and fallback resolves to ctypes."""
     repo_root = Path(__file__).resolve().parent.parent
     assert not (repo_root / "_win_console.py").exists()
+    assert not (repo_root / "agentknock" / "_adapter.py").exists()
 
-    for rel in ("agentknock/adapters/agy.py", "agentknock/_adapter.py"):
+    for rel in ("agentknock/adapters/agy.py",):
         src = (repo_root / rel).read_text(encoding="utf-8")
         assert "pyximport" not in src
         assert "_win_console_ctypes" in src
 
     assert agy_mod._win_console is not None
     assert getattr(agy_mod._win_console, "_BACKEND", None) in ("ctypes", "cython")
-    assert legacy_adp._win_console is not None
-    assert getattr(legacy_adp._win_console, "_BACKEND", None) in ("ctypes", "cython")
 
     # Isolated subprocess test simulating missing _win_console Cython extension -> pure ctypes fallback
     probe_code = (
         "import sys\n"
         "sys.modules['_win_console'] = None\n"
         "import agentknock.adapters.agy as agy_mod\n"
-        "import agentknock._adapter as legacy_adp\n"
         "assert agy_mod._win_console._BACKEND == 'ctypes'\n"
-        "assert legacy_adp._win_console._BACKEND == 'ctypes'\n"
         "assert 'pyximport' not in sys.modules\n"
     )
     proc = subprocess.run(
@@ -1211,21 +1204,6 @@ def test_win_console_ctypes_packaging_and_no_root_stub():
         check=False,
     )
     assert proc.returncode == 0, f"Subprocess fallback check failed: {proc.stderr}"
-
-
-def test_legacy_run_doctor_reports_backend_and_toctou_hardened(tmp_path: Path):
-    """TC-3-03: _run_doctor() outputs win_console_backend and toctou_hardened=True."""
-    adapter = legacy_adp._AgyAdapter(
-        base_dir=tmp_path,
-        brain_dir=tmp_path / "brain",
-        presence_dir=tmp_path / "presence",
-        registry_dir=tmp_path / "registry",
-    )
-    report = legacy_adp._run_doctor(adapter=adapter)
-    assert report["status"] == "ok"
-    assert report["native_extension_loaded"] is True
-    assert report["win_console_backend"] in ("ctypes", "cython")
-    assert report["toctou_hardened"] is True
 
 
 def test_watcher_audit_and_last_wake_detail_never_leak_content_or_nudge(tmp_path: Path, monkeypatch):
@@ -1305,5 +1283,20 @@ def test_r2_forbidden_symbols_include_v031_toctou_symbols():
     assert not missing, f"Missing R2 forbidden symbols: {sorted(missing)}"
 
     repo_root = Path(__file__).resolve().parent.parent
-    assert_send_cannot_reach(repo_root / "console_injector.py", entry_func_name="send")
-    assert_send_cannot_reach(repo_root / "agentknock" / "__init__.py", entry_func_name="send")
+    # S1: 旧 console_injector.send ではなく、実装系（AgentKnock.send / Mailbox.post 等）と
+    # その import 閉包を推移的に検査する。薄い委譲ラッパーだけを検査して空振りしないこと。
+    closure = assert_send_closure_cannot_reach(
+        repo_root / "agentknock" / "__init__.py",
+        "send",
+        package_root=repo_root,
+        extra_roots=(
+            ("send", "AgentKnock"),
+            ("post", "Mailbox"),
+            ("resolve", "FileSystemAliasRegistry"),
+            ("is_alive", "FileLockLivenessProbe"),
+        ),
+    )
+    assert {"agentknock.core.mailbox", "agentknock.core.registry", "agentknock.core.probe"} <= closure
+    assert_send_cannot_reach(
+        repo_root / "agentknock" / "__init__.py", entry_func_name="send", entry_class="AgentKnock"
+    )
