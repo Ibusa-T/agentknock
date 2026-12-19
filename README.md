@@ -465,8 +465,8 @@ the checklist. The obligations:
    out-of-process? R-M1).
 4. Publish a `SCOPE_<ADAPTER>.md` next to your adapter (B4).
 5. Ship an R2 structural test using
-   `agentknock.testing.assert_send_cannot_reach(...)` with your adapter's
-   forbidden set (B1).
+   `agentknock.testing.assert_send_closure_cannot_reach(...)` (or
+   `assert_send_cannot_reach(...)`) with your adapter's forbidden set (B1).
 
 ---
 
@@ -495,24 +495,32 @@ from its own constructor-time locale settings).
 On top of that, `send()`'s static call graph does not reach any
 `DeliveryAdapter` at all. The AST test
 [`tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`](./tests/test_d4_r2_r1_invariants.py)
-parses the module hosting `send()`, walks its AST transitively, and fails
-closed if any forbidden symbol or dynamic import appears. For **any new
-adapter**, the standard test helper is:
+walks the `agentknock.*` import closure starting from `send()` (including
+`AgentKnock.send`, `Mailbox.post`, `FileSystemAliasRegistry.resolve`, and
+`FileLockLivenessProbe.is_alive`) and checks name-matched call targets,
+failing closed if any forbidden symbol, `"CONIN$"` literal, or dynamic import
+appears. For **any new adapter**, the recommended closure test helper is:
 
 ```python
 from pathlib import Path
-from agentknock.testing import assert_send_cannot_reach
+from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
 
 def test_r2_for_my_adapter():
-    assert_send_cannot_reach(
-        Path("agentknock/core/mailbox.py"),
+    assert_send_closure_cannot_reach(
+        Path("agentknock/__init__.py"),
         entry_func_name="send",
-        forbidden_symbols=frozenset({"my_adapter", "my_wake_api", "..."}),
+        package_root=Path("."),
+        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+        forbidden_symbols=DEFAULT_FORBIDDEN_SYMBOLS | frozenset({"my_adapter", "my_wake_api"}),
     )
 ```
 
-Shipping an R2 test alongside your adapter is an **obligation** of the
-Adapter Authoring Checklist (B1).
+`assert_send_cannot_reach(module_path, entry_func_name=..., entry_class=...)`
+is a shallow single-function/class-method AST check (it inspects only the
+specified function or method body without following callees), whereas
+`assert_send_closure_cannot_reach(...)` covers transitive `agentknock.*`
+closures. Shipping an R2 test alongside your adapter is an **obligation** of
+the Adapter Authoring Checklist (B1).
 
 Two runtime siblings back it up for the core:
 `test_r2_send_with_win_console_unavailable` removes `_win_console` from

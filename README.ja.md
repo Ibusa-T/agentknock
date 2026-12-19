@@ -379,7 +379,7 @@ alias は次の両方を満たさなければなりません:
 2. `wake(target_id) -> bool` を **text 引数なし**で実装する（A1）。
 3. `consumes_marker_on_wake` を選ぶ（`wake()` が同期的に配送完了するか、受信側が自分でマーカーを消費する out-of-process 型か？ R-M1）。
 4. アダプタの隣に `SCOPE_<ADAPTER>.md` を公開する（B4）。
-5. `agentknock.testing.assert_send_cannot_reach(...)` を用いて自アダプタの forbidden set で R2 構造テストを同梱する（B1）。
+5. `agentknock.testing.assert_send_closure_cannot_reach(...)`（または `assert_send_cannot_reach(...)`）を用いて自アダプタの forbidden set で R2 構造テストを同梱する（B1）。
 
 ---
 
@@ -400,23 +400,25 @@ class DeliveryAdapter(Protocol):
 
 **text 引数はそもそも存在しません。** アダプタ作者が wake 呼び出しに送信者由来文字列を渡す経路は、メソッドの形状として*不可能*です。各アダプタはローカル起床ナッジカタログを**自身の内部**に保持します（例: `AgyDeliveryAdapter` は i18n `WAKE_NUDGE_CATALOG` をコンストラクタ引数のロケール設定から解決）。
 
-さらに、`send()` の静的コールグラフは`DeliveryAdapter` には一切到達しません。AST テスト
+さらに、`send()` の静的コールグラフは `DeliveryAdapter` には一切到達しません。AST テスト
 [`tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`](./tests/test_d4_r2_r1_invariants.py)
-が `send()` を host するモジュールをパースし AST を推移的に追跡し、禁止シンボルまたは動的 import が現れた時点で fail-closed します。**新規アダプタ**向けには標準テストヘルパを用意しています:
+が `send()` を根に `agentknock.*` の import 閉包（`AgentKnock.send` / `Mailbox.post` / `FileSystemAliasRegistry.resolve` / `FileLockLivenessProbe.is_alive` 等）と名前一致で到達しうる関数・メソッドを走査し、禁止シンボル・`"CONIN$"` 文字列・動的 import が現れた時点で fail-closed します。**新規アダプタ**向けの推奨閉包検査ヘルパは次のとおりです:
 
 ```python
 from pathlib import Path
-from agentknock.testing import assert_send_cannot_reach
+from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
 
 def test_r2_for_my_adapter():
-    assert_send_cannot_reach(
-        Path("agentknock/core/mailbox.py"),
+    assert_send_closure_cannot_reach(
+        Path("agentknock/__init__.py"),
         entry_func_name="send",
-        forbidden_symbols=frozenset({"my_adapter", "my_wake_api", "..."}),
+        package_root=Path("."),
+        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+        forbidden_symbols=DEFAULT_FORBIDDEN_SYMBOLS | frozenset({"my_adapter", "my_wake_api"}),
     )
 ```
 
-アダプタに R2 テストを同梱することは Adapter Authoring Checklist の**義務**です（B1）。
+なお `assert_send_cannot_reach(module_path, entry_func_name=..., entry_class=...)` は対象関数または指定クラスメソッド自身の本文のみを調べる浅い検査（呼び出し先は辿らない）であるため、実装系全体の保証には `assert_send_closure_cannot_reach(...)` を併用・使用してください。アダプタに R2 テストを同梱することは Adapter Authoring Checklist の**義務**です（B1）。
 
 core 側の実行時裏付け 2 本: `test_r2_send_with_win_console_unavailable`（`sys.modules` から `_win_console` を抜いても `send` が import 可能）と `test_r2_public_namespace_only_send_list_recipients`（トップレベルモジュールの公開名を強制）が併置されています。
 

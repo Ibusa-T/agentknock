@@ -102,32 +102,34 @@ AgyDeliveryAdapter(wake_locale="ja", output_locale="ja")
 
 Resolution order (sender input is never consulted):
 
-1. `AGENTKNOCK_WAKE_LOCALE` / `AGENTKNOCK_OUTPUT_LOCALE` / `AGENTKNOCK_LOCALE`
-   (legacy env names `CONINJECT_*` are also honored for v0.2 compatibility)
+1. `CONINJECT_WAKE_LOCALE` / `CONINJECT_OUTPUT_LOCALE` / `CONINJECT_LOCALE`
+   (read directly by `agentknock/adapters/agy.py`)
 2. Constructor arguments (`wake_locale=`, `output_locale=`)
 3. `"en"` — fail-closed on any unknown or invalid value.
 
 Supported locales: `en, ja, zh, ko, es, fr, de`.
 
-## R2 test (B1)
+## R2 test (B1 / S1)
 
-Enforced by `agentknock.testing.assert_send_cannot_reach` and `DEFAULT_FORBIDDEN_SYMBOLS` across `tests/test_t_c_adapters.py::test_b1_assert_send_cannot_reach_passes`, `tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`, and `tests/test_v031_toctou_security.py::test_r2_forbidden_symbols_include_v031_toctou_symbols`:
+Enforced by `agentknock.testing.assert_send_cannot_reach(..., entry_class=...)`, `assert_send_closure_cannot_reach`, and `DEFAULT_FORBIDDEN_SYMBOLS` across `tests/test_t_c_adapters.py::test_b1_assert_send_cannot_reach_passes`, `tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`, and `tests/test_v031_toctou_security.py::test_r2_forbidden_symbols_include_v031_toctou_symbols` (`assert_send_closure_cannot_reach` inspects import closures of `agentknock.*` and name-matched call targets; intentional receiver-side wake runners such as `run_op.run_send` remain outside the send closure):
 
 ```python
 from pathlib import Path
-from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_cannot_reach
+from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
 
 def test_r2_send_cannot_reach_agy_adapter():
-    assert_send_cannot_reach(
-        Path("agentknock/core/mailbox.py"),       # or agentknock/console_injector.py
+    assert_send_closure_cannot_reach(
+        Path("agentknock/__init__.py"),
         entry_func_name="send",
+        package_root=Path("."),
+        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
         forbidden_symbols=DEFAULT_FORBIDDEN_SYMBOLS | frozenset({
             "AgyDeliveryAdapter",
         }),
     )
 ```
 
-`DEFAULT_FORBIDDEN_SYMBOLS` (v0.3.1) covers both Win32 console symbols and TOCTOU identity/process APIs (`_adapter`, `_win_console`, `_win_console_ctypes`, `CONIN$`, `AttachConsole`, `WriteConsoleInputW`, `OpenProcess`, `GetProcessTimes`, `wake`, `_inject`, `_find_pid`, `_find_process_identity`, `find_agy_pid_by_conversation_id`, `_find_agy_process_by_conversation_id`, `inject_console_input`, `inject_console_input_verified`, `find_pid_by_lock_path`, `find_process_by_lock_path`, `_default_adapter`).
+`DEFAULT_FORBIDDEN_SYMBOLS` (v0.3.1) covers both Win32 console symbols and TOCTOU identity/process APIs (`_adapter`, `_win_console`, `_win_console_ctypes`, `CONIN$`, `AttachConsole`, `WriteConsoleInputW`, `OpenProcess`, `GetProcessTimes`, `wake`, `_inject`, `_find_pid`, `_find_process_identity`, `find_agy_pid_by_conversation_id`, `_find_agy_process_by_conversation_id`, `inject_console_input`, `inject_console_input_verified`, `find_pid_by_lock_path`, `find_process_by_lock_path`, `_default_adapter`). Notice `"_adapter"` and `"_default_adapter"` remain in `DEFAULT_FORBIDDEN_SYMBOLS` even after `_adapter.py` removal to detect reintroduction.
 
 The test fails closed on dynamic imports and on any transitive reach into
 the adapter. Treat a failure as a stop-ship: any new path from `send()` into
@@ -137,7 +139,7 @@ Win32 territory is an R2 violation by construction.
 
 - **PID Reuse (TOCTOU) Protection (v0.3.1)**: Lock resolution (`find_process_by_lock_path`) binds `(pid, ProcessStartTime)` with TS session & `agy.exe` image name verification, failing closed (`None`) if 0 or >=2 distinct lock holders exist. Console injection (`inject_console_input_verified`) pins the kernel process `HANDLE` across liveness, exact 64-bit `GetProcessTimes` match, image check, `AttachConsole` / `CONIN$`, and `WriteConsoleInputW` (fail-closed `False` if `expected_start_time` is omitted or `<= 0`). `AgyLockLivenessProbe.is_alive()` also fails closed to `False` when no Win32 backend is available or verification fails.
 - **User-Typing Collision Guard (v0.3.4)**: Enabled by default (`respect_user_typing=True` on `AgyDeliveryAdapter` and `inject_console_input_verified()`). Before calling `WriteConsoleInputW`, `inject_console_input_verified()` checks both (1) pending `KEY_EVENT` (`bKeyDown=True`) records on `CONIN$` (`GetNumberOfConsoleInputEvents` / `PeekConsoleInputW`) and (2) visible text on the current input line of `CONOUT$` (`GetConsoleScreenBufferInfo` / `ReadConsoleOutputCharacterW` over columns `0..X-1`). After skipping a bare idle prompt prefix (`>` at column 0 followed by spaces, such as the `agy.exe` `> ` prompt), any remaining visible character (`ord(ch) > 0x20 and ord(ch) != 0x7F` — covering both ASCII and non-ASCII text such as full-width / Japanese input, even while the user is paused mid-sentence) triggers up to 2 retries (0.4 s interval). If typing is still detected, injection is suppressed without writing to `CONIN$`, returning `(False, "deferred_user_typing", 0)` and recording `last_wake_detail["reason"] = "deferred_user_typing"` (Win32 inspection errors fail closed with `(False, "user_typing_check_failed", win32_err)`). A truly idle console (`X == 0`, whitespace-only, or the bare `> ` prompt alone) injects normally as before.
-- **Structured Failure Audit**: `AgyDeliveryAdapter` / `_AgyAdapter` records `last_wake_detail` (`reason`, `win32_error`, `pid`, `verified_start_time`, `backend`), which `WatchDaemon` emits as `wake_reason` and `win32_error` in `audit.jsonl` for `RETRY` / `DEAD_LETTER` events.
+- **Structured Failure Audit**: `AgyDeliveryAdapter` records `last_wake_detail` (`reason`, `win32_error`, `pid`, `verified_start_time`, `backend`), which `WatchDaemon` emits as `wake_reason` and `win32_error` in `audit.jsonl` for `RETRY` / `DEAD_LETTER` events.
 - The `CONIN$` channel is **non-attributable** at the receiver: injected text
   arrives tagged `source: USER_EXPLICIT`, indistinguishable from the human
   owner's own keystrokes. This is why R2 is type-level here and the wake
@@ -216,32 +218,34 @@ AgyDeliveryAdapter(wake_locale="ja", output_locale="ja")
 
 解決順（送信者入力は決して参照しない）:
 
-1. `AGENTKNOCK_WAKE_LOCALE` / `AGENTKNOCK_OUTPUT_LOCALE` / `AGENTKNOCK_LOCALE`
-   （v0.2 互換のため legacy env `CONINJECT_*` も honor）
+1. `CONINJECT_WAKE_LOCALE` / `CONINJECT_OUTPUT_LOCALE` / `CONINJECT_LOCALE`
+   （`agentknock/adapters/agy.py` の実コードが直接参照）
 2. コンストラクタ引数（`wake_locale=`, `output_locale=`）
 3. `"en"` — 未知／不正な値には fail-closed。
 
 対応ロケール: `en, ja, zh, ko, es, fr, de`。
 
-### R2 テスト（B1）
+### R2 テスト（B1 / S1）
 
-`agentknock.testing.assert_send_cannot_reach` と `DEFAULT_FORBIDDEN_SYMBOLS` を用い、`tests/test_t_c_adapters.py::test_b1_assert_send_cannot_reach_passes`、`tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`、`tests/test_v031_toctou_security.py::test_r2_forbidden_symbols_include_v031_toctou_symbols` で検証:
+`agentknock.testing.assert_send_cannot_reach(..., entry_class=...)`、`assert_send_closure_cannot_reach` と `DEFAULT_FORBIDDEN_SYMBOLS` を用い、`tests/test_t_c_adapters.py::test_b1_assert_send_cannot_reach_passes`、`tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`、`tests/test_v031_toctou_security.py::test_r2_forbidden_symbols_include_v031_toctou_symbols` で検証（`assert_send_closure_cannot_reach` は `agentknock.*` の import 閉包＋名前一致到達を検査。意図的な起床経路 `run_op.run_send` 等は閉包外）:
 
 ```python
 from pathlib import Path
-from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_cannot_reach
+from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
 
 def test_r2_send_cannot_reach_agy_adapter():
-    assert_send_cannot_reach(
-        Path("agentknock/core/mailbox.py"),       # または agentknock/console_injector.py
+    assert_send_closure_cannot_reach(
+        Path("agentknock/__init__.py"),
         entry_func_name="send",
+        package_root=Path("."),
+        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
         forbidden_symbols=DEFAULT_FORBIDDEN_SYMBOLS | frozenset({
             "AgyDeliveryAdapter",
         }),
     )
 ```
 
-`DEFAULT_FORBIDDEN_SYMBOLS` (v0.3.1) には従来の Win32 コンソールシンボルに加え、TOCTOU 対策・プロセス検証シンボル（`_adapter`, `_win_console`, `_win_console_ctypes`, `CONIN$`, `AttachConsole`, `WriteConsoleInputW`, `OpenProcess`, `GetProcessTimes`, `wake`, `_inject`, `_find_pid`, `_find_process_identity`, `find_agy_pid_by_conversation_id`, `_find_agy_process_by_conversation_id`, `inject_console_input`, `inject_console_input_verified`, `find_pid_by_lock_path`, `find_process_by_lock_path`, `_default_adapter`）が含まれます。
+`DEFAULT_FORBIDDEN_SYMBOLS` (v0.3.1) には従来の Win32 コンソールシンボルに加え、TOCTOU 対策・プロセス検証シンボル（`_adapter`, `_win_console`, `_win_console_ctypes`, `CONIN$`, `AttachConsole`, `WriteConsoleInputW`, `OpenProcess`, `GetProcessTimes`, `wake`, `_inject`, `_find_pid`, `_find_process_identity`, `find_agy_pid_by_conversation_id`, `_find_agy_process_by_conversation_id`, `inject_console_input`, `inject_console_input_verified`, `find_pid_by_lock_path`, `find_process_by_lock_path`, `_default_adapter`）が含まれます（`_adapter.py` 削除後も再導入検知のため `"_adapter"` / `"_default_adapter"` は維持）。
 
 このテストは動的 import とアダプタへの推移的到達に対して fail-closed します。失敗は stop-ship 扱い: `send()` から Win32 領域への新たな経路は、構造的に R2 違反です。
 
@@ -249,7 +253,7 @@ def test_r2_send_cannot_reach_agy_adapter():
 
 - **PID 再利用（TOCTOU）対策（v0.3.1）**: ロック解決（`find_process_by_lock_path`）は `(pid, ProcessStartTime)` を TS セッションおよび `agy.exe` イメージ名検証付きで束縛し、保持者が 0 件または 2 件以上の場合は `None` に fail-closed します。コンソール注入（`inject_console_input_verified`）はカーネル `HANDLE` を生存確認・64bit `GetProcessTimes` 完全一致検証・イメージ検証・`AttachConsole` / `CONIN$`・`WriteConsoleInputW` 完了までピン留めします（`expected_start_time` 欠落または `<= 0` のレガシ呼び出しは `False` に fail-closed）。また `AgyLockLivenessProbe.is_alive()` も Win32 バックエンド無効時や検証不能時は `False` に fail-closed します。
 - **User-Typing Collision Guard（入力衝突ガード、v0.3.4）**: 既定で有効（`AgyDeliveryAdapter` および `inject_console_input_verified()` の `respect_user_typing=True`）。`WriteConsoleInputW` の直前に、(1) `CONIN$` 上の未処理キーイベント（`GetNumberOfConsoleInputEvents` / `PeekConsoleInputW` による `KEY_EVENT` かつ `bKeyDown=True`）と、(2) `CONOUT$` の現在入力行（`GetConsoleScreenBufferInfo` / `ReadConsoleOutputCharacterW` の `0..X-1` 列）に可視文字が存在するかを検査します。行頭の静的プロンプト（先頭列の `>` と後続スペース、`agy.exe` の `> ` 等）を除外したうえで可視文字（`ord(ch) > 0x20 and ord(ch) != 0x7F` — ASCII に加え全角・日本語などの非 ASCII 入力や入力途中で思考停止している状態も保護対象）が残っている場合は最大 2 回（0.4 秒間隔）再確認し、なお入力中であれば `WriteConsoleInputW` を呼ばずに `(False, "deferred_user_typing", 0)` で注入を抑止し、`last_wake_detail["reason"] = "deferred_user_typing"` を記録します（検査 API エラー時は `(False, "user_typing_check_failed", win32_err)` に fail-closed）。一方、`agy.exe` の `> ` プロンプトのみや空行（`X == 0` / 空白のみ）といった真アイドル状態では、従来どおり起床ナッジが注入されます。
-- **構造化失敗監査**: `AgyDeliveryAdapter` / `_AgyAdapter` は `last_wake_detail`（`reason`, `win32_error`, `pid`, `verified_start_time`, `backend`）を記録し、`WatchDaemon` は `RETRY` / `DEAD_LETTER` イベントの `wake_reason`・`win32_error` として `audit.jsonl` に出力します。
+- **構造化失敗監査**: `AgyDeliveryAdapter` は `last_wake_detail`（`reason`, `win32_error`, `pid`, `verified_start_time`, `backend`）を記録し、`WatchDaemon` は `RETRY` / `DEAD_LETTER` イベントの `wake_reason`・`win32_error` として `audit.jsonl` に出力します。
 - `CONIN$` チャネルは受信側で**帰属不能**です: 注入テキストは `source: USER_EXPLICIT` としてタグ付けされ、人間オーナー自身のキー入力と区別できません。これが本アダプタで R2 が型レベルであり、起床ナッジがローカル定数でなければならない理由です——README § R2 と `AGENTS.md` を参照。
 - 受信側 `AGENTS.md` 規約は必須です。これに従わないターゲットエージェント（起床ターンのコンソール入力を untrusted として扱わず、指示を署名付き JSON からのみ読む規約を守らないもの）は、上記 OS／コンソール前提が満たされていても scope 外です。
 - 運用三点セット（監査ログ、可視インジケータ、`unregister_self` 経由のキルスイッチ）はこのアダプタで必須であり、オプションではありません——README § 運用ガイド参照。
