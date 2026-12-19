@@ -702,6 +702,10 @@ errors, while injecting normally on a bare idle `> ` prompt). Because the signed
 JSON message and its `undelivered/` marker are already safely queued in the
 mailbox, deferred messages still reach the target when the active turn ends.
 
+### Read-only environment diagnostics (`run_op.py` `doctor`)
+
+Pass `{"action": "doctor"}` via `run_op.py --payload <payload.json>` (with optional `--wake-locale` / `--output-locale`) to verify native extension loading, TOCTOU hardening, required directories, presence lock counts, stale aliases, and effective locales as single-line JSON. `doctor` is strictly read-only and never leaks UUIDs, PIDs, start times, or full paths.
+
 ---
 
 ## Threat model in one line

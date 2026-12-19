@@ -2,19 +2,21 @@
 # -*- coding: utf-8 -*-
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Fixed CLI runner for agentknock operations (status / send / ack).
+"""Fixed CLI runner for agentknock operations (status / send / ack / doctor).
 
 Implements Phase 1-A (single fixed entry point driven by payload.json) and
 Phase 1-C (explicit locale opt-in; defaults to AgyDeliveryAdapter's "en"
-when unspecified).
+when unspecified), plus read-only diagnostics (`doctor`).
 """
 
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from typing import Any, Optional, Sequence
 import uuid
@@ -24,11 +26,17 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from agentknock import AgentKnock  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME  # noqa: E402
+from agentknock._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
 from agentknock.adapters import _win_console_ctypes  # noqa: E402
-from agentknock.adapters.agy import AgyDeliveryAdapter  # noqa: E402
+from agentknock.adapters.agy import (  # noqa: E402
+    AgyDeliveryAdapter,
+    get_native_status,
+    resolve_effective_locales,
+)
 from agentknock.core.probe import AlwaysAliveProbe, FileLockLivenessProbe  # noqa: E402
-from agentknock.core.registry import FileSystemAliasRegistry  # noqa: E402
+from agentknock.core.registry import FileSystemAliasRegistry, is_valid_alias  # noqa: E402
+
+_UUID_RE = re.compile(UUID_REGEX)
 
 # Verified against agent_docs/TEAM.md (Claude Code sessions do not hold presence/*.lock)
 CLAUDE_IDS: frozenset[str] = frozenset(
@@ -296,6 +304,231 @@ def run_ack(
     return {"ok": True, "action": "ack", "acked": acked}
 
 
+def _check_dir_status(path: Path) -> tuple[bool, bool]:
+    """Returns (is_dir, permission_denied) without mutating anything."""
+    try:
+        return (path.is_dir(), False)
+    except PermissionError:
+        return (False, True)
+    except OSError:
+        return (False, False)
+
+
+def run_doctor(
+    payload: Optional[dict[str, Any]] = None,
+    *,
+    cli_wake_locale: Optional[str] = None,
+    cli_output_locale: Optional[str] = None,
+    base_dir: Optional[Path] = None,
+    brain_dir: Optional[Path] = None,
+    presence_dir: Optional[Path] = None,
+    registry_dir: Optional[Path] = None,
+    max_locks: int = 200,
+    max_registry_items: int = 100,
+    max_registry_scan: int = 500,
+) -> dict[str, Any]:
+    """Read-only environment, presence-lock, registry, and locale diagnostics.
+
+    Never writes files, consumes markers, acquires locks, attaches to consoles,
+    or exposes conversation UUIDs, PIDs, process start times, or file paths.
+    """
+    _ = payload  # Extra fields in {"action": "doctor"} are ignored.
+
+    eff_base = base_dir if base_dir is not None else (Path.home() / AGY_BASE_SUBDIR)
+    eff_brain = brain_dir if brain_dir is not None else (eff_base / "brain")
+    eff_presence = presence_dir if presence_dir is not None else (eff_base / "presence")
+    eff_registry = registry_dir if registry_dir is not None else (eff_base / REGISTRY_DIRNAME)
+
+    problems: list[str] = []
+
+    def _add_problem(code: str) -> None:
+        if code not in problems:
+            problems.append(code)
+
+    native_info = get_native_status()
+    if not native_info.get("loaded"):
+        _add_problem("native_extension_unavailable")
+    elif not native_info.get("toctou_hardened"):
+        _add_problem("toctou_not_hardened")
+
+    base_ok, _ = _check_dir_status(eff_base)
+    brain_ok, _ = _check_dir_status(eff_brain)
+    pres_ok, presence_unreadable = _check_dir_status(eff_presence)
+    reg_ok, registry_unreadable = _check_dir_status(eff_registry)
+
+    directories = {
+        "base": base_ok,
+        "brain": brain_ok,
+        "presence": pres_ok,
+        "registry": reg_ok,
+    }
+    if not directories["base"]:
+        _add_problem("base_dir_missing")
+    if not directories["brain"]:
+        _add_problem("brain_dir_missing")
+    if presence_unreadable:
+        _add_problem("presence_unreadable")
+    elif not directories["presence"]:
+        _add_problem("presence_dir_missing")
+    if registry_unreadable:
+        _add_problem("registry_unreadable")
+    elif not directories["registry"]:
+        _add_problem("registry_dir_missing")
+
+    # ---- Presence locks (read-only via check_target_status) ----------------
+    uuid_locks: list[Path] = []
+    skipped_non_uuid = 0
+    if directories["presence"]:
+        try:
+            with os.scandir(eff_presence) as it:
+                pres_entries = sorted(
+                    (e for e in it if e.name.endswith(".lock")),
+                    key=lambda e: e.name,
+                )
+        except OSError:
+            pres_entries = []
+            _add_problem("presence_unreadable")
+        for dir_entry in pres_entries:
+            try:
+                if not dir_entry.is_file():
+                    continue
+            except OSError:
+                _add_problem("presence_unreadable")
+                continue
+            lock_path = Path(dir_entry.path)
+            if _UUID_RE.fullmatch(lock_path.stem):
+                uuid_locks.append(lock_path)
+            else:
+                skipped_non_uuid += 1
+
+    lock_total = len(uuid_locks)
+    locks_truncated = lock_total > max_locks
+    checked_locks = uuid_locks[:max_locks]
+    lock_alive = 0
+    not_alive_reasons: dict[str, int] = {}
+    status_cache: dict[str, dict[str, Any]] = {}
+
+    for lock_path in checked_locks:
+        cid = lock_path.stem
+        st = check_target_status(cid, presence_dir=eff_presence)
+        status_cache[cid] = st
+        if st.get("alive"):
+            lock_alive += 1
+        else:
+            reason = str(st.get("reason") or "unknown")
+            not_alive_reasons[reason] = not_alive_reasons.get(reason, 0) + 1
+
+    # ---- Registry entries (read-only; conversation_id stays internal) ------
+    total_entries = 0
+    active_aliases: list[str] = []
+    inactive_aliases: list[str] = []
+    stale_aliases: list[str] = []
+    invalid_entries = 0
+    reg_truncated = False
+
+    if directories["registry"]:
+        reg = FileSystemAliasRegistry(registry_dir=eff_registry)
+        probe = FileLockLivenessProbe(presence_dir=eff_presence)
+        try:
+            with os.scandir(eff_registry) as it:
+                reg_dir_entries = sorted(
+                    (e for e in it if e.name.endswith(".json")),
+                    key=lambda e: e.name,
+                )
+        except OSError:
+            reg_dir_entries = []
+            _add_problem("registry_unreadable")
+
+        now_utc = datetime.now(timezone.utc)
+        reg_scan_truncated = False
+        for dir_entry in reg_dir_entries:
+            try:
+                if not dir_entry.is_file():
+                    continue
+            except OSError:
+                _add_problem("registry_unreadable")
+                continue
+
+            if total_entries >= max_registry_scan:
+                reg_scan_truncated = True
+                break
+
+            total_entries += 1
+            entry_path = Path(dir_entry.path)
+            alias_name = entry_path.stem
+            if not is_valid_alias(alias_name):
+                invalid_entries += 1
+                continue
+
+            entry_data = reg._load_entry(entry_path, now_utc)
+            if entry_data is None:
+                if not os.access(entry_path, os.R_OK):
+                    _add_problem("registry_unreadable")
+                inactive_aliases.append(alias_name)
+                continue
+
+            target_id = entry_data["conversation_id"]
+            if probe.is_alive(target_id):
+                active_aliases.append(alias_name)
+                st = status_cache.get(target_id)
+                if st is None:
+                    st = check_target_status(target_id, presence_dir=eff_presence)
+                    status_cache[target_id] = st
+                if not st.get("alive"):
+                    stale_aliases.append(alias_name)
+            else:
+                inactive_aliases.append(alias_name)
+
+        active_aliases = sorted(active_aliases)
+        inactive_aliases = sorted(inactive_aliases)
+        stale_aliases = sorted(stale_aliases)
+        reg_truncated = (
+            reg_scan_truncated
+            or len(active_aliases) > max_registry_items
+            or len(inactive_aliases) > max_registry_items
+            or len(stale_aliases) > max_registry_items
+        )
+
+    w_loc, o_loc = resolve_effective_locales(
+        wake_locale=_normalize_optional_locale(cli_wake_locale),
+        output_locale=_normalize_optional_locale(cli_output_locale),
+    )
+
+    return {
+        "ok": True,
+        "action": "doctor",
+        "healthy": len(problems) == 0,
+        "problems": problems,
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+        "native": {
+            "loaded": bool(native_info.get("loaded")),
+            "backend": native_info.get("backend"),
+            "toctou_hardened": bool(native_info.get("toctou_hardened")),
+        },
+        "directories": directories,
+        "presence_locks": {
+            "total": lock_total,
+            "checked": len(checked_locks),
+            "alive": lock_alive,
+            "not_alive_reasons": not_alive_reasons,
+            "skipped_non_uuid": skipped_non_uuid,
+            "truncated": locks_truncated,
+        },
+        "registry": {
+            "total_entries": total_entries,
+            "active_aliases": active_aliases[:max_registry_items],
+            "inactive_aliases": inactive_aliases[:max_registry_items],
+            "stale_aliases": stale_aliases[:max_registry_items],
+            "invalid_entries": invalid_entries,
+            "truncated": reg_truncated,
+        },
+        "locales": {
+            "wake": w_loc,
+            "output": o_loc,
+        },
+    }
+
+
 def dispatch(
     payload: dict[str, Any],
     *,
@@ -315,13 +548,19 @@ def dispatch(
         )
     if action == "ack":
         return run_ack(payload)
+    if action == "doctor":
+        return run_doctor(
+            payload,
+            cli_wake_locale=cli_wake_locale,
+            cli_output_locale=cli_output_locale,
+        )
     raise ValueError(f"Unsupported or missing action: {action!r}")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="run_op.py",
-        description="Fixed CLI runner for agentknock operations (status / send / ack).",
+        description="Fixed CLI runner for agentknock operations (status / send / ack / doctor).",
     )
     parser.add_argument(
         "--payload",

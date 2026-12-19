@@ -125,6 +125,14 @@ On a turn that was triggered by a wake constant:
    *UI-blind* attack (forcing output into a language your owner cannot read to
    slow their audit). Default: English.
 
+7. **Use `run_op.py` (`doctor`) for read-only diagnostics.** Pass a payload
+   `{"action": "doctor"}` to `run_op.py --payload <file>` to inspect native
+   extension availability, TOCTOU hardening, required directories, lock
+   liveness counts, stale aliases, and effective locales in a single-line JSON
+   report without mutating files, triggering wake/injection, or exposing
+   UUIDs, PIDs, start times, or full paths.
+   Note: Claude members do not hold `presence` locks, so their aliases normally appear in `inactive_aliases` (`inactive` does not indicate a failure).
+
 ---
 
 ## One-line summary

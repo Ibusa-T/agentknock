@@ -104,19 +104,52 @@ def _normalize_locale(raw: Optional[str]) -> Optional[str]:
     return primary if primary in SUPPORTED_LOCALES else None
 
 
-def resolve_wake_prompt(
+def get_native_status() -> dict[str, Any]:
+    """ネイティブ拡張 (_win_console / _win_console_ctypes) のロード状態と TOCTOU 検証可否を返す（読み取り専用）。"""
+    if _win_console is None:
+        return {
+            "loaded": False,
+            "backend": None,
+            "toctou_hardened": False,
+        }
+    raw_backend = getattr(_win_console, "_BACKEND", None)
+    backend = str(raw_backend) if raw_backend is not None else "unknown"
+    toctou_hardened = bool(
+        callable(getattr(_win_console, "inject_console_input_verified", None))
+        and callable(getattr(_win_console, "find_process_by_lock_path", None))
+    )
+    return {
+        "loaded": True,
+        "backend": backend,
+        "toctou_hardened": toctou_hardened,
+    }
+
+
+def resolve_effective_locales(
     *,
     wake_locale: Optional[str] = None,
     output_locale: Optional[str] = None,
-) -> str:
-    """ローカル環境変数・設定のみから固定起床プロンプトを解決する（外部メッセージ非依存）。"""
+) -> tuple[str, str]:
+    """ローカル環境変数・設定のみから実効 (wake_locale, output_locale) を決定論的に解決する。"""
     env_wake = _normalize_locale(os.environ.get(ENV_CONINJECT_WAKE_LOCALE))
     env_common = _normalize_locale(os.environ.get(ENV_CONINJECT_LOCALE))
     w_loc = env_wake or env_common or _normalize_locale(wake_locale) or DEFAULT_LOCALE
 
     env_out = _normalize_locale(os.environ.get(ENV_CONINJECT_OUTPUT_LOCALE))
     o_loc = env_out or env_common or _normalize_locale(output_locale) or w_loc
+    return (w_loc, o_loc)
 
+
+def resolve_wake_prompt(
+    *,
+    wake_locale: Optional[str] = None,
+    output_locale: Optional[str] = None,
+) -> str:
+    """ローカル環境変数・設定のみから固定起床プロンプトを解決する（外部メッセージ非依存）。"""
+    w_loc, o_loc = resolve_effective_locales(
+        wake_locale=wake_locale,
+        output_locale=output_locale,
+    )
     if w_loc == o_loc:
         return WAKE_NUDGE_CATALOG[w_loc]
     return f"{WAKE_BODY_CATALOG[w_loc]} {OUTPUT_DIRECTIVE_CATALOG[o_loc]}"

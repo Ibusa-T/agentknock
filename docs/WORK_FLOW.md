@@ -340,7 +340,7 @@ uv run --offline --no-project python -m agentknock.mcp_server
 
 ### 4.3 受信常駐デーモン起動 (`agentknock.cli`)
 
-※旧 `console_injector.py` CLI（`doctor` / `--undelivered-file` / `--mcp-stdio`）は v0.4 作業ツリーで廃止・削除されました。運用ステータス確認・送信・既読消費は `run_op.py`（`status` / `send` / `ack`）を使用します。
+※旧 `console_injector.py` CLI（`doctor` / `--undelivered-file` / `--mcp-stdio`）は v0.4 作業ツリーで廃止・削除されました。運用ステータス確認・送信・既読消費・読み取り専用診断は `run_op.py`（`status` / `send` / `ack` / `doctor`、`run_op.py doctor` が旧 `doctor` の後継）を使用します。
 
 ```powershell
 uv run --offline --no-project python -m agentknock watch `
