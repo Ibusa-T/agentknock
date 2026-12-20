@@ -2,11 +2,12 @@
 # -*- coding: utf-8 -*-
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Fixed CLI runner for agentknock operations (status / send / ack / doctor).
+"""Fixed CLI runner for agentknock operations (status / send / ack / quarantine / control / state / doctor).
 
-Implements Phase 1-A (single fixed entry point driven by payload.json) and
+Implements Phase 1-A (single fixed entry point driven by payload.json),
 Phase 1-C (explicit locale opt-in; defaults to AgyDeliveryAdapter's "en"
-when unspecified), plus read-only diagnostics (`doctor`).
+when unspecified), read-only diagnostics (`doctor`), and state protocol
+actions (`state`, `quarantine`, `control`).
 """
 
 from __future__ import annotations
@@ -14,11 +15,13 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import re
 import sys
-from typing import Any, Optional, Sequence
+import time
+from typing import Any, Mapping, Optional, Sequence
 import uuid
 
 REPO_ROOT = Path(__file__).resolve().parent
@@ -26,17 +29,45 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from agentknock import AgentKnock  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
+from agentknock._contract import (  # noqa: E402
+    AGY_BASE_SUBDIR,
+    DEAD_LETTER_DIRNAME,
+    REGISTRY_DIRNAME,
+    UUID_REGEX,
+)
 from agentknock.adapters import _win_console_ctypes  # noqa: E402
 from agentknock.adapters.agy import (  # noqa: E402
     AgyDeliveryAdapter,
     get_native_status,
     resolve_effective_locales,
 )
+from agentknock.core.mailbox_ops import (  # noqa: E402
+    CONTROL_KINDS,
+    ack_messages,
+    claim_control,
+    peek_control,
+    put_control,
+    quarantine_message,
+    resolve_control,
+)
+from agentknock.core.pathsafe import require_safe_path_id  # noqa: E402
 from agentknock.core.probe import AlwaysAliveProbe, FileLockLivenessProbe  # noqa: E402
 from agentknock.core.registry import FileSystemAliasRegistry, is_valid_alias  # noqa: E402
+from agentknock.core.state_file import (  # noqa: E402
+    check_alias_ownership,
+    publish_transition,
+    read_peer_state,
+    resolve_sender_candidates,
+    touch_state,
+)
 
 _UUID_RE = re.compile(UUID_REGEX)
+STATES_DIRNAME = "states"
+CONTROL_DIRNAME = "control"
+DEFAULT_REKNOCK_WAIT_SEC = 0.5
+MAX_REKNOCK_WAIT_SEC = 10.0
+STATE_GET_MAX_ALIASES = 100
+_BUSY_STATE_KINDS = frozenset({"reception", "elaboration", "run", "send", "check"})
 
 # Verified against agent_docs/TEAM.md (Claude Code sessions do not hold presence/*.lock)
 CLAUDE_IDS: frozenset[str] = frozenset(
@@ -162,20 +193,69 @@ def run_status(
     return {"ok": True, "action": "status", "results": results}
 
 
-def run_send(
+def knock(
+    target_id: str,
+    *,
+    adapter: AgyDeliveryAdapter,
+) -> dict[str, Any]:
+    """Perform a single wakeup attempt without retries and return `{woke, detail}`."""
+    woke = bool(adapter.wake(target_id))
+    detail = getattr(adapter, "last_wake_detail", None)
+    return {"woke": woke, "detail": detail}
+
+
+def _extract_state_kind(states: Mapping[str, Any], alias: str) -> str:
+    raw = states.get(alias)
+    if isinstance(raw, Mapping):
+        return str(raw.get("kind", "unknown"))
+    if isinstance(raw, str):
+        return raw
+    return "unknown"
+
+
+def reknock_if_idle(
+    failed: Sequence[Mapping[str, Any]],
+    *,
+    states: Mapping[str, Any],
+    adapter: AgyDeliveryAdapter,
+    wait_sec: float = DEFAULT_REKNOCK_WAIT_SEC,
+) -> list[dict[str, Any]]:
+    """Wait once then re-knock each failed target exactly once, ordering `idle` first."""
+    if not failed:
+        return []
+    if wait_sec > 0:
+        time.sleep(wait_sec)
+
+    ordered_positions = sorted(
+        range(len(failed)),
+        key=lambda i: 0
+        if _extract_state_kind(states, str(failed[i].get("alias", ""))) == "idle"
+        else 1,
+    )
+    outcomes: list[dict[str, Any]] = []
+    for pos in ordered_positions:
+        item = failed[pos]
+        tid = str(item["target_id"])
+        k_res = knock(tid, adapter=adapter)
+        outcomes.append(
+            {
+                "index": item.get("index", pos),
+                "alias": item.get("alias", ""),
+                "target_id": tid,
+                "woke": k_res["woke"],
+                "detail": k_res["detail"],
+                "wake_attempts": 2,
+            }
+        )
+    return outcomes
+
+
+def _build_delivery_adapter(
     payload: dict[str, Any],
     *,
     cli_wake_locale: Optional[str] = None,
     cli_output_locale: Optional[str] = None,
-) -> dict[str, Any]:
-    sender = payload.get("sender")
-    if not isinstance(sender, str) or not sender.strip():
-        raise ValueError("payload 'sender' must be a non-empty string")
-
-    targets = payload.get("targets", [])
-    if not isinstance(targets, list):
-        raise ValueError("payload 'targets' must be a list")
-
+) -> AgyDeliveryAdapter:
     # 明示指定がある場合のみ渡し、未指定 (None) 時は AgyDeliveryAdapter 既定 ("en" / 環境変数) に委譲する
     wake_locale = _normalize_optional_locale(cli_wake_locale) or _normalize_optional_locale(
         payload.get("wake_locale")
@@ -190,16 +270,67 @@ def run_send(
     }
     if "respect_user_typing" in payload:
         adapter_kwargs["respect_user_typing"] = bool(payload["respect_user_typing"])
+    return AgyDeliveryAdapter(**adapter_kwargs)
 
-    adapter = AgyDeliveryAdapter(**adapter_kwargs)
-    registry = FileSystemAliasRegistry(
-        registry_dir=Path.home() / AGY_BASE_SUBDIR / REGISTRY_DIRNAME
+
+def _resolve_reknock_wait_sec(
+    payload: dict[str, Any],
+    *,
+    reknock_wait_sec: Optional[float] = None,
+) -> float:
+    raw_wait = (
+        reknock_wait_sec
+        if reknock_wait_sec is not None
+        else payload.get("reknock_wait_sec", DEFAULT_REKNOCK_WAIT_SEC)
     )
+    if isinstance(raw_wait, bool) or not isinstance(raw_wait, (int, float)):
+        raise ValueError("reknock_wait_sec must be a finite number in [0, 10]")
+    eff_wait_sec = float(raw_wait)
+    if (
+        not math.isfinite(eff_wait_sec)
+        or eff_wait_sec < 0.0
+        or eff_wait_sec > MAX_REKNOCK_WAIT_SEC
+    ):
+        raise ValueError(
+            f"reknock_wait_sec must be finite and in [0, {MAX_REKNOCK_WAIT_SEC}]: {raw_wait!r}"
+        )
+    return eff_wait_sec
+
+
+def run_send(
+    payload: dict[str, Any],
+    *,
+    cli_wake_locale: Optional[str] = None,
+    cli_output_locale: Optional[str] = None,
+    state_dir: Optional[Path] = None,
+    reknock_wait_sec: Optional[float] = None,
+) -> dict[str, Any]:
+    sender = payload.get("sender")
+    if not isinstance(sender, str) or not sender.strip():
+        raise ValueError("payload 'sender' must be a non-empty string")
+
+    targets = payload.get("targets", [])
+    if not isinstance(targets, list):
+        raise ValueError("payload 'targets' must be a list")
+
+    adapter = _build_delivery_adapter(
+        payload,
+        cli_wake_locale=cli_wake_locale,
+        cli_output_locale=cli_output_locale,
+    )
+    base_dir = Path.home() / AGY_BASE_SUBDIR
+    registry = FileSystemAliasRegistry(registry_dir=base_dir / REGISTRY_DIRNAME)
     agy_client = AgentKnock(registry=registry, probe=FileLockLivenessProbe())
     claude_client = AgentKnock(registry=registry, probe=AlwaysAliveProbe())
+    eff_state_dir = state_dir if state_dir is not None else (base_dir / STATES_DIRNAME)
+    eff_wait_sec = _resolve_reknock_wait_sec(payload, reknock_wait_sec=reknock_wait_sec)
 
+    # Pass 1: mailbox delivery + peer state check + initial knock in original order
     results: list[dict[str, Any]] = []
-    for t in targets:
+    states_by_alias: dict[str, dict[str, Any]] = {}
+    failed_knocks: list[dict[str, Any]] = []
+
+    for idx, t in enumerate(targets):
         if not isinstance(t, dict):
             raise ValueError("each target entry must be a JSON object")
         alias = t["alias"]
@@ -224,21 +355,61 @@ def run_send(
             sender=sender,
         )
 
-        woke = False
-        wake_detail: Any = "skipped_claude_mailbox_only" if is_claude else "skipped"
-        if should_wake:
-            woke = bool(adapter.wake(tid))
-            wake_detail = getattr(adapter, "last_wake_detail", None)
+        if not should_wake:
+            results.append(
+                {
+                    "alias": alias,
+                    "target_id": tid,
+                    "msg_id": msg_id,
+                    "woke": False,
+                    "wake_detail": "skipped_claude_mailbox_only" if is_claude else "skipped",
+                }
+            )
+            continue
 
-        results.append(
-            {
-                "alias": alias,
-                "target_id": tid,
-                "msg_id": msg_id,
-                "woke": woke,
-                "wake_detail": wake_detail,
-            }
+        peer = read_peer_state(alias, state_dir=eff_state_dir)
+        states_by_alias[alias] = peer
+        peer_kind = str(peer.get("kind", "unknown"))
+
+        if peer_kind not in ("idle", "unknown"):
+            results.append(
+                {
+                    "alias": alias,
+                    "target_id": tid,
+                    "msg_id": msg_id,
+                    "woke": False,
+                    "wake_detail": "skipped_peer_state",
+                    "peer_state": peer_kind,
+                }
+            )
+            continue
+
+        k_res = knock(tid, adapter=adapter)
+        row: dict[str, Any] = {
+            "alias": alias,
+            "target_id": tid,
+            "msg_id": msg_id,
+            "woke": k_res["woke"],
+            "wake_detail": k_res["detail"],
+        }
+        results.append(row)
+        if not k_res["woke"]:
+            failed_knocks.append({"index": idx, "alias": alias, "target_id": tid})
+
+    # Pass 2: single re-knock only for targets whose initial knock executed and failed
+    if failed_knocks:
+        rk_outcomes = reknock_if_idle(
+            failed_knocks,
+            states=states_by_alias,
+            adapter=adapter,
+            wait_sec=eff_wait_sec,
         )
+        for rk in rk_outcomes:
+            row = results[int(rk["index"])]
+            row["woke"] = rk["woke"]
+            row["wake_detail"] = rk["detail"]
+            row["wake_attempts"] = rk["wake_attempts"]
+
     return {"ok": True, "action": "send", "results": results}
 
 
@@ -260,48 +431,322 @@ def run_ack(
         if brain_dir is not None
         else (Path.home() / AGY_BASE_SUBDIR / "brain")
     )
-    msg_dir = b_dir / str(self_id) / ".system_generated" / "messages"
-    undelivered_dir = msg_dir / "undelivered"
-    read_file = msg_dir / "read.json"
-
-    msg_dir.mkdir(parents=True, exist_ok=True)
-
-    read_map: dict[str, Any] = {}
-    if read_file.is_file():
-        try:
-            loaded = json.loads(read_file.read_text(encoding="utf-8-sig"))
-            if isinstance(loaded, dict):
-                read_map = loaded
-        except Exception:
-            read_map = {}
-
-    acked: list[str] = []
-    for mid in message_ids:
-        if not _is_safe_path_token(mid):
-            raise ValueError(f"Invalid message_id: {mid!r}")
-        marker = undelivered_dir / mid
-        try:
-            marker.unlink(missing_ok=True)
-        except OSError:
-            pass
-        read_map[mid] = True
-        acked.append(mid)
-
-    tmp_path = msg_dir / f".read.{uuid.uuid4().hex}.tmp"
-    try:
-        tmp_path.write_text(
-            json.dumps(read_map, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        os.replace(tmp_path, read_file)
-    finally:
-        if tmp_path.exists():
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
-
+    acked = ack_messages(str(self_id), message_ids, brain_dir=b_dir)
     return {"ok": True, "action": "ack", "acked": acked}
+
+
+def run_quarantine(
+    payload: dict[str, Any],
+    *,
+    brain_dir: Optional[Path] = None,
+) -> dict[str, Any]:
+    self_id = payload.get("self_id")
+    if not isinstance(self_id, str):
+        raise ValueError("payload 'self_id' must be a string")
+    message_id = payload.get("message_id")
+    if not isinstance(message_id, str):
+        raise ValueError("payload 'message_id' must be a string")
+    reason = payload.get("reason")
+    if not isinstance(reason, str):
+        raise ValueError("payload 'reason' must be a string")
+
+    b_dir = (
+        brain_dir
+        if brain_dir is not None
+        else (Path.home() / AGY_BASE_SUBDIR / "brain")
+    )
+    res = quarantine_message(self_id, message_id, reason, brain_dir=b_dir)
+    return {
+        "ok": True,
+        "action": "quarantine",
+        "message_id": res["message_id"],
+        "reason": res["reason"],
+    }
+
+
+def run_state(
+    payload: dict[str, Any],
+    *,
+    state_dir: Optional[Path] = None,
+    registry_dir: Optional[Path] = None,
+    brain_dir: Optional[Path] = None,
+) -> dict[str, Any]:
+    eff_base = Path.home() / AGY_BASE_SUBDIR
+    eff_state_dir = state_dir if state_dir is not None else (eff_base / STATES_DIRNAME)
+    eff_registry_dir = (
+        registry_dir if registry_dir is not None else (eff_base / REGISTRY_DIRNAME)
+    )
+    eff_brain_dir = brain_dir if brain_dir is not None else (eff_base / "brain")
+
+    op = payload.get("op")
+    if op == "set":
+        alias = payload.get("alias")
+        self_id = payload.get("self_id")
+        to_state = payload.get("state")
+        if not isinstance(alias, str):
+            raise ValueError("payload 'alias' must be a string")
+        if not isinstance(self_id, str):
+            raise ValueError("payload 'self_id' must be a string")
+        if not isinstance(to_state, str):
+            raise ValueError("payload 'state' must be a string")
+        raw_role = payload.get("role", "")
+        role = "" if raw_role is None else str(raw_role)
+        resume_to = payload.get("resume_to")
+        if resume_to is not None and not isinstance(resume_to, str):
+            raise ValueError("payload 'resume_to' must be a string or null")
+
+        res = publish_transition(
+            alias,
+            self_id,
+            to_state,
+            state_dir=eff_state_dir,
+            registry_dir=eff_registry_dir,
+            brain_dir=eff_brain_dir,
+            resume_to=resume_to,
+            role=role,
+        )
+        out: dict[str, Any] = {
+            "ok": True,
+            "action": "state",
+            "op": "set",
+            "alias": res["alias"],
+            "state": res["state"],
+        }
+        if "unread" in res:
+            out["unread"] = res["unread"]
+        return out
+
+    if op == "touch":
+        alias = payload.get("alias")
+        self_id = payload.get("self_id")
+        if not isinstance(alias, str):
+            raise ValueError("payload 'alias' must be a string")
+        if not isinstance(self_id, str):
+            raise ValueError("payload 'self_id' must be a string")
+        raw_role = payload.get("role", "")
+        role = "" if raw_role is None else str(raw_role)
+
+        res = touch_state(
+            alias,
+            self_id,
+            state_dir=eff_state_dir,
+            registry_dir=eff_registry_dir,
+            role=role,
+        )
+        return {
+            "ok": True,
+            "action": "state",
+            "op": "touch",
+            "alias": res["alias"],
+            "state": res["state"],
+        }
+
+    if op == "get":
+        aliases = payload.get("aliases")
+        if not isinstance(aliases, list):
+            raise ValueError("payload 'aliases' must be a list")
+        if len(aliases) > STATE_GET_MAX_ALIASES:
+            raise ValueError(
+                f"payload 'aliases' exceeds limit of {STATE_GET_MAX_ALIASES}"
+            )
+        results: list[dict[str, Any]] = []
+        for item in aliases:
+            if not isinstance(item, str) or not is_valid_alias(item):
+                raise ValueError(f"Invalid alias in 'aliases': {item!r}")
+            info = read_peer_state(item, state_dir=eff_state_dir)
+            results.append(
+                {
+                    "alias": item,
+                    "kind": info["kind"],
+                    "age_sec": info["age_sec"],
+                }
+            )
+        return {
+            "ok": True,
+            "action": "state",
+            "op": "get",
+            "results": results,
+        }
+
+    raise ValueError(f"Unsupported or missing state op: {op!r}")
+
+
+def run_control(
+    payload: dict[str, Any],
+    *,
+    cli_wake_locale: Optional[str] = None,
+    cli_output_locale: Optional[str] = None,
+    state_dir: Optional[Path] = None,
+    registry_dir: Optional[Path] = None,
+    control_dir: Optional[Path] = None,
+    reknock_wait_sec: Optional[float] = None,
+) -> dict[str, Any]:
+    eff_base = Path.home() / AGY_BASE_SUBDIR
+    eff_state_dir = state_dir if state_dir is not None else (eff_base / STATES_DIRNAME)
+    eff_registry_dir = (
+        registry_dir if registry_dir is not None else (eff_base / REGISTRY_DIRNAME)
+    )
+    eff_control_dir = (
+        control_dir if control_dir is not None else (eff_base / CONTROL_DIRNAME)
+    )
+
+    op = payload.get("op")
+    if op == "send":
+        self_id = payload.get("self_id")
+        if not isinstance(self_id, str):
+            raise ValueError("payload 'self_id' must be a string")
+        require_safe_path_id(self_id, what="self_id")
+        kind = payload.get("kind")
+        if not isinstance(kind, str) or kind not in CONTROL_KINDS:
+            raise ValueError(f"Invalid control kind: {kind!r}")
+        targets = payload.get("targets", [])
+        if not isinstance(targets, list):
+            raise ValueError("payload 'targets' must be a list")
+
+        eff_wait_sec = _resolve_reknock_wait_sec(
+            payload, reknock_wait_sec=reknock_wait_sec
+        )
+        adapter = _build_delivery_adapter(
+            payload,
+            cli_wake_locale=cli_wake_locale,
+            cli_output_locale=cli_output_locale,
+        )
+
+        # Validate targets up front before creating any pending control files
+        prepared_targets: list[tuple[str, str, str, bool]] = []
+        for t in targets:
+            if not isinstance(t, dict):
+                raise ValueError("each target entry must be a JSON object")
+            alias = t.get("alias")
+            tid = t.get("target_id")
+            if not isinstance(alias, str) or not is_valid_alias(alias):
+                raise ValueError(f"Invalid target 'alias': {alias!r}")
+            if not isinstance(tid, str) or not tid.strip():
+                raise ValueError("target 'target_id' must be a non-empty string")
+            raw_cid = t.get("control_id")
+            if raw_cid is not None and not isinstance(raw_cid, str):
+                raise ValueError("target 'control_id' must be a string")
+            cid = raw_cid if raw_cid is not None else str(uuid.uuid4())
+            require_safe_path_id(cid, what="control_id")
+            is_claude = (tid.lower() in CLAUDE_IDS) or bool(t.get("is_claude", False))
+            prepared_targets.append((alias, tid, cid, is_claude))
+
+        results: list[dict[str, Any]] = []
+        states_by_alias: dict[str, dict[str, Any]] = {}
+        failed_knocks: list[dict[str, Any]] = []
+
+        for idx, (alias, tid, cid, is_claude) in enumerate(prepared_targets):
+            put_control(
+                alias,
+                cid,
+                kind,
+                self_id,
+                control_dir=eff_control_dir,
+            )
+            if is_claude:
+                results.append(
+                    {
+                        "alias": alias,
+                        "control_id": cid,
+                        "woke": False,
+                        "knock": "skipped_claude",
+                    }
+                )
+                continue
+
+            peer = read_peer_state(alias, state_dir=eff_state_dir)
+            states_by_alias[alias] = peer
+            peer_kind = str(peer.get("kind", "unknown"))
+            if peer_kind not in ("idle", "unknown"):
+                results.append(
+                    {
+                        "alias": alias,
+                        "control_id": cid,
+                        "woke": False,
+                        "knock": "skipped_peer_state",
+                    }
+                )
+                continue
+
+            k_res = knock(tid, adapter=adapter)
+            results.append(
+                {
+                    "alias": alias,
+                    "control_id": cid,
+                    "woke": k_res["woke"],
+                    "knock": "performed",
+                }
+            )
+            if not k_res["woke"]:
+                failed_knocks.append({"index": idx, "alias": alias, "target_id": tid})
+
+        if failed_knocks:
+            rk_outcomes = reknock_if_idle(
+                failed_knocks,
+                states=states_by_alias,
+                adapter=adapter,
+                wait_sec=eff_wait_sec,
+            )
+            for rk in rk_outcomes:
+                results[int(rk["index"])]["woke"] = rk["woke"]
+
+        return {
+            "ok": True,
+            "action": "control",
+            "op": "send",
+            "results": results,
+        }
+
+    if op in ("peek", "claim", "resolve"):
+        alias = payload.get("alias")
+        self_id = payload.get("self_id")
+        if not isinstance(alias, str):
+            raise ValueError("payload 'alias' must be a string")
+        if not isinstance(self_id, str):
+            raise ValueError("payload 'self_id' must be a string")
+
+        # Ownership check only: never self-register on read/claim/resolve
+        check_alias_ownership(
+            alias=alias,
+            self_id=self_id,
+            registry_dir=eff_registry_dir,
+        )
+
+        if op == "peek":
+            peek_res = peek_control(
+                alias,
+                control_dir=eff_control_dir,
+                sender_resolver=lambda sids: resolve_sender_candidates(
+                    sids, registry_dir=eff_registry_dir
+                ),
+            )
+            return {
+                "ok": True,
+                "action": "control",
+                "op": "peek",
+                "alias": alias,
+                **peek_res,
+            }
+
+        control_id = payload.get("control_id")
+        if not isinstance(control_id, str):
+            raise ValueError("payload 'control_id' must be a string")
+
+        if op == "claim":
+            res = claim_control(alias, control_id, control_dir=eff_control_dir)
+        else:
+            res = resolve_control(alias, control_id, control_dir=eff_control_dir)
+
+        return {
+            "ok": True,
+            "action": "control",
+            "op": op,
+            "alias": alias,
+            "control_id": res["control_id"],
+            "status": res["status"],
+        }
+
+    raise ValueError(f"Unsupported or missing control op: {op!r}")
 
 
 def _check_dir_status(path: Path) -> tuple[bool, bool]:
@@ -314,6 +759,30 @@ def _check_dir_status(path: Path) -> tuple[bool, bool]:
         return (False, False)
 
 
+def _count_json_dir_bounded(dir_path: Path, limit: int) -> tuple[int, bool]:
+    """Count `*.json` regular files via `os.scandir` up to `limit`."""
+    eff_limit = max(0, limit)
+    count = 0
+    truncated = False
+    try:
+        with os.scandir(dir_path) as it:
+            for entry in it:
+                if not entry.name.endswith(".json"):
+                    continue
+                try:
+                    if not entry.is_file(follow_symlinks=False):
+                        continue
+                except OSError:
+                    continue
+                if count >= eff_limit:
+                    truncated = True
+                    break
+                count += 1
+    except OSError:
+        return (count, truncated)
+    return (count, truncated)
+
+
 def run_doctor(
     payload: Optional[dict[str, Any]] = None,
     *,
@@ -323,11 +792,14 @@ def run_doctor(
     brain_dir: Optional[Path] = None,
     presence_dir: Optional[Path] = None,
     registry_dir: Optional[Path] = None,
+    state_dir: Optional[Path] = None,
     max_locks: int = 200,
     max_registry_items: int = 100,
     max_registry_scan: int = 500,
+    max_states: int = 200,
+    max_dead_letters: int = 200,
 ) -> dict[str, Any]:
-    """Read-only environment, presence-lock, registry, and locale diagnostics.
+    """Read-only environment, presence-lock, registry, state, and locale diagnostics.
 
     Never writes files, consumes markers, acquires locks, attaches to consoles,
     or exposes conversation UUIDs, PIDs, process start times, or file paths.
@@ -338,6 +810,7 @@ def run_doctor(
     eff_brain = brain_dir if brain_dir is not None else (eff_base / "brain")
     eff_presence = presence_dir if presence_dir is not None else (eff_base / "presence")
     eff_registry = registry_dir if registry_dir is not None else (eff_base / REGISTRY_DIRNAME)
+    eff_state = state_dir if state_dir is not None else (eff_base / STATES_DIRNAME)
 
     problems: list[str] = []
 
@@ -355,12 +828,14 @@ def run_doctor(
     brain_ok, _ = _check_dir_status(eff_brain)
     pres_ok, presence_unreadable = _check_dir_status(eff_presence)
     reg_ok, registry_unreadable = _check_dir_status(eff_registry)
+    state_ok, state_unreadable = _check_dir_status(eff_state)
 
     directories = {
         "base": base_ok,
         "brain": brain_ok,
         "presence": pres_ok,
         "registry": reg_ok,
+        "states": state_ok,
     }
     if not directories["base"]:
         _add_problem("base_dir_missing")
@@ -374,6 +849,10 @@ def run_doctor(
         _add_problem("registry_unreadable")
     elif not directories["registry"]:
         _add_problem("registry_dir_missing")
+    if state_unreadable:
+        _add_problem("state_unreadable")
+    elif not directories["states"]:
+        _add_problem("state_dir_missing")
 
     # ---- Presence locks (read-only via check_target_status) ----------------
     uuid_locks: list[Path] = []
@@ -489,6 +968,86 @@ def run_doctor(
             or len(stale_aliases) > max_registry_items
         )
 
+    # ---- State files (read-only counts; no raw alias/UUID/path) ------------
+    states_summary: dict[str, Any] = {
+        "total": 0,
+        "idle": 0,
+        "busy": 0,
+        "rewrite": 0,
+        "hold": 0,
+        "expired": 0,
+        "unknown": 0,
+        "truncated": False,
+    }
+    if directories["states"]:
+        try:
+            with os.scandir(eff_state) as it:
+                for dir_entry in it:
+                    if not dir_entry.name.endswith(".json"):
+                        continue
+                    try:
+                        if not dir_entry.is_file(follow_symlinks=False):
+                            continue
+                    except OSError:
+                        _add_problem("state_unreadable")
+                        continue
+
+                    if states_summary["total"] >= max_states:
+                        states_summary["truncated"] = True
+                        break
+
+                    states_summary["total"] += 1
+                    alias_stem = Path(dir_entry.name).stem
+                    if not is_valid_alias(alias_stem):
+                        states_summary["unknown"] += 1
+                        continue
+
+                    peer_info = read_peer_state(alias_stem, state_dir=eff_state)
+                    kind = str(peer_info.get("kind", "unknown"))
+                    if kind in _BUSY_STATE_KINDS:
+                        states_summary["busy"] += 1
+                    elif kind in ("idle", "rewrite", "hold", "expired"):
+                        states_summary[kind] += 1
+                    else:
+                        states_summary["unknown"] += 1
+        except OSError:
+            _add_problem("state_unreadable")
+
+    # ---- Dead letter counts (read-only bounded scandir; no IDs/paths) ------
+    dl_total = 0
+    dl_truncated = False
+    if directories["brain"]:
+        try:
+            with os.scandir(eff_brain) as it:
+                brain_subs = sorted(it, key=lambda e: e.name)
+        except OSError:
+            brain_subs = []
+        for sub_entry in brain_subs:
+            try:
+                if not sub_entry.is_dir(follow_symlinks=False):
+                    continue
+            except OSError:
+                continue
+            dl_dir = Path(sub_entry.path) / ".system_generated" / "messages" / DEAD_LETTER_DIRNAME
+            if dl_dir.is_dir():
+                added, hit_cap = _count_json_dir_bounded(
+                    dl_dir, max_dead_letters - dl_total
+                )
+                dl_total += added
+                if hit_cap:
+                    dl_truncated = True
+                    break
+
+    if not dl_truncated and directories["base"]:
+        central_dl = eff_base / DEAD_LETTER_DIRNAME
+        if central_dl.is_dir():
+            added, hit_cap = _count_json_dir_bounded(
+                central_dl, max_dead_letters - dl_total
+            )
+            dl_total += added
+            if hit_cap:
+                dl_truncated = True
+
     w_loc, o_loc = resolve_effective_locales(
         wake_locale=_normalize_optional_locale(cli_wake_locale),
         output_locale=_normalize_optional_locale(cli_output_locale),
@@ -522,6 +1081,11 @@ def run_doctor(
             "invalid_entries": invalid_entries,
             "truncated": reg_truncated,
         },
+        "states": states_summary,
+        "dead_letter": {
+            "total": dl_total,
+            "truncated": dl_truncated,
+        },
         "locales": {
             "wake": w_loc,
             "output": o_loc,
@@ -548,6 +1112,16 @@ def dispatch(
         )
     if action == "ack":
         return run_ack(payload)
+    if action == "quarantine":
+        return run_quarantine(payload)
+    if action == "control":
+        return run_control(
+            payload,
+            cli_wake_locale=cli_wake_locale,
+            cli_output_locale=cli_output_locale,
+        )
+    if action == "state":
+        return run_state(payload)
     if action == "doctor":
         return run_doctor(
             payload,
@@ -560,7 +1134,7 @@ def dispatch(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="run_op.py",
-        description="Fixed CLI runner for agentknock operations (status / send / ack / doctor).",
+        description="Fixed CLI runner for agentknock operations (status / send / ack / quarantine / control / state / doctor).",
     )
     parser.add_argument(
         "--payload",
@@ -605,12 +1179,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1
     except Exception as exc:
-        err_out = {
+        err_out: dict[str, Any] = {
             "ok": False,
             "action": action,
-            "error_type": type(exc).__name__,
+            "error_type": getattr(exc, "error_type", type(exc).__name__),
             "error": str(exc),
         }
+        extra = getattr(exc, "extra", None)
+        if isinstance(extra, dict):
+            err_out.update(extra)
         print(json.dumps(err_out, ensure_ascii=False))
         return 1
 

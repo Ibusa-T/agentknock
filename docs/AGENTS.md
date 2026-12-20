@@ -133,6 +133,27 @@ On a turn that was triggered by a wake constant:
    UUIDs, PIDs, start times, or full paths.
    Note: Claude members do not hold `presence` locks, so their aliases normally appear in `inactive_aliases` (`inactive` does not indicate a failure).
 
+8. **Use `run_op.py` (`state`) for the self-published state protocol.** Each
+   agent updates its own `<base>/states/<alias>.json` file; senders deliver
+   to the mailbox first, skip waking targets in active/rewrite/hold/expired
+   states (`skipped_peer_state`), and perform a single bounded re-knock
+   (prioritizing `idle`) only for targets whose initial knock executed and
+   failed:
+   - `{"action": "state", "op": "set", "alias": "<alias>", "self_id": "<id>", "state": "<Idle|Reception|Elaboration|Run|Send|Check|Hold>"}` (optional `"role"`, `"resume_to"`): validates the transition matrix (T1–T10), enforces registry ownership (`alias_conflict` on active conflict; self-registers when missing/expired), publishes `Rewrite` (10 s lease) before the target state on transitions, and re-reads unread messages after `Check -> Idle` (continuing to `Elaboration` via internal T6b if unread >= 1).
+   - `{"action": "state", "op": "touch", "alias": "<alias>", "self_id": "<id>"}`: extends the lease timestamp (`updated_at`) for working states (`Reception`–`Check`, 600 s lease; rejected on `Idle` / `Hold`).
+   - `{"action": "state", "op": "get", "aliases": ["<alias>", ...]}`: read-only batch lookup returning `{alias, kind, age_sec}` (max 100 aliases; no UUIDs, raw timestamps, or paths).
+
+9. **Use `run_op.py` (`quarantine`) to record unreplyable messages before acking them.** When a received message cannot be replied to (invalid/unknown sender, delivery failure, or unverified control request), run `{"action": "quarantine", "self_id": "<id>", "message_id": "<mid>", "reason": "<invalid_sender|unknown_sender|send_failed|stop_unverified>"}`. It first writes a metadata-only record (`id`, `reason`, `quarantined_at` — never sender ID or body) atomically to `dead_letter/<message_id>.json` while leaving the original message JSON untouched, and deletes the `undelivered/` marker / updates `read.json` **only** if recording succeeded (if recording fails, the message stays unread; notifying an operator is the caller's responsibility outside `agentknock`).
+
+10. **Handle stop control messages and `Hold` recovery via `run_op.py` (`control`) — always transitioning state before file ops.**
+    - **Operations**: Senders invoke `{"action": "control", "op": "send", "self_id": "<sender_id>", "targets": [...], "kind": "stop"}`. Receivers use `op: "peek"` (read-only view of `pending/` and `held/` with resolved `sender_candidates`), `op: "claim"` (`pending` → `held`), and `op: "resolve"` (`held` → `processed`).
+    - **Receiver workflow (state transition first, file op second)**: At a safe boundary between `Elaboration` and `Run`, call `control peek`. If a `pending` request exists, **first publish `state set Hold` (T8, recording `resume_to`)**, then call `control claim`, and inspect `sender_candidates`.
+      - **Verified sender (`sender_candidates` non-empty)**: complete `state set Send` (T9), then call `control resolve`, and send the interruption report.
+      - **Unverified / spoofed sender (`sender_candidates` empty)**: remain in `Hold`, call `quarantine` with `reason: "stop_unverified"`, and **report the suspicious request to your human owner and wait for explicit approval (a mandatory agent behavior that `agentknock` cannot enforce; notification channels remain outside `agentknock` as the caller's responsibility)**. After approval, complete `state set <resume_to>` (T10), then call `control resolve`. Without approval, remain halted in `Hold` (fail-closed in unattended environments).
+    - **Startup recovery**: Check your state via `state get`. If `Hold`, call `control peek` (which also surfaces `held` entries) and resume the workflow. If not `Hold` while `held` entries remain (interrupted after T9/T10 and before `resolve`), clean them up via `control resolve` without re-running T9/T10.
+    - **Four `Hold` invariants**: (1) no lease expiration, (2) moves only via verified stop report (T9) or human approval (T10), (3) persists `resume_to` (`Elaboration` or `Run`), (4) stays halted in unattended runs.
+    - **Incomplete `peek` handling**: If `control peek` returns `truncated: true` or `unreadable > 0`, treat it as meaning unread control requests may remain — do not resume work; stay in `Hold` and report to your human owner.
+
 ---
 
 ## One-line summary

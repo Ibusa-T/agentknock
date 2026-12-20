@@ -59,7 +59,16 @@ def list_git_python_files(
     rel_paths: list[str] = []
     try:
         out = subprocess.check_output(
-            ["git", "-C", str(repo_root), "ls-files", "*.py"],
+            [
+                "git",
+                "-C",
+                str(repo_root),
+                "ls-files",
+                "--cached",
+                "--others",
+                "--exclude-standard",
+                "*.py",
+            ],
             text=True,
             stderr=subprocess.DEVNULL,
         )

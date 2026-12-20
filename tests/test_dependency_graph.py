@@ -55,6 +55,8 @@ ORPHAN_ALLOWLIST: dict[str, str] = {
     "live_typing_guard_demo": "手動動作確認用のデモスクリプトであり配布対象外・本番非到達のため許可",
     "setup": "Cython 拡張 (_win_console) のビルド専用スクリプトであり本番実行経路から非到達のため許可",
     "run_op": "運用用の固定 CLI ランナーであり sdist/wheel 配布対象外・本番非到達のため許可",
+    "agentknock.core.state_file": "運用の境界（run_op）専用の状態ファイル操作モジュールであり、コアのクライアントから非到達のため許可",
+    "agentknock.core.mailbox_ops": "運用の境界（run_op / state_file）専用のメールボックス補助モジュールであり、コアのクライアントから非到達のため許可",
 }
 
 # ---------------------------------------------------------------------------
@@ -234,4 +236,35 @@ def test_d5_full_ast_cycles_confined_to_allowlist() -> None:
     assert not resolved, (
         "D5 許可リスト更新要: 遅延循環が解消されたため DEFERRED_CYCLE_ALLOWLIST を更新してください: "
         + str(resolved)
+    )
+
+
+def test_d1_state_protocol_modules_isolation_and_direction() -> None:
+    """状態プロトコル新モジュールはコアクライアント/アダプタから非 import かつ一方向依存。"""
+    graph = build_import_graph(REPO_ROOT, include_tests=False, top_level_only=False)
+    isolated = {"agentknock.core.state_file", "agentknock.core.mailbox_ops"}
+
+    # コアのクライアント・ファサード・アダプタからは一切 import されない
+    for mod, deps in sorted(graph.items()):
+        if mod == "run_op" or mod in isolated:
+            continue
+        bad = deps & isolated
+        assert not bad, f"{mod} が運用境界専用モジュールを import している: {sorted(bad)}"
+
+    # アダプタ / _win_console / コアのクライアントへ依存しない
+    forbidden_targets = {
+        "agentknock.core.client",
+        "agentknock._adapter",
+        "agentknock._win_console",
+    }
+    for mod in sorted(isolated):
+        deps = graph.get(mod, set())
+        assert not any(
+            _is_in_namespace(d, "agentknock.adapters") or d in forbidden_targets
+            for d in deps
+        ), f"{mod} に禁止依存あり: {sorted(deps)}"
+
+    # mailbox_ops から state_file への逆方向依存は禁止
+    assert "agentknock.core.state_file" not in graph.get(
+        "agentknock.core.mailbox_ops", set()
     )

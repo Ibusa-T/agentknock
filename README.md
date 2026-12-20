@@ -704,7 +704,11 @@ mailbox, deferred messages still reach the target when the active turn ends.
 
 ### Read-only environment diagnostics (`run_op.py` `doctor`)
 
-Pass `{"action": "doctor"}` via `run_op.py --payload <payload.json>` (with optional `--wake-locale` / `--output-locale`) to verify native extension loading, TOCTOU hardening, required directories, presence lock counts, stale aliases, and effective locales as single-line JSON. `doctor` is strictly read-only and never leaks UUIDs, PIDs, start times, or full paths.
+Pass `{"action": "doctor"}` via `run_op.py --payload <payload.json>` (with optional `--wake-locale` / `--output-locale`) to verify native extension loading, TOCTOU hardening, required directories, presence lock counts, stale aliases, state summary counts, dead-letter counts, and effective locales as single-line JSON. `doctor` is strictly read-only and never leaks UUIDs, PIDs, start times, or full paths.
+
+### Agent state protocol (`run_op.py` `state` and two-pass `send`)
+
+Agents may self-publish lifecycle states (`Idle`, `Reception`, `Elaboration`, `Run`, `Send`, `Check`, `Rewrite`, `Hold`) via `run_op.py --payload <file>` with `{"action": "state", "op": "set" | "touch" | "get", ...}` backed by atomic `os.replace` writes in `states/<alias>.json`. `run_op.py` `send` preserves existing success output verbatim for `idle`/`unknown` targets, skips unnecessary wakes (`skipped_peer_state`) while the receiver is busy/rewriting/held/expired, and runs at most one `idle`-prioritized re-knock pass for failed initial wakes.
 
 ---
 

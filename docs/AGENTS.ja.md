@@ -51,6 +51,22 @@ v0.3 では、自身の `undelivered/<Message-ID>` マーカーを削除する�
 7. **環境診断には `run_op.py` の `doctor` アクションを使う（読み取り専用）。** `{"action": "doctor"}` を書いた JSON を `run_op.py --payload <file>` へ渡すと、ファイル書込や起床注入を一切行わず、ネイティブ拡張・TOCTOU 検証・必須ディレクトリ・lock 生存集計・失効別名・有効ロケールを単行 JSON で確認できます（UUID・PID・開始時刻・フルパスは非出力）。
    なお、`presence` ロックを持たない Claude メンバーの別名は、正常時でも `inactive_aliases` に出ます（メールボックス専用であり、`inactive` は故障ではありません）。
 
+8. **エージェント状態プロトコルには `run_op.py` の `state` アクションを使う。** 各エージェント自身が自分の状態ファイル（`<base>/states/<alias>.json`）を更新し、配送側は投函後にその状態を参照して動作中なら起床をスキップし、起床を実行して失敗した相手だけを 1 回のみ（`idle` 優先で）再ノックします:
+   - `{"action": "state", "op": "set", "alias": "<alias>", "self_id": "<id>", "state": "<Idle|Reception|Elaboration|Run|Send|Check|Hold>"}`（任意で `"role"`, `"resume_to"`）: 遷移表（T1〜T10）に従って原子的に遷移します。通常遷移時は先に `Rewrite`（期限 10 秒）を公開してから目標状態を公開します（初回／期限切れ／破損からの復帰時は `Idle` または `Reception` のみ直接公開可）。`Check -> Idle` は `Idle` 公開後に未読を再読し、未読が 1 件以上あれば同一呼び出し内で `Elaboration` へ進みます（T6b）。別 ID の有効エントリと競合した場合は `alias_conflict` で拒否されます。
+   - `{"action": "state", "op": "touch", "alias": "<alias>", "self_id": "<id>"}`: 動作中（`Reception`〜`Check`、期限 600 秒）の更新時刻を延ばします（`Idle`・`Hold` には無効）。
+   - `{"action": "state", "op": "get", "aliases": ["<alias>", ...]}`: 他者の状態を `{alias, kind, age_sec}` として読み取り専用で確認します（1 回最大 100 件、UUID・生時刻・パス非出力）。
+
+9. **返信できないメッセージは `run_op.py` の `quarantine` アクションで「記録してから ack」する。** 不正な送信元や未登録の送信元、送信失敗・未確認の停止要求など返信不能と判定されたメッセージを受信した際は、`{"action": "quarantine", "self_id": "<id>", "message_id": "<mid>", "reason": "<invalid_sender|unknown_sender|send_failed|stop_unverified>"}` を実行します。まず `dead_letter/<message_id>.json` へメタ情報（`id`, `reason`, `quarantined_at` のみ。本文や送信元 ID は含めない）を原子的に記録し、記録に成功したときのみ `undelivered/` マーカーの削除と `read.json` の更新を行います（記録が失敗したら未読のまま残り、元のメッセージ JSON は移動しません。上位への通知手段は利用側の責務です）。
+
+10. **制御メッセージ（中止要求）と `Hold` 復帰は `run_op.py` の `control` アクションで扱う（状態遷移が先、ファイル操作が後）。**
+    - **送信・受信操作**: 送信側は `{"action": "control", "op": "send", "self_id": "<sender_id>", "targets": [...], "kind": "stop"}`、受信側は `op: "peek"`（`pending/`・`held/` を一覧と `sender_candidates` 付きで読み取り専用確認）、`op: "claim"`（`pending` → `held`）、`op: "resolve"`（`held` → `processed`）を使います。
+    - **受信手順（常に「状態遷移が先 → ファイル操作が後」）**: `Elaboration` と `Run` の安全な区切りで `control peek` を確認し、`pending` があれば **先に `state set Hold`（T8・戻り先 `resume_to` を記録）** を行ってから `claim` し、`sender_candidates` が空でないか確認します。
+      - **正当（候補あり）**: `state set Send`（T9）完了後に `control resolve` を呼び、中断報告を `Send` します。
+      - **不正・不明（候補なし）**: `Hold` のまま `quarantine`（`reason: "stop_unverified"`）で記録したうえで、**エージェント自身が利用者へ不正を報告し、利用者の承認を待ちます（必須の動作であり、`agentknock` 自体は強制しません。通知手段は利用側の責務で `agentknock` の範囲外です）**。承認を得たら `state set <resume_to>`（T10）完了後に `control resolve` します。承認がなければ `Hold` のまま停止します（無人運用では保留のまま＝fail-closed）。
+    - **起動時の復帰**: まず自分の状態を `state get` で確認し、`Hold` なら `control peek`（`held` も返る）から手順を続けます。`Hold` でないのに `held` が残っている場合（T9/T10 後・`resolve` 前の異常終了）は、二重処理せず `control resolve` で整理します。
+    - **`Hold` の 4 条件**: ① 期限（リース）なし ② 利用者承認（T10）か検証済み停止送信（T9）のみで遷移 ③ 戻り先 `resume_to`（`Elaboration` / `Run`）を保存 ④ 無人運用時は保留のまま自動再開しない。
+    - **`peek` の不完全読み取り時の扱い**: `control peek` の結果が `truncated: true`、または `unreadable > 0` の場合は、受信側は「未確認の要求がありうる」とみなし、作業を再開せず `Hold` を保ったまま自分の利用者へ報告してください。
+
 ---
 
 ## 一行まとめ

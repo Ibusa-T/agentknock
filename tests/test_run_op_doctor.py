@@ -34,7 +34,8 @@ def _make_fake_env(tmp_path: Path) -> dict[str, Path]:
     brain = base / "brain"
     presence = base / "presence"
     registry = base / REGISTRY_DIRNAME
-    for d in (base, brain, presence, registry):
+    states = base / run_op.STATES_DIRNAME
+    for d in (base, brain, presence, registry, states):
         d.mkdir(parents=True, exist_ok=True)
     return {
         "home": fake_home,
@@ -42,6 +43,7 @@ def _make_fake_env(tmp_path: Path) -> dict[str, Path]:
         "brain": brain,
         "presence": presence,
         "registry": registry,
+        "states": states,
     }
 
 
@@ -108,6 +110,7 @@ def test_doctor_healthy_schema_and_cli_single_line_json(
         "brain": True,
         "presence": True,
         "registry": True,
+        "states": True,
     }
     assert res["presence_locks"] == {
         "total": 0,
@@ -123,6 +126,20 @@ def test_doctor_healthy_schema_and_cli_single_line_json(
         "inactive_aliases": [],
         "stale_aliases": [],
         "invalid_entries": 0,
+        "truncated": False,
+    }
+    assert res["states"] == {
+        "total": 0,
+        "idle": 0,
+        "busy": 0,
+        "rewrite": 0,
+        "hold": 0,
+        "expired": 0,
+        "unknown": 0,
+        "truncated": False,
+    }
+    assert res["dead_letter"] == {
+        "total": 0,
         "truncated": False,
     }
     assert res["locales"] == {"wake": "en", "output": "en"}
@@ -154,6 +171,7 @@ def test_doctor_healthy_schema_and_cli_single_line_json(
         ("brain", "brain_dir_missing"),
         ("presence", "presence_dir_missing"),
         ("registry", "registry_dir_missing"),
+        ("states", "state_dir_missing"),
     ],
 )
 def test_doctor_missing_directories_report_fixed_problem_codes(
@@ -168,7 +186,13 @@ def test_doctor_missing_directories_report_fixed_problem_codes(
     target_dir = env[missing_key]
     if missing_key == "base":
         # Remove whole fake base tree so base is missing.
-        for sub in (env["brain"], env["presence"], env["registry"], env["base"]):
+        for sub in (
+            env["brain"],
+            env["presence"],
+            env["registry"],
+            env["states"],
+            env["base"],
+        ):
             if sub.exists():
                 sub.rmdir()
     else:
@@ -495,9 +519,9 @@ def test_doctor_ast_contains_no_injection_or_wake_symbols() -> None:
         node
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef)
-        and node.name in ("run_doctor", "_check_dir_status")
+        and node.name in ("run_doctor", "_check_dir_status", "_count_json_dir_bounded")
     ]
-    assert len(target_funcs) == 2
+    assert len(target_funcs) == 3
 
     found_refs: set[str] = set()
     for fn in target_funcs:

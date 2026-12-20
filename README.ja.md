@@ -529,7 +529,11 @@ v0.3 では i18n 起床ナッジカタログは**アダプタ内部**の関心�
 
 ### 読み取り専用診断（`run_op.py` `doctor`）
 
-`{"action": "doctor"}` を書いた JSON を `run_op.py --payload <payload.json>` に渡して実行する（必要に応じて `--wake-locale` / `--output-locale` を併用）と、ネイティブ拡張のロード状態、TOCTOU 検証可否、必須ディレクトリ、lock 生存集計、失効別名、有効ロケールを単行 JSON で診断できます。ファイル変更や起床注入は行わず、UUID・PID・開始時刻・フルパスも出力しません。
+`{"action": "doctor"}` を書いた JSON を `run_op.py --payload <payload.json>` に渡して実行する（必要に応じて `--wake-locale` / `--output-locale` を併用）と、ネイティブ拡張のロード状態、TOCTOU 検証可否、必須ディレクトリ、lock 生存集計、失効別名、状態集計、dead_letter 件数、有効ロケールを単行 JSON で診断できます。ファイル変更や起床注入は行わず、UUID・PID・開始時刻・フルパスも出力しません。
+
+### エージェント状態プロトコル（`run_op.py` `state` と 2 周配送）
+
+受信側エージェントは `{"action": "state", "op": "set" | "touch" | "get", ...}` を `run_op.py --payload <file>` へ渡して自身の状態ファイル（`states/<alias>.json`）を原子的に公開・更新でき、`Check -> Idle` 遷移時には未読再読（T6 / T6b）で取りこぼしを防ぎます。送信側の `run_op.py` `send` は、`idle` / `unknown` 相手への初回成功時出力を従来と完全に同一に保ちつつ、動作中・書き換え中・保留・期限切れ相手への不要な起床をスキップし、初回起床を実行して失敗した相手のみ 1 回（`idle` 優先）再ノックします。
 
 ---
 
