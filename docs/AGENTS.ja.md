@@ -57,6 +57,7 @@ v0.3 では、自身の `undelivered/<Message-ID>` マーカーを削除する�
    - `{"action": "state", "op": "get", "aliases": ["<alias>", ...]}`: 他者の状態を `{alias, kind, age_sec}` として読み取り専用で確認します（1 回最大 100 件、UUID・生時刻・パス非出力）。
 
 9. **返信できないメッセージは `run_op.py` の `quarantine` アクションで「記録してから ack」する。** 不正な送信元や未登録の送信元、送信失敗・未確認の停止要求など返信不能と判定されたメッセージを受信した際は、`{"action": "quarantine", "self_id": "<id>", "message_id": "<mid>", "reason": "<invalid_sender|unknown_sender|send_failed|stop_unverified>"}` を実行します。まず `dead_letter/<message_id>.json` へメタ情報（`id`, `reason`, `quarantined_at` のみ。本文や送信元 ID は含めない）を原子的に記録し、記録に成功したときのみ `undelivered/` マーカーの削除と `read.json` の更新を行います（記録が失敗したら未読のまま残り、元のメッセージ JSON は移動しません。上位への通知手段は利用側の責務です）。
+   なお、メッセージ投函（`post`）時の一時的な入出力エラーは内部で 1 回だけ再試行されます。再試行しても失敗した場合は元のメッセージを理由コード `send_failed` で `quarantine` に記録し、失敗通知の送信自体が失敗しても再送は行いません。
 
 10. **制御メッセージ（中止要求）と `Hold` 復帰は `run_op.py` の `control` アクションで扱う（状態遷移が先、ファイル操作が後）。**
     - **送信・受信操作**: 送信側は `{"action": "control", "op": "send", "self_id": "<sender_id>", "targets": [...], "kind": "stop"}`、受信側は `op: "peek"`（`pending/`・`held/` を一覧と `sender_candidates` 付きで読み取り専用確認）、`op: "claim"`（`pending` → `held`）、`op: "resolve"`（`held` → `processed`）を使います。

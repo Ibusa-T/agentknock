@@ -16,7 +16,8 @@ import json
 import os
 from pathlib import Path
 import re
-from typing import Any, Dict, Final, Optional, Union
+import time
+from typing import Any, Callable, Dict, Final, Optional, Union
 import uuid
 
 from agentknock._contract import (
@@ -36,6 +37,7 @@ SENDER_FORMAT_REGEX: Final[re.Pattern[str]] = re.compile(r"^[a-zA-Z0-9_-]{1,64}$
 _UUID_RE: Final[re.Pattern[str]] = re.compile(UUID_REGEX, re.IGNORECASE)
 _TITLE_MAX_LEN: Final[int] = 120
 _ENV_DEFAULT: Final[object] = object()
+DEFAULT_POST_RETRY_WAIT_SEC: Final[float] = 0.1
 
 
 def _load_allowed_senders() -> Optional[frozenset[str]]:
@@ -182,12 +184,14 @@ class Mailbox:
         *,
         dead_letter_store: Optional[DeadLetterStore] = None,
         direct_mode: bool = False,
+        retry_wait_sec: float = DEFAULT_POST_RETRY_WAIT_SEC,
     ) -> None:
         self.root_dir = root_dir or (Path.home() / AGY_BASE_SUBDIR / "brain")
         self.dead_letter_store = dead_letter_store or FileSystemDeadLetterStore(
             brain_dir=self.root_dir
         )
         self.direct_mode = direct_mode
+        self.retry_wait_sec = float(retry_wait_sec)
 
     def get_messages_dir(self, recipient_id: str) -> Path:
         if self.direct_mode:
@@ -211,7 +215,9 @@ class Mailbox:
     ) -> tuple[str, Path]:
         """
         Atomically write `<message_id>.json` via temp -> rename, then create
-        `undelivered/<message_id>` marker. Returns (message_id, marker_path).
+        `undelivered/<message_id>` marker. Retries transient `OSError` at most
+        once per `post()` call while keeping the same `message_id`. Returns
+        `(message_id, marker_path)`.
         """
         if not validate_sender(sender):
             raise ValueError(f"Invalid sender ID: {sender!r}")
@@ -219,8 +225,6 @@ class Mailbox:
 
         messages_dir = self.get_messages_dir(recipient_id)
         undelivered_dir = self.get_undelivered_dir(recipient_id)
-        messages_dir.mkdir(parents=True, exist_ok=True)
-        undelivered_dir.mkdir(parents=True, exist_ok=True)
 
         message_id = str(uuid.uuid4())
         timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
@@ -238,16 +242,63 @@ class Mailbox:
         }
 
         json_path = messages_dir / f"{message_id}.json"
-        tmp_json = messages_dir / f".{message_id}.{uuid.uuid4().hex}.tmp"
-
-        with open(tmp_json, "w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False)
-        os.replace(tmp_json, json_path)
-
         marker_path = undelivered_dir / message_id
-        tmp_marker = undelivered_dir / f".{message_id}.{uuid.uuid4().hex}.tmp"
-        tmp_marker.touch()
-        os.replace(tmp_marker, marker_path)
+        retries_remaining = 1
+
+        def _cleanup_tmp(tmp: Path) -> None:
+            try:
+                if tmp.exists():
+                    tmp.unlink()
+            except OSError:
+                pass
+
+        def _run_with_shared_retry(step_fn: Callable[[], None]) -> None:
+            nonlocal retries_remaining
+            while True:
+                try:
+                    step_fn()
+                    return
+                except OSError:
+                    if retries_remaining <= 0:
+                        raise
+                    retries_remaining -= 1
+                    if self.retry_wait_sec > 0:
+                        time.sleep(self.retry_wait_sec)
+
+        def _step_a_dirs() -> None:
+            messages_dir.mkdir(parents=True, exist_ok=True)
+            undelivered_dir.mkdir(parents=True, exist_ok=True)
+
+        def _step_b_json() -> None:
+            tmp_json = messages_dir / f".{message_id}.{uuid.uuid4().hex}.tmp"
+            try:
+                with open(tmp_json, "w", encoding="utf-8") as f:
+                    json.dump(payload, f, ensure_ascii=False)
+                os.replace(tmp_json, json_path)
+            finally:
+                _cleanup_tmp(tmp_json)
+
+        def _step_c_marker() -> None:
+            tmp_marker = undelivered_dir / f".{message_id}.{uuid.uuid4().hex}.tmp"
+            try:
+                tmp_marker.touch()
+                os.replace(tmp_marker, marker_path)
+            finally:
+                _cleanup_tmp(tmp_marker)
+
+        # (a) Create directories
+        _run_with_shared_retry(_step_a_dirs)
+        # (b) Write & publish message JSON
+        _run_with_shared_retry(_step_b_json)
+        # (c) Write & publish undelivered marker; roll back published JSON if final failure
+        try:
+            _run_with_shared_retry(_step_c_marker)
+        except Exception:
+            try:
+                json_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
 
         return message_id, marker_path
 
