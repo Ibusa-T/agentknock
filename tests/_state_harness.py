@@ -856,6 +856,8 @@ def protocol_yield_points(
         mp.setattr(state_file_mod, "count_unread", _count_unread_wrapped)
         mp.setattr(mailbox_ops_mod, "count_unread", _count_unread_wrapped)
         mp.setattr(run_op, "peek_control", _peek_wrapped)
+        mp.setattr(state_file_mod, "peek_control", _peek_wrapped)
+        mp.setattr(mailbox_ops_mod, "peek_control", _peek_wrapped)
         mp.setattr(run_op, "claim_control", _claim_wrapped)
         mp.setattr(run_op, "resolve_control", _resolve_wrapped)
         mp.setattr(run_op.AgyDeliveryAdapter, "wake", _wake_wrapped)

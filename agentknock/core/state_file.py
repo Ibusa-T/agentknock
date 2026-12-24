@@ -13,15 +13,17 @@ never imports adapters, `_win_console`, or environment-specific paths (R2).
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import errno
 import json
 import math
 import os
 from pathlib import Path
 import stat
-from typing import Any, Callable, Collection, Final, Optional
+import time
+from typing import Any, Callable, Collection, Final, Optional, Sequence
 import uuid
 
-from agentknock.core.mailbox_ops import count_unread
+from agentknock.core.mailbox_ops import count_unread, peek_control
 from agentknock.core.pathsafe import (
     ensure_within_root,
     is_safe_path_id,
@@ -36,6 +38,15 @@ from agentknock.core.registry import (
 STATE_FILE_VERSION: Final[int] = 1
 DEFAULT_REWRITE_TTL_SEC: Final[float] = 10.0
 DEFAULT_WORKING_TTL_SEC: Final[float] = 600.0
+DEFAULT_MAX_FUTURE_SKEW_SEC: Final[float] = 5.0
+DEFAULT_STATE_WRITE_RETRY_DELAYS_SEC: Final[tuple[float, ...]] = (0.02, 0.05, 0.10)
+DEFAULT_STATE_READ_RETRY_DELAYS_SEC: Final[tuple[float, ...]] = (0.01, 0.03)
+_TRANSIENT_WINERRORS: Final[frozenset[int]] = frozenset({5, 32, 33})
+_TRANSIENT_ERRNOS: Final[frozenset[int]] = frozenset(
+    code
+    for name in ("EACCES", "EPERM", "EBUSY", "EAGAIN", "EWOULDBLOCK")
+    if (code := getattr(errno, name, None)) is not None
+)
 
 VALID_STATES: Final[tuple[str, ...]] = (
     "Idle",
@@ -136,16 +147,33 @@ def _format_utc(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
+def _is_transient_oserror(exc: OSError) -> bool:
+    """Return True only for narrow transient sharing/locking OSError causes."""
+    if isinstance(exc, (FileNotFoundError, IsADirectoryError, NotADirectoryError)):
+        return False
+    if isinstance(exc, PermissionError):
+        return True
+    if getattr(exc, "winerror", None) in _TRANSIENT_WINERRORS:
+        return True
+    if getattr(exc, "errno", None) in _TRANSIENT_ERRNOS:
+        return True
+    return False
+
+
 def _parse_and_classify(
     alias: str,
     *,
     state_dir: Path,
     now: datetime,
+    read_retry_delays_sec: Optional[Sequence[float]] = None,
+    max_future_skew_sec: Optional[float] = None,
+    sleep_fn: Optional[Callable[[float], None]] = None,
 ) -> tuple[str, Optional[int], Optional[dict[str, Any]]]:
     """Read and classify `<state_dir>/<alias>.json` without mutating files.
 
     Returns `(kind, age_sec, validated_record_or_None)`.
-    Never triggers wake, console injection, or writes.
+    Retries narrow transient `OSError` failures boundedly; never triggers wake,
+    console injection, or writes.
     """
     if not is_valid_alias(alias) or not is_safe_path_id(alias):
         return ("unknown", None, None)
@@ -156,11 +184,31 @@ def _parse_and_classify(
     except (ValueError, OSError):
         return ("unknown", None, None)
 
-    if not state_path.is_file():
+    delays = tuple(
+        DEFAULT_STATE_READ_RETRY_DELAYS_SEC
+        if read_retry_delays_sec is None
+        else read_retry_delays_sec
+    )
+    eff_sleep = time.sleep if sleep_fn is None else sleep_fn
+
+    raw: Optional[bytes] = None
+    for attempt in range(len(delays) + 1):
+        try:
+            if not state_path.is_file():
+                return ("unknown", None, None)
+            raw = state_path.read_bytes()
+            break
+        except FileNotFoundError:
+            return ("unknown", None, None)
+        except OSError as exc:
+            if attempt >= len(delays) or not _is_transient_oserror(exc):
+                return ("unknown", None, None)
+            eff_sleep(delays[attempt])
+
+    if raw is None:
         return ("unknown", None, None)
 
     try:
-        raw = state_path.read_bytes()
         if raw.startswith(b"\xef\xbb\xbf"):
             raw = raw[3:]
         data = json.loads(raw.decode("utf-8"))
@@ -203,13 +251,35 @@ def _parse_and_classify(
     elif resume_to is not None:
         return ("unknown", None, None)
 
+    eff_max_skew = (
+        float(DEFAULT_MAX_FUTURE_SKEW_SEC)
+        if max_future_skew_sec is None
+        else float(max_future_skew_sec)
+    )
     raw_age = (now - updated_dt).total_seconds()
     age_sec = max(0, int(raw_age))
 
-    if lease_ttl is not None and raw_age >= float(lease_ttl):
-        return ("expired", age_sec, None)
+    if lease_ttl is not None:
+        if raw_age < -eff_max_skew or raw_age >= float(lease_ttl):
+            return ("expired", age_sec, None)
 
     return (STATE_TO_KIND[state_val], age_sec, data)
+
+
+def _optional_parse_kwargs(
+    *,
+    read_retry_delays_sec: Optional[Sequence[float]],
+    max_future_skew_sec: Optional[float],
+    sleep_fn: Optional[Callable[[float], None]],
+) -> dict[str, Any]:
+    kw: dict[str, Any] = {}
+    if read_retry_delays_sec is not None:
+        kw["read_retry_delays_sec"] = read_retry_delays_sec
+    if max_future_skew_sec is not None:
+        kw["max_future_skew_sec"] = max_future_skew_sec
+    if sleep_fn is not None:
+        kw["sleep_fn"] = sleep_fn
+    return kw
 
 
 def read_peer_state(
@@ -217,6 +287,9 @@ def read_peer_state(
     *,
     state_dir: Path,
     now: Optional[datetime] = None,
+    read_retry_delays_sec: Optional[Sequence[float]] = None,
+    max_future_skew_sec: Optional[float] = None,
+    sleep_fn: Optional[Callable[[float], None]] = None,
 ) -> dict[str, Any]:
     """Read-only state classifier for another agent's `<alias>.json`.
 
@@ -224,7 +297,17 @@ def read_peer_state(
     and never mutates files or triggers wake/injection.
     """
     cur_now = _utc_now(now)
-    kind, age_sec, _record = _parse_and_classify(alias, state_dir=state_dir, now=cur_now)
+    parse_kw = _optional_parse_kwargs(
+        read_retry_delays_sec=read_retry_delays_sec,
+        max_future_skew_sec=max_future_skew_sec,
+        sleep_fn=sleep_fn,
+    )
+    kind, age_sec, _record = _parse_and_classify(
+        alias,
+        state_dir=state_dir,
+        now=cur_now,
+        **parse_kw,
+    )
     return {"kind": kind, "age_sec": age_sec}
 
 
@@ -236,10 +319,19 @@ def _atomic_write_state(
     updated_at: datetime,
     lease_ttl_sec: Optional[float],
     resume_to: Optional[str],
+    retry_delays_sec: Optional[Sequence[float]] = None,
+    sleep_fn: Optional[Callable[[float], None]] = None,
 ) -> None:
     state_dir.mkdir(parents=True, exist_ok=True)
     final_path = state_dir / f"{alias}.json"
     _check_safe_path(state_dir, final_path, what="state file")
+
+    delays = tuple(
+        DEFAULT_STATE_WRITE_RETRY_DELAYS_SEC
+        if retry_delays_sec is None
+        else retry_delays_sec
+    )
+    eff_sleep = time.sleep if sleep_fn is None else sleep_fn
 
     record: dict[str, Any] = {
         "version": STATE_FILE_VERSION,
@@ -255,7 +347,14 @@ def _atomic_write_state(
             json.dumps(record, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
-        os.replace(tmp_path, final_path)
+        for attempt in range(len(delays) + 1):
+            try:
+                os.replace(tmp_path, final_path)
+                break
+            except OSError as exc:
+                if attempt >= len(delays) or not _is_transient_oserror(exc):
+                    raise
+                eff_sleep(delays[attempt])
     finally:
         if tmp_path.exists():
             try:
@@ -384,12 +483,17 @@ def publish_transition(
     state_dir: Path,
     registry_dir: Path,
     brain_dir: Optional[Path] = None,
+    control_dir: Optional[Path] = None,
     resume_to: Optional[str] = None,
     role: str = "",
     rewrite_ttl_sec: float = DEFAULT_REWRITE_TTL_SEC,
     working_ttl_sec: float = DEFAULT_WORKING_TTL_SEC,
     unread_counter: Optional[Callable[[str, Path], int]] = None,
     now: Optional[datetime] = None,
+    write_retry_delays_sec: Optional[Sequence[float]] = None,
+    read_retry_delays_sec: Optional[Sequence[float]] = None,
+    max_future_skew_sec: Optional[float] = None,
+    sleep_fn: Optional[Callable[[float], None]] = None,
 ) -> dict[str, Any]:
     """Validate and atomically publish a state transition under §1 and §2 rules."""
     if rewrite_ttl_sec <= 0 or working_ttl_sec <= 0:
@@ -405,8 +509,16 @@ def publish_transition(
     )
 
     # 2. Read current state & validate transition before any side effects
+    parse_kw = _optional_parse_kwargs(
+        read_retry_delays_sec=read_retry_delays_sec,
+        max_future_skew_sec=max_future_skew_sec,
+        sleep_fn=sleep_fn,
+    )
     cur_kind, _age_sec, cur_record = _parse_and_classify(
-        alias, state_dir=state_dir, now=cur_now
+        alias,
+        state_dir=state_dir,
+        now=cur_now,
+        **parse_kw,
     )
     needs_rewrite, eff_resume = _validate_transition(
         cur_kind=cur_kind,
@@ -429,6 +541,12 @@ def publish_transition(
         )
 
     # 4. Atomic state publication
+    write_kw: dict[str, Any] = {}
+    if write_retry_delays_sec is not None:
+        write_kw["retry_delays_sec"] = write_retry_delays_sec
+    if sleep_fn is not None:
+        write_kw["sleep_fn"] = sleep_fn
+
     if needs_rewrite:
         _atomic_write_state(
             state_dir=state_dir,
@@ -437,6 +555,7 @@ def publish_transition(
             updated_at=cur_now,
             lease_ttl_sec=float(rewrite_ttl_sec),
             resume_to=None,
+            **write_kw,
         )
 
     _atomic_write_state(
@@ -448,12 +567,14 @@ def publish_transition(
             to, rewrite_ttl_sec=rewrite_ttl_sec, working_ttl_sec=working_ttl_sec
         ),
         resume_to=eff_resume,
+        **write_kw,
     )
 
     if not is_t6:
         return {"alias": alias, "state": to}
 
-    # T6 (§1): re-read unread mailbox after publishing Idle; if >=1 execute T6b.
+    # T6 (§1): re-read unread mailbox and (when control_dir is given) pending control after publishing Idle;
+    # if unread > 0 or pending/incomplete control exists, execute T6b.
     try:
         if unread_counter is not None:
             unread = int(unread_counter(self_id, brain_dir))  # type: ignore[arg-type]
@@ -467,7 +588,23 @@ def publish_transition(
             extra={"state": "Idle"},
         ) from exc
 
-    if unread <= 0:
+    pending_ctrl = 0
+    ctrl_incomplete = False
+    if control_dir is not None:
+        try:
+            ctrl_peek = peek_control(alias, control_dir=control_dir)
+        except (OSError, ValueError) as exc:
+            raise StateProtocolError(
+                f"Control check failed after publishing Idle: {exc}",
+                error_type="control_check_failed",
+                extra={"state": "Idle"},
+            ) from exc
+        pending_ctrl = int(ctrl_peek.get("pending_count", 0))
+        ctrl_incomplete = bool(
+            int(ctrl_peek.get("unreadable", 0)) > 0 or ctrl_peek.get("truncated", False)
+        )
+
+    if unread <= 0 and pending_ctrl <= 0 and not ctrl_incomplete:
         return {"alias": alias, "state": "Idle", "unread": 0}
 
     # T6b (internal only): Rewrite -> Elaboration
@@ -479,6 +616,7 @@ def publish_transition(
         updated_at=t6b_now,
         lease_ttl_sec=float(rewrite_ttl_sec),
         resume_to=None,
+        **write_kw,
     )
     _atomic_write_state(
         state_dir=state_dir,
@@ -487,8 +625,14 @@ def publish_transition(
         updated_at=t6b_now,
         lease_ttl_sec=float(working_ttl_sec),
         resume_to=None,
+        **write_kw,
     )
-    return {"alias": alias, "state": "Elaboration", "unread": unread}
+    out: dict[str, Any] = {"alias": alias, "state": "Elaboration", "unread": unread}
+    if pending_ctrl > 0:
+        out["pending_control"] = pending_ctrl
+    if ctrl_incomplete:
+        out["control_incomplete"] = True
+    return out
 
 
 def touch_state(
@@ -500,6 +644,10 @@ def touch_state(
     role: str = "",
     working_ttl_sec: float = DEFAULT_WORKING_TTL_SEC,
     now: Optional[datetime] = None,
+    write_retry_delays_sec: Optional[Sequence[float]] = None,
+    read_retry_delays_sec: Optional[Sequence[float]] = None,
+    max_future_skew_sec: Optional[float] = None,
+    sleep_fn: Optional[Callable[[float], None]] = None,
 ) -> dict[str, Any]:
     """Refresh `updated_at` for an active working state without altering `state`."""
     if working_ttl_sec <= 0:
@@ -515,8 +663,16 @@ def touch_state(
     )
 
     # 2. Validate touch eligibility before any side effects
+    parse_kw = _optional_parse_kwargs(
+        read_retry_delays_sec=read_retry_delays_sec,
+        max_future_skew_sec=max_future_skew_sec,
+        sleep_fn=sleep_fn,
+    )
     cur_kind, _age_sec, cur_record = _parse_and_classify(
-        alias, state_dir=state_dir, now=cur_now
+        alias,
+        state_dir=state_dir,
+        now=cur_now,
+        **parse_kw,
     )
     cur_state = KIND_TO_STATE.get(cur_kind)
     if cur_state not in WORKING_STATES or cur_record is None:
@@ -544,6 +700,11 @@ def touch_state(
     )
 
     # 4. Atomic state timestamp update
+    write_kw: dict[str, Any] = {}
+    if write_retry_delays_sec is not None:
+        write_kw["retry_delays_sec"] = write_retry_delays_sec
+    if sleep_fn is not None:
+        write_kw["sleep_fn"] = sleep_fn
 
     _atomic_write_state(
         state_dir=state_dir,
@@ -552,6 +713,7 @@ def touch_state(
         updated_at=cur_now,
         lease_ttl_sec=eff_ttl,
         resume_to=None,
+        **write_kw,
     )
     return {"alias": alias, "state": cur_state}
 

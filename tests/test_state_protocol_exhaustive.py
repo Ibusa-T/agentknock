@@ -6,11 +6,11 @@ Covers the safety (S1-S6), liveness (L1-L3), and fairness assumptions (F1-F4)
 without modifying any production file. Uses TemporaryDirectory exclusively and
 dummy wake adapters.
 
-Known gaps (tracked as strict xfail specifications until fixed in production):
-- P1: Returning to Idle leaves pending control requests uncollected in `pending/`.
-- P2: Replacing or reading state files does not retry transient OSError failures.
-- P3: Far-future `updated_at` timestamps extend the lease instead of being invalidated.
-- P4a: A second control request arriving during Hold remains in `pending/` when Idle is reached.
+Accepted limitations (explicit scope boundaries, not protocol bugs):
+- Expired registry aliases may be re-registered by another session after expiry.
+- Duplicate `control_id` values supplied by callers overwrite in pending/ rather than rejecting.
+- Multi-target sends report per-target outcomes without transactional rollback across prior targets.
+- High-volume forged stop requests can repeatedly trigger Hold until human review (availability bound).
 """
 from __future__ import annotations
 
@@ -411,6 +411,169 @@ def test_exhaustive_control_vs_receiver_interleaving_s3_s4_s5_l3(
         assert ctrl_stats["truncated_branches"] == 0, f"Depth limit truncated branches: {ctrl_stats}"
         assert len(explored) >= 8
         assert any(_has_mutual_crossover(out["trace"]) for _p, out in explored)
+
+
+def _check_t6_control_send_interleave_invariants(
+    dirs: Any,
+    *,
+    alias: str,
+    recv_id: str,
+    actor_a_res: Mapping[str, Any],
+    wake_events: list[dict[str, Any]],
+    clock: DeterministicClock,
+) -> None:
+    """Check T6 control-recheck + control-send invariants across every interleaving."""
+    alpha = project_alpha(dirs, alias=alias, self_id=recv_id, now=clock.now)
+    assert_no_orphan_markers_or_ctrl_dups(alpha)
+
+    pending_count = len(alpha["pending_control_ids"])
+    assert pending_count == 1
+    assert alpha["disk_state"] in ("Idle", "Elaboration"), (
+        f"Unexpected final disk state {alpha['disk_state']!r} after T6 x control-send"
+    )
+    assert actor_a_res["state"] in ("Idle", "Elaboration")
+
+    forbidden_wake_kinds = {
+        "reception",
+        "elaboration",
+        "run",
+        "send",
+        "check",
+        "rewrite",
+        "hold",
+        "expired",
+    }
+    for ev in wake_events:
+        decided = ev.get("decision_kind_at_read")
+        assert decided in ("idle", "unknown"), (
+            f"S4 violation: control knock decided after observing peer kind={decided!r}"
+        )
+        assert decided not in forbidden_wake_kinds
+        if ev["disk_kind_at_wake"] not in ("idle", "unknown"):
+            assert decided == "idle" and ev["disk_kind_at_wake"] in ("rewrite", "elaboration"), (
+                f"S4 violation: unexpected knock during disk kind={ev['disk_kind_at_wake']!r} after {decided!r}"
+            )
+
+    any_effective_wake = any(
+        ev["woke"] and ev["disk_kind_at_wake"] in ("idle", "unknown") for ev in wake_events
+    )
+    if pending_count > 0 and alpha["disk_state"] == "Idle":
+        assert any_effective_wake, (
+            f"Lost-control violation: pending_count={pending_count} rested in Idle without effective knock ({wake_events})"
+        )
+        # Drive woken Idle -> Reception -> Elaboration convergence under F2
+        res_t1 = publish_transition(
+            alias, recv_id, "Reception", state_dir=dirs.states, registry_dir=dirs.registry, now=clock.tick()
+        )
+        assert res_t1["state"] == "Reception"
+        publish_transition(
+            alias, recv_id, "Elaboration", state_dir=dirs.states, registry_dir=dirs.registry, now=clock.tick()
+        )
+    else:
+        assert actor_a_res["state"] == "Elaboration"
+        assert actor_a_res.get("pending_control") == 1
+
+    final_kind = read_peer_state(alias, state_dir=dirs.states, now=clock.now)["kind"]
+    assert final_kind == "elaboration", (
+        f"Convergence violation: pending control did not converge to elaboration, got {final_kind!r}"
+    )
+
+
+def test_exhaustive_t6_vs_control_send_mutually_interleaved(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exhaustively interleave Receiver T6 (with control_dir) and `run_control(send)`."""
+    recv_alias = "peer-t6-ctrl"
+    recv_id = make_uuid_for_tag(4)
+    sender_id = make_uuid_for_tag(5)
+    ctrl_id = "ctrl-t6-interleave-01"
+    run_counter = 0
+
+    with tempfile.TemporaryDirectory(prefix="ak_ex_") as td:
+        root_td = Path(td)
+
+        def _run_prefix(prefix: tuple[str, ...] | list[str]) -> dict[str, Any]:
+            nonlocal run_counter
+            run_counter += 1
+            clock = DeterministicClock()
+            with isolated_subsandbox(root_td, f"t6c_{run_counter}", monkeypatch) as dirs:
+                monkeypatch.setattr(
+                    state_file_mod,
+                    "_utc_now",
+                    lambda now=None: clock.now if now is None else now,
+                )
+                (dirs.presence / f"{recv_id}.lock").write_text("", encoding="utf-8")
+                _fast_seed_state(dirs, recv_alias, recv_id, "Check", now=clock.now)
+
+                wake_rec = WakeRecorder(dirs, alias_for_id={recv_id: recv_alias}, clock=clock)
+                wake_rec.install(monkeypatch)
+                scheduler = LockstepScheduler(prefix)
+
+                def _actor_receiver_t6() -> dict[str, Any]:
+                    return publish_transition(
+                        recv_alias,
+                        recv_id,
+                        "Idle",
+                        state_dir=dirs.states,
+                        registry_dir=dirs.registry,
+                        brain_dir=dirs.brain,
+                        control_dir=dirs.control,
+                        now=clock.now,
+                    )
+
+                def _actor_sender_ctrl() -> dict[str, Any]:
+                    return run_op.run_control(
+                        {
+                            "action": "control",
+                            "op": "send",
+                            "self_id": sender_id,
+                            "kind": "stop",
+                            "reknock_wait_sec": 0.0,
+                            "targets": [
+                                {
+                                    "alias": recv_alias,
+                                    "target_id": recv_id,
+                                    "control_id": ctrl_id,
+                                }
+                            ],
+                        },
+                        state_dir=dirs.states,
+                        registry_dir=dirs.registry,
+                        control_dir=dirs.control,
+                        reknock_wait_sec=0.0,
+                    )
+
+                with protocol_yield_points(dirs, scheduler, monkeypatch):
+                    res = scheduler.run(_actor_receiver_t6, _actor_sender_ctrl)
+
+                assert not res["errors"], f"Unexpected error during prefix={prefix}: {res['errors']}"
+                assert res["results"]["B"]["ok"] is True
+
+                _check_t6_control_send_interleave_invariants(
+                    dirs,
+                    alias=recv_alias,
+                    recv_id=recv_id,
+                    actor_a_res=res["results"]["A"],
+                    wake_events=wake_rec.events,
+                    clock=clock,
+                )
+                return res
+
+        t6_ctrl_stats: dict[str, int] = {}
+        explored = enumerate_all_interleavings(_run_prefix, max_depth=16, stats=t6_ctrl_stats)
+        assert t6_ctrl_stats["truncated_branches"] == 0, (
+            f"Depth limit truncated branches: {t6_ctrl_stats}"
+        )
+        assert len(explored) >= 10, f"Expected broad interleaving coverage, got {len(explored)}"
+        crossover_count = sum(1 for _p, out in explored if _has_mutual_crossover(out["trace"]))
+        assert crossover_count > 0, (
+            f"Expected true mutual crossovers in traces, got {crossover_count}/{len(explored)}"
+        )
+        assert any(
+            step_lbl == "peek_control"
+            for _p, out in explored
+            for _actor, step_lbl in out["trace"]
+        ), "Expected T6 peek_control yield point to participate in traces"
 
 
 # ---------------------------------------------------------------------------
@@ -954,23 +1117,24 @@ def test_abstract_protocol_bfs_all_states_and_alpha_equivalence_l1_l2_l3(
 
 
 # ---------------------------------------------------------------------------
-# 6. Known gaps (see module docstring) as strict xfail; XPASS alerts when fixed
+# 6. Resolved protocol invariants (formerly P1-P4a; all enforced)
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known gap P1 (see Known gaps in module docstring): returning to Idle leaves control/pending requests uncollected",
-)
 def test_known_gap_p1_control_pending_must_not_rest_idle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Known gap P1: after `control send`, receiver settling at Idle must NOT leave pending_count > 0."""
+    """P1 (resolved in A6): via `run_state`, pending control prevents resting in Idle."""
     with isolated_sandbox(monkeypatch) as dirs:
         recv_alias = "p1-peer"
         recv_id = make_uuid_for_tag(60)
         sender_id = make_uuid_for_tag(61)
         clock = DeterministicClock()
+        monkeypatch.setattr(
+            state_file_mod,
+            "_utc_now",
+            lambda now=None: clock.tick() if now is None else now,
+        )
         (dirs.presence / f"{recv_id}.lock").write_text("", encoding="utf-8")
         WakeRecorder(dirs, alias_for_id={recv_id: recv_alias}, clock=clock).install(monkeypatch)
 
@@ -995,41 +1159,49 @@ def test_known_gap_p1_control_pending_must_not_rest_idle(
         # Receiver finishes Run -> Send -> Check -> attempts to rest in Idle
         publish_transition(recv_alias, recv_id, "Send", state_dir=dirs.states, registry_dir=dirs.registry, now=clock.tick())
         publish_transition(recv_alias, recv_id, "Check", state_dir=dirs.states, registry_dir=dirs.registry, now=clock.tick())
-        res_idle = publish_transition(
-            recv_alias,
-            recv_id,
-            "Idle",
+        res_idle = run_op.run_state(
+            {
+                "action": "state",
+                "op": "set",
+                "alias": recv_alias,
+                "self_id": recv_id,
+                "state": "Idle",
+            },
             state_dir=dirs.states,
             registry_dir=dirs.registry,
             brain_dir=dirs.brain,
-            now=clock.tick(),
+            control_dir=dirs.control,
         )
 
         # Required invariant: return state must be Idle/Elaboration, and if settled at Idle pending MUST be 0
         assert res_idle["state"] in ("Idle", "Elaboration"), (
-            f"Known gap P1 guard failed: unexpected state {res_idle['state']!r}"
+            f"P1 guard failed: unexpected state {res_idle['state']!r}"
         )
         pk = peek_control(recv_alias, control_dir=dirs.control)
         if res_idle["state"] == "Idle":
             assert pk["pending_count"] == 0 and count_unread(recv_id, brain_dir=dirs.brain) == 0, (
-                f"Known gap P1 violated: receiver rested in Idle with pending_count={pk['pending_count']}"
+                f"P1 violated: receiver rested in Idle with pending_count={pk['pending_count']}"
             )
+        assert res_idle["state"] == "Elaboration"
+        assert res_idle["unread"] == 0
+        assert res_idle["pending_control"] == 1
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known gap P4a (see Known gaps in module docstring): 2nd stop queued during Hold remains in pending/ when Idle is reached",
-)
 def test_known_gap_p4a_second_control_during_hold_must_not_rest_idle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Known gap P4a: 2nd stop queued while in Hold must not remain uncollected when resting Idle."""
+    """P4a (resolved in A6): 2nd stop queued while in Hold triggers T6b instead of resting Idle."""
     with isolated_sandbox(monkeypatch) as dirs:
         recv_alias = "p4a-peer"
         recv_id = make_uuid_for_tag(64)
         sender_alias = "p4a-leader"
         sender_id = make_uuid_for_tag(65)
         clock = DeterministicClock()
+        monkeypatch.setattr(
+            state_file_mod,
+            "_utc_now",
+            lambda now=None: clock.tick() if now is None else now,
+        )
         (dirs.presence / f"{recv_id}.lock").write_text("", encoding="utf-8")
         FileSystemAliasRegistry(registry_dir=dirs.registry).register(sender_alias, sender_id)
         WakeRecorder(dirs, alias_for_id={recv_id: recv_alias}, clock=clock).install(monkeypatch)
@@ -1073,33 +1245,36 @@ def test_known_gap_p4a_second_control_during_hold_must_not_rest_idle(
         publish_transition(recv_alias, recv_id, "Send", state_dir=dirs.states, registry_dir=dirs.registry, now=clock.tick())
         resolve_control(recv_alias, "ctrl-p4a-1", control_dir=dirs.control)
         publish_transition(recv_alias, recv_id, "Check", state_dir=dirs.states, registry_dir=dirs.registry, now=clock.tick())
-        res_idle = publish_transition(
-            recv_alias,
-            recv_id,
-            "Idle",
+        res_idle = run_op.run_state(
+            {
+                "action": "state",
+                "op": "set",
+                "alias": recv_alias,
+                "self_id": recv_id,
+                "state": "Idle",
+            },
             state_dir=dirs.states,
             registry_dir=dirs.registry,
             brain_dir=dirs.brain,
-            now=clock.tick(),
+            control_dir=dirs.control,
         )
         assert res_idle["state"] in ("Idle", "Elaboration"), (
-            f"Known gap P4a guard failed: unexpected state {res_idle['state']!r}"
+            f"P4a guard failed: unexpected state {res_idle['state']!r}"
         )
         pk = peek_control(recv_alias, control_dir=dirs.control)
         if res_idle["state"] == "Idle":
             assert pk["pending_count"] == 0, (
-                f"Known gap P4a violated: rested in Idle with pending_count={pk['pending_count']} from 2nd stop"
+                f"P4a violated: rested in Idle with pending_count={pk['pending_count']} from 2nd stop"
             )
+        assert res_idle["state"] == "Elaboration"
+        assert res_idle["unread"] == 0
+        assert res_idle["pending_control"] == 1
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known gap P2 (see Known gaps in module docstring): replacing state file does not retry transient OSError",
-)
 def test_known_gap_p2_state_write_retries_transient_oserror(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Known gap P2 write-side: single transient PermissionError on os.replace retries and succeeds."""
+    """P2 write-side (resolved in A5): single transient PermissionError on os.replace retries and succeeds."""
     with isolated_sandbox(monkeypatch) as dirs:
         alias = "p2-write"
         self_id = make_uuid_for_tag(62)
@@ -1127,17 +1302,14 @@ def test_known_gap_p2_state_write_retries_transient_oserror(
             now=clock.now,
         )
         assert res["state"] == "Reception"
+        assert state_replace_calls >= 2
         assert read_peer_state(alias, state_dir=dirs.states, now=clock.now)["kind"] == "reception"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known gap P2 (see Known gaps in module docstring): reading state file misclassifies transient OSError as unknown",
-)
 def test_known_gap_p2_state_read_does_not_misclassify_transient_oserror_as_unknown(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Known gap P2 read-side: single transient PermissionError on read retries instead of returning unknown."""
+    """P2 read-side (resolved in A5): single transient PermissionError on read retries instead of returning unknown."""
     with isolated_sandbox(monkeypatch) as dirs:
         alias = "p2-read"
         self_id = make_uuid_for_tag(63)
@@ -1164,14 +1336,10 @@ def test_known_gap_p2_state_read_does_not_misclassify_transient_oserror_as_unkno
         )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known gap P3 (see Known gaps in module docstring): far-future updated_at extends state lease",
-)
 def test_known_gap_p3_future_updated_at_must_not_extend_lease(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Known gap P3: far-future updated_at must NOT remain valid/active and extend the lease."""
+    """P3 (resolved in A5): far-future updated_at must NOT remain valid/active and extend the lease."""
     with isolated_sandbox(monkeypatch) as dirs:
         alias = "p3-future"
         now = datetime(2026, 12, 22, 12, 0, 0, tzinfo=timezone.utc)

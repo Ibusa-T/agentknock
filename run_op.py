@@ -470,6 +470,7 @@ def run_state(
     state_dir: Optional[Path] = None,
     registry_dir: Optional[Path] = None,
     brain_dir: Optional[Path] = None,
+    control_dir: Optional[Path] = None,
 ) -> dict[str, Any]:
     eff_base = Path.home() / AGY_BASE_SUBDIR
     eff_state_dir = state_dir if state_dir is not None else (eff_base / STATES_DIRNAME)
@@ -477,6 +478,9 @@ def run_state(
         registry_dir if registry_dir is not None else (eff_base / REGISTRY_DIRNAME)
     )
     eff_brain_dir = brain_dir if brain_dir is not None else (eff_base / "brain")
+    eff_control_dir = (
+        control_dir if control_dir is not None else (eff_base / CONTROL_DIRNAME)
+    )
 
     op = payload.get("op")
     if op == "set":
@@ -502,6 +506,7 @@ def run_state(
             state_dir=eff_state_dir,
             registry_dir=eff_registry_dir,
             brain_dir=eff_brain_dir,
+            control_dir=eff_control_dir,
             resume_to=resume_to,
             role=role,
         )
@@ -514,6 +519,10 @@ def run_state(
         }
         if "unread" in res:
             out["unread"] = res["unread"]
+        if "pending_control" in res:
+            out["pending_control"] = res["pending_control"]
+        if "control_incomplete" in res:
+            out["control_incomplete"] = res["control_incomplete"]
         return out
 
     if op == "touch":
