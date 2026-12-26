@@ -536,6 +536,18 @@ def _localized_topic_error(exc: TopicError, *, output_locale: str) -> _Localized
     return _LocalizedTopicOpError(err_type, msg)
 
 
+class _ClaudeRosterProbe:
+    """Treat known mailbox-only roster IDs as alive and delegate others to inner probe."""
+
+    def __init__(self, inner: Optional[Any] = None) -> None:
+        self._inner = inner if inner is not None else FileLockLivenessProbe()
+
+    def is_alive(self, target_id: str) -> bool:
+        if isinstance(target_id, str) and target_id.lower() in CLAUDE_IDS:
+            return True
+        return self._inner.is_alive(target_id)
+
+
 def _run_topic_op(
     action_name: str,
     payload: dict[str, Any],
@@ -564,7 +576,7 @@ def _run_topic_op(
     )
     base_dir = Path.home() / AGY_BASE_SUBDIR
     registry = FileSystemAliasRegistry(registry_dir=base_dir / REGISTRY_DIRNAME)
-    agy_client = AgentKnock(registry=registry, probe=FileLockLivenessProbe())
+    agy_client = AgentKnock(registry=registry, probe=_ClaudeRosterProbe())
     claude_client = AgentKnock(registry=registry, probe=AlwaysAliveProbe())
     eff_state_dir = state_dir if state_dir is not None else (base_dir / STATES_DIRNAME)
     eff_wait_sec = _resolve_reknock_wait_sec(payload, reknock_wait_sec=reknock_wait_sec)
