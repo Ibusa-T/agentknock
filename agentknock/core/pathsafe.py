@@ -13,6 +13,7 @@ mcp_server スキーマ）の責務であり、ここには入れない。
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import re
 from typing import Final
@@ -34,8 +35,28 @@ def require_safe_path_id(value: object, *, what: str = "identifier") -> str:
     return value  # type: ignore[return-value]
 
 
+def _normalize_win_extended_prefix(path: Path) -> Path:
+    """Normalize standard Windows `\\\\?\\X:\\` and `\\\\?\\UNC\\` prefixes for relative checks."""
+    if os.name != "nt":
+        return path
+    raw = os.fspath(path)
+    if raw.startswith(("\\\\?\\UNC\\", "\\\\?\\unc\\")):
+        return Path("\\\\" + raw[8:])
+    if (
+        len(raw) >= 7
+        and raw.startswith("\\\\?\\")
+        and raw[4].isascii()
+        and raw[4].isalpha()
+        and raw[5:7] == ":\\"
+    ):
+        return Path(raw[4:])
+    return path
+
+
 def ensure_within_root(root: Path, path: Path, *, what: str = "path") -> Path:
     """`path` を resolve した結果が `root` を resolve した配下に無ければ ValueError。"""
-    if not path.resolve().is_relative_to(root.resolve()):
+    resolved_root = _normalize_win_extended_prefix(root.resolve())
+    resolved_path = _normalize_win_extended_prefix(path.resolve())
+    if not resolved_path.is_relative_to(resolved_root):
         raise ValueError(f"{what} escapes root directory: {str(path)!r}")
     return path
