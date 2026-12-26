@@ -145,6 +145,13 @@ class AliasRegistry(Protocol):
         """生存かつ未失効の Recipient 一覧を返す (target_id は含めない)。"""
         ...
 
+    def is_registered_id(self, target_id: str, *, probe: Optional[LivenessProbe] = None) -> bool:
+        """
+        (有効な識別子 ∧ いずれかの未失効台帳エントリが conversation_id == target_id ∧
+        (probe is None or probe.is_alive(target_id))) を満たす場合のみ True を返す (R1 準拠: alias 等は非露出)。
+        """
+        ...
+
 
 # ---- 拡張点4: Notifier (B6 反映) ---------------------------------------------
 @runtime_checkable

@@ -246,6 +246,31 @@ class FileSystemAliasRegistry(AliasRegistry):
 
         return recipients
 
+    def is_registered_id(
+        self,
+        target_id: str,
+        *,
+        probe: Optional[LivenessProbe] = None,
+    ) -> bool:
+        """Return True iff `target_id` has an active, unexpired entry and passes `probe`."""
+        if not isinstance(target_id, str) or not target_id.strip():
+            return False
+        if not is_safe_path_id(target_id):
+            return False
+        if not self.registry_dir.is_dir():
+            return False
+
+        now = datetime.now(timezone.utc)
+        for entry_path in sorted(self.registry_dir.glob("*.json")):
+            if entry_path.name.startswith("."):
+                continue
+            entry = self._load_entry(entry_path, now)
+            if entry is None:
+                continue
+            if entry["conversation_id"] == target_id:
+                return True if probe is None else bool(probe.is_alive(target_id))
+        return False
+
 
 class InMemoryAliasRegistry(AliasRegistry):
     """Thread-safe in-memory alias registry for testing and standalone usage."""
@@ -328,3 +353,26 @@ class InMemoryAliasRegistry(AliasRegistry):
             )
 
         return sorted(recipients, key=lambda r: r["alias"])
+
+    def is_registered_id(
+        self,
+        target_id: str,
+        *,
+        probe: Optional[LivenessProbe] = None,
+    ) -> bool:
+        """Return True iff `target_id` has an active, unexpired entry and passes `probe`."""
+        if not isinstance(target_id, str) or not target_id.strip():
+            return False
+        if not is_safe_path_id(target_id):
+            return False
+
+        now_ts = datetime.now(timezone.utc).timestamp()
+        matched = False
+        with self._lock:
+            for tid, _role, _caps, expiry_ts in self._entries.values():
+                if tid == target_id and expiry_ts > now_ts:
+                    matched = True
+                    break
+        if not matched:
+            return False
+        return True if probe is None else bool(probe.is_alive(target_id))

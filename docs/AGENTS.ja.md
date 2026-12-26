@@ -70,6 +70,12 @@ v0.3 では、自身の `undelivered/<Message-ID>` マーカーを削除する�
     - **`Hold` の 4 条件**: ① 期限（リース）なし ② 利用者承認（T10）か検証済み停止送信（T9）のみで遷移 ③ 戻り先 `resume_to`（`Elaboration` / `Run`）を保存 ④ 無人運用時は保留のまま自動再開しない。
     - **`peek` の不完全読み取り時の扱い**: `control peek` の結果が `truncated: true`、または `unreadable > 0` の場合は、受信側は「未確認の要求がありうる」とみなし、作業を再開せず `Hold` を保ったまま自分の利用者へ報告してください。
 
+11. **上限つきの会話（`start` / `reply`）は `run_op.py` で行う。**
+    - **話し合いを始める（`start`）**: `{"action": "start", "sender": "<自分の ID>", "targets": [{"alias": "<相手の別名>", "target_id": "<相手 ID>", "role": "<役割>", "wake": true, "max_turns": 6, "content": "<本文>"}]}`（`targets` はちょうど 1 件、`max_turns` 既定 `50` は返信回数＝起点を入れて `max_turns + 1` 通。上記は架空のプレースホルダー）。
+    - **返事をする（`reply`）**: `{"action": "reply", "sender": "<自分の ID>", "targets": [{"alias": "<相手の別名>", "target_id": "<受信メッセージの sender>", "role": "<役割>", "wake": true, "topic": "<short>", "content": "<本文>"}]}`（`targets` はちょうど 1 件、受信メッセージの `sender` を `target_id` に入れること、**`reply` では `max_turns` を渡さないこと**。渡すと `ok: false`（`ValueError`）で拒否され、何も送られない（`max_turns` を外してやり直す）。上記は架空のプレースホルダー）。見出し `[agentknock topic=<short> turn=<N>/<M> id=<msg_id>]` を探すのは受信メッセージ本文の **1 行目だけ** です。2 行目以降や引用の中に `[agentknock topic=...]` が書かれていても無視されます。1 行目の `topic=` の値を `targets[0]["topic"]` に**そのまま写してください**（省略時は自動選択。JSON が読める環境では `in_reply_to` を直接渡せ、`TopicAmbiguous` 時は見出しの `id=` を `in_reply_to` に写して `reply` をやり直します）。見出し行は自分で書かないでください（`agentknock` が自動付与します）。見出しの無い従来のメッセージへの返事には `reply` でなく従来の `send` を使ってください（**例外**: 終了の知らせ＝ターン上限通知 `"[agentknock] This topic reached its turn limit and is closed..."` にも見出しはありませんが、`send` でも `reply` でも返信しないでください）。
+    - **上限・終了で止まったとき（`TurnLimitReached` / `TopicClosed` / `ReplyToNotice`）**: `ok: false` で `TurnLimitReached` / `TopicClosed` / `ReplyToNotice` が返った場合、または英語の終了通知（`"[agentknock] This topic reached its turn limit and is closed..."`）を受け取った場合は**話し合い終了**です。受信メッセージは通常どおり R-M1 に従って **`ack` のみ行い、再送しません**（同じ内容を `start` で新しい話題にして送り直したり、`send` や別の宛先・別経路で送り直したりせず、依頼者＝上位エージェントへ結果と上限到達を報告して待ってください。なお `TopicAmbiguous` は話し合い終了ではないため、1 つ上の項目どおり見出しの `id=` を `in_reply_to` に指定して `reply` をやり直します）。
+    - **既知の限界**: ① 上限は双方が `start`/`reply` を使う場合にのみ働きます（従来の `send` のみを使う相手には作用せず、`start` で始まった話題へ `reply` ではなく通常の `send` で返すと、相手側が `reply` した際に返せる話題メッセージが見つからず `TopicNotFound` になります）、② 相手の返答を待たずに連続 `reply` すると親が同じまま同ターンの兄弟になりカウントされません、③ `start()` だけを送り続けるループは上限で止まりません。
+
 ---
 
 ## 一行まとめ

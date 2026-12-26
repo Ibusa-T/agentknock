@@ -14,6 +14,7 @@ agentknock Public API Surface (v0.3.0 / BR1-SPEC B5 & QS1).
 """
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -31,6 +32,11 @@ from agentknock.core.registry import (
     FileSystemAliasRegistry,
     is_valid_alias,
 )
+from agentknock.topics import (
+    DEFAULT_MAX_TURNS,
+    TopicMessenger,
+    _set_default_messenger,
+)
 
 
 class AgentKnock:
@@ -44,10 +50,49 @@ class AgentKnock:
         mailbox: Optional[Mailbox] = None,
         registry: Optional[AliasRegistry] = None,
         probe: Optional[LivenessProbe] = None,
+        *,
+        short_generator: Optional[Callable[[], str]] = None,
+        clock: Optional[Callable[[], datetime]] = None,
     ) -> None:
         self.mailbox = mailbox or Mailbox()
         self.registry = registry or FileSystemAliasRegistry()
         self.probe = probe or FileLockLivenessProbe()
+        self._topics = TopicMessenger(
+            self.mailbox,
+            self.registry,
+            self.probe,
+            short_generator=short_generator,
+            clock=clock,
+        )
+
+    def start(
+        self,
+        recipient: str,
+        content: str,
+        *,
+        sender: str,
+        max_turns: int = DEFAULT_MAX_TURNS,
+    ) -> str:
+        """新しい話題を開始（turn=0, parent=null）し、メッセージ ID を返す。"""
+        return self._topics.start(recipient, content, sender=sender, max_turns=max_turns)
+
+    def reply(
+        self,
+        recipient: str,
+        content: str,
+        *,
+        sender: str,
+        topic: Optional[str] = None,
+        in_reply_to: Optional[str] = None,
+    ) -> str:
+        """既存の話題へ返信（または未受信相手へ転送）し、メッセージ ID を返す。"""
+        return self._topics.reply(
+            recipient,
+            content,
+            sender=sender,
+            topic=topic,
+            in_reply_to=in_reply_to,
+        )
 
     def send(self, recipient: str, content: str, *, sender: str) -> str:
         """
@@ -94,6 +139,7 @@ class AgentKnock:
 # 既定インスタンス ＆ トップレベル糖衣ファサード (B5 確定仕様)
 # ============================================================================
 _default_client: AgentKnock = AgentKnock()
+_set_default_messenger(_default_client._topics)
 
 
 def send(recipient: str, content: str, *, sender: str) -> str:
@@ -134,6 +180,8 @@ def configure_default(
     mailbox: Optional[Mailbox] = None,
     registry: Optional[AliasRegistry] = None,
     probe: Optional[LivenessProbe] = None,
+    short_generator: Optional[Callable[[], str]] = None,
+    clock: Optional[Callable[[], datetime]] = None,
 ) -> None:
     """既定 AgentKnock インスタンスを再構成する。"""
     global _default_client
@@ -141,7 +189,10 @@ def configure_default(
         mailbox=mailbox,
         registry=registry,
         probe=probe,
+        short_generator=short_generator,
+        clock=clock,
     )
+    _set_default_messenger(_default_client._topics)
 
 
 __all__ = [

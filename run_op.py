@@ -60,6 +60,10 @@ from agentknock.core.state_file import (  # noqa: E402
     resolve_sender_candidates,
     touch_state,
 )
+from agentknock.topics import (  # noqa: E402
+    DEFAULT_MAX_TURNS,
+    TopicError,
+)
 
 _UUID_RE = re.compile(UUID_REGEX)
 STATES_DIRNAME = "states"
@@ -411,6 +415,297 @@ def run_send(
             row["wake_attempts"] = rk["wake_attempts"]
 
     return {"ok": True, "action": "send", "results": results}
+
+
+_TOPIC_FIXED_MESSAGES: dict[str, dict[str, str]] = {
+    "TurnLimitReached": {
+        "ja": (
+            "[agentknock] ターン上限に達したため、この返信は送られませんでした。"
+            "この話し合いは終了です。同じ内容を、start で新しい話題にして送り直したり、"
+            "send や別の宛先・別の経路で送ったりしないでください。"
+            "依頼者(または上位のエージェント)に、ここまでの結果と、"
+            "上限に達したことを報告して、返事を待ってください。"
+        ),
+        "en": (
+            "[agentknock] This reply was NOT sent: the turn limit has been reached "
+            "and this conversation is over. Do not resend the same content as a new topic "
+            "with start, or through send, another recipient, or any other channel. "
+            "Report the result so far, and that the limit was reached, to your requester "
+            "(or the supervising agent), and wait for their reply."
+        ),
+    },
+    "TopicClosed": {
+        "ja": (
+            "[agentknock] この話題は、ターン上限に達して閉じています"
+            "(終了の知らせには、返信できません)。返信は送られませんでした。"
+            "同じ内容を、start で新しい話題にして送り直したり、"
+            "send や別の宛先・別の経路で送ったりしないでください。"
+            "依頼者(または上位のエージェント)に、ここまでの結果と、"
+            "上限に達したことを報告して、返事を待ってください。"
+        ),
+        "en": (
+            "[agentknock] This topic is closed (a turn-limit notice cannot be replied to). "
+            "This reply was NOT sent. Do not resend the same content as a new topic "
+            "with start, or through send, another recipient, or any other channel. "
+            "Report the result so far, and that the limit was reached, to your requester "
+            "(or the supervising agent), and wait for their reply."
+        ),
+    },
+    "ReplyToNotice": {
+        "ja": (
+            "[agentknock] この話題は、ターン上限に達して閉じています"
+            "(終了の知らせには、返信できません)。返信は送られませんでした。"
+            "同じ内容を、start で新しい話題にして送り直したり、"
+            "send や別の宛先・別の経路で送ったりしないでください。"
+            "依頼者(または上位のエージェント)に、ここまでの結果と、"
+            "上限に達したことを報告して、返事を待ってください。"
+        ),
+        "en": (
+            "[agentknock] This topic is closed (a turn-limit notice cannot be replied to). "
+            "This reply was NOT sent. Do not resend the same content as a new topic "
+            "with start, or through send, another recipient, or any other channel. "
+            "Report the result so far, and that the limit was reached, to your requester "
+            "(or the supervising agent), and wait for their reply."
+        ),
+    },
+    "TopicNotFound": {
+        "ja": (
+            "[agentknock] 返信先の話題が見つかりません。"
+            "受け取ったメッセージの 1 行目の見出し `[agentknock topic=… ]` の `topic=` の値を、"
+            "そのまま `topic` に写してください。"
+            "見出しの無い(従来の)メッセージへの返事は、send を使ってください。"
+        ),
+        "en": (
+            "[agentknock] Reply topic not found. Copy the `topic=` value from the "
+            "line-1 header `[agentknock topic=...]` of the received message into `topic`. "
+            "To reply to a legacy message without a header, use `send`."
+        ),
+    },
+    "TopicAmbiguous": {
+        "ja": (
+            "[agentknock] 同じ短い ID の話題が複数あり、決められません。"
+            "見出しの `id=` の値を、`in_reply_to` に写してください。"
+        ),
+        "en": (
+            "[agentknock] Multiple topics share the same short ID and cannot be disambiguated. "
+            "Copy the `id=` value from the header into `in_reply_to`."
+        ),
+    },
+}
+
+_REPLY_MAX_TURNS_REJECTED: dict[str, str] = {
+    "ja": (
+        "[agentknock] reply では max_turns を指定できません。"
+        "ターン上限は、話し合いを始めた start で決まり、返信は親から引き継ぎます。"
+        "この返信は送られませんでした。max_turns を外して、reply をやり直してください。"
+    ),
+    "en": (
+        "[agentknock] reply does not accept max_turns: the turn limit is set by start "
+        "and inherited by every reply. This reply was NOT sent. "
+        "Remove max_turns and call reply again."
+    ),
+}
+
+
+class _LocalizedTopicOpError(TopicError):
+    """Wraps a TopicError with fixed localized text and CLI `extra['message']`."""
+
+    def __init__(self, error_type: str, message: str) -> None:
+        super().__init__(message)
+        self.error_type = error_type
+        self.extra = {"message": message}
+
+
+class _TopicValueError(ValueError):
+    """ValueError carrying explicit `error_type` and `message` for CLI JSON."""
+
+    def __init__(self, msg: str) -> None:
+        super().__init__(msg)
+        self.error_type = "ValueError"
+        self.extra = {"message": msg}
+
+
+def _localized_topic_error(exc: TopicError, *, output_locale: str) -> _LocalizedTopicOpError:
+    err_type = type(exc).__name__
+    catalog = _TOPIC_FIXED_MESSAGES.get(err_type)
+    if catalog is None:
+        msg = str(exc)
+    else:
+        loc = "ja" if str(output_locale).strip().lower() == "ja" else "en"
+        msg = catalog[loc]
+    return _LocalizedTopicOpError(err_type, msg)
+
+
+def _run_topic_op(
+    action_name: str,
+    payload: dict[str, Any],
+    *,
+    cli_wake_locale: Optional[str] = None,
+    cli_output_locale: Optional[str] = None,
+    state_dir: Optional[Path] = None,
+    reknock_wait_sec: Optional[float] = None,
+) -> dict[str, Any]:
+    sender = payload.get("sender")
+    if not isinstance(sender, str) or not sender.strip():
+        raise _TopicValueError("payload 'sender' must be a non-empty string")
+
+    targets = payload.get("targets", [])
+    if not isinstance(targets, list):
+        raise _TopicValueError("payload 'targets' must be a list")
+    if len(targets) != 1:
+        raise _TopicValueError(
+            f"payload 'targets' for action {action_name!r} must contain exactly 1 target (got {len(targets)})"
+        )
+
+    adapter = _build_delivery_adapter(
+        payload,
+        cli_wake_locale=cli_wake_locale,
+        cli_output_locale=cli_output_locale,
+    )
+    base_dir = Path.home() / AGY_BASE_SUBDIR
+    registry = FileSystemAliasRegistry(registry_dir=base_dir / REGISTRY_DIRNAME)
+    agy_client = AgentKnock(registry=registry, probe=FileLockLivenessProbe())
+    claude_client = AgentKnock(registry=registry, probe=AlwaysAliveProbe())
+    eff_state_dir = state_dir if state_dir is not None else (base_dir / STATES_DIRNAME)
+    eff_wait_sec = _resolve_reknock_wait_sec(payload, reknock_wait_sec=reknock_wait_sec)
+
+    t = targets[0]
+    if not isinstance(t, dict):
+        raise _TopicValueError("each target entry must be a JSON object")
+    if action_name == "reply" and "max_turns" in t:
+        loc = "ja" if str(adapter.output_locale).strip().lower() == "ja" else "en"
+        raise _TopicValueError(_REPLY_MAX_TURNS_REJECTED[loc])
+    alias = t["alias"]
+    tid = t["target_id"]
+    role = t.get("role", "Agent")
+    content = t["content"]
+    is_claude = (isinstance(tid, str) and tid.lower() in CLAUDE_IDS) or bool(
+        t.get("is_claude", False)
+    )
+    should_wake = bool(t.get("wake", True)) and (not is_claude)
+    client = claude_client if is_claude else agy_client
+
+    client.register_self(
+        alias=alias,
+        target_id=tid,
+        role=role,
+        ttl_sec=float(t.get("ttl_sec", 86400.0)),
+    )
+    try:
+        if action_name == "start":
+            max_turns = t["max_turns"] if "max_turns" in t else DEFAULT_MAX_TURNS
+            msg_id = client.start(
+                recipient=alias,
+                content=content,
+                sender=sender,
+                max_turns=max_turns,
+            )
+        else:
+            msg_id = client.reply(
+                recipient=alias,
+                content=content,
+                sender=sender,
+                topic=t.get("topic"),
+                in_reply_to=t.get("in_reply_to"),
+            )
+    except TopicError as exc:
+        raise _localized_topic_error(exc, output_locale=adapter.output_locale) from exc
+
+    posted = client.mailbox.read_message(tid, msg_id)
+    chain = posted.get("chain") if isinstance(posted, dict) else None
+    if not isinstance(chain, dict):
+        raise RuntimeError(f"Posted topic message missing 'chain' metadata: {msg_id!r}")
+
+    topic_extra = {
+        "topic": chain["short"],
+        "turn": chain["turn"],
+        "max_turns": chain["max_turns"],
+    }
+
+    if not should_wake:
+        row: dict[str, Any] = {
+            "alias": alias,
+            "target_id": tid,
+            "msg_id": msg_id,
+            "woke": False,
+            "wake_detail": "skipped_claude_mailbox_only" if is_claude else "skipped",
+            **topic_extra,
+        }
+        return {"ok": True, "action": action_name, "results": [row]}
+
+    peer = read_peer_state(alias, state_dir=eff_state_dir)
+    peer_kind = str(peer.get("kind", "unknown"))
+    if peer_kind not in ("idle", "unknown"):
+        row = {
+            "alias": alias,
+            "target_id": tid,
+            "msg_id": msg_id,
+            "woke": False,
+            "wake_detail": "skipped_peer_state",
+            "peer_state": peer_kind,
+            **topic_extra,
+        }
+        return {"ok": True, "action": action_name, "results": [row]}
+
+    k_res = knock(tid, adapter=adapter)
+    row = {
+        "alias": alias,
+        "target_id": tid,
+        "msg_id": msg_id,
+        "woke": k_res["woke"],
+        "wake_detail": k_res["detail"],
+        **topic_extra,
+    }
+    if not k_res["woke"]:
+        rk_outcomes = reknock_if_idle(
+            [{"index": 0, "alias": alias, "target_id": tid}],
+            states={alias: peer},
+            adapter=adapter,
+            wait_sec=eff_wait_sec,
+        )
+        if rk_outcomes:
+            rk = rk_outcomes[0]
+            row["woke"] = rk["woke"]
+            row["wake_detail"] = rk["detail"]
+            row["wake_attempts"] = rk["wake_attempts"]
+
+    return {"ok": True, "action": action_name, "results": [row]}
+
+
+def run_start(
+    payload: dict[str, Any],
+    *,
+    cli_wake_locale: Optional[str] = None,
+    cli_output_locale: Optional[str] = None,
+    state_dir: Optional[Path] = None,
+    reknock_wait_sec: Optional[float] = None,
+) -> dict[str, Any]:
+    return _run_topic_op(
+        "start",
+        payload,
+        cli_wake_locale=cli_wake_locale,
+        cli_output_locale=cli_output_locale,
+        state_dir=state_dir,
+        reknock_wait_sec=reknock_wait_sec,
+    )
+
+
+def run_reply(
+    payload: dict[str, Any],
+    *,
+    cli_wake_locale: Optional[str] = None,
+    cli_output_locale: Optional[str] = None,
+    state_dir: Optional[Path] = None,
+    reknock_wait_sec: Optional[float] = None,
+) -> dict[str, Any]:
+    return _run_topic_op(
+        "reply",
+        payload,
+        cli_wake_locale=cli_wake_locale,
+        cli_output_locale=cli_output_locale,
+        state_dir=state_dir,
+        reknock_wait_sec=reknock_wait_sec,
+    )
 
 
 def run_ack(
@@ -1119,6 +1414,18 @@ def dispatch(
             cli_wake_locale=cli_wake_locale,
             cli_output_locale=cli_output_locale,
         )
+    if action == "start":
+        return run_start(
+            payload,
+            cli_wake_locale=cli_wake_locale,
+            cli_output_locale=cli_output_locale,
+        )
+    if action == "reply":
+        return run_reply(
+            payload,
+            cli_wake_locale=cli_wake_locale,
+            cli_output_locale=cli_output_locale,
+        )
     if action == "ack":
         return run_ack(payload)
     if action == "quarantine":
@@ -1143,7 +1450,7 @@ def dispatch(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="run_op.py",
-        description="Fixed CLI runner for agentknock operations (status / send / ack / quarantine / control / state / doctor).",
+        description="Fixed CLI runner for agentknock operations (status / send / start / reply / ack / quarantine / control / state / doctor).",
     )
     parser.add_argument(
         "--payload",

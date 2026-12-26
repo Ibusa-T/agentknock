@@ -212,6 +212,9 @@ class Mailbox:
         sender: str = "agent",
         title: str = "Message",
         priority: str = "MESSAGE_PRIORITY_HIGH",
+        message_id: Optional[str] = None,
+        now: Optional[datetime] = None,
+        chain: Optional[dict[str, Any]] = None,
     ) -> tuple[str, Path]:
         """
         Atomically write `<message_id>.json` via temp -> rename, then create
@@ -226,23 +229,39 @@ class Mailbox:
         messages_dir = self.get_messages_dir(recipient_id)
         undelivered_dir = self.get_undelivered_dir(recipient_id)
 
-        message_id = str(uuid.uuid4())
-        timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        if message_id is not None:
+            require_safe_path_id(message_id, what="message_id")
+            eff_message_id = message_id
+        else:
+            eff_message_id = str(uuid.uuid4())
+        eff_now = (
+            now.astimezone(timezone.utc)
+            if (now is not None and now.tzinfo is not None)
+            else (
+                now.replace(tzinfo=timezone.utc)
+                if now is not None
+                else datetime.now(timezone.utc)
+            )
+        )
+        timestamp = eff_now.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
-        payload: MessagePayload = {
-            "id": message_id,
+        payload: Dict[str, Any] = {
+            "id": eff_message_id,
             "recipient": recipient_id,
             "sender": sender,
-            "priority": priority,  # type: ignore[typeddict-item]
+            "priority": priority,
             "timestamp": timestamp,
             "renderDetails": {
                 "messageTitle": attributed_title(title),
             },
             "content": content,
         }
+        if chain is not None:
+            payload["chain"] = dict(chain)
 
-        json_path = messages_dir / f"{message_id}.json"
-        marker_path = undelivered_dir / message_id
+        json_path = messages_dir / f"{eff_message_id}.json"
+        marker_path = undelivered_dir / eff_message_id
+        message_id = eff_message_id
         retries_remaining = 1
 
         def _cleanup_tmp(tmp: Path) -> None:
