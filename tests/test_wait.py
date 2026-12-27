@@ -654,7 +654,8 @@ def test_l_coalesce_race_acked_returns_to_wait_and_handles_timeout_or_new_mail(
 def test_m_max_scan_skips_read_and_ignored_entries_and_hard_limit_fails_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """(3c) Read/--ignore markers >1000 don't hide unread mail; exceeding hard entry limit fails closed."""
+    """(3c) Read/--ignore markers >1000 don't hide unread mail regardless of scandir order; hard entry limit fails closed."""
+    import contextlib
     import agentknock.core.wait as wait_mod
 
     brain_dir = tmp_path / "brain"
@@ -664,35 +665,57 @@ def test_m_max_scan_skips_read_and_ignored_entries_and_hard_limit_fails_closed(
     undelivered_dir.mkdir(parents=True, exist_ok=True)
     msg_dir = mailbox.get_messages_dir(target_id)
 
+    ign_target = str(uuid.uuid4())
+    ign_undelivered = mailbox.get_undelivered_dir(ign_target)
+    ign_undelivered.mkdir(parents=True, exist_ok=True)
+
+    # Prefix markers with "0000-" (ASCII '-' < '0') and sort scandir deterministically so all
+    # read/ignored entries are always visited before UUID unread entries on any filesystem.
+    real_scandir = os.scandir
+    sorted_targets = {undelivered_dir, ign_undelivered}
+
+    @contextlib.contextmanager
+    def _sorted_scandir(path: str | os.PathLike[str]):
+        with real_scandir(path) as it:
+            if Path(path) in sorted_targets:
+                yield iter(sorted(it, key=lambda entry: entry.name))
+            else:
+                yield it
+
+    monkeypatch.setattr(wait_mod.os, "scandir", _sorted_scandir)
+
     # Create 1050 markers marked True in read.json
     read_map: dict[str, bool] = {}
     for i in range(1050):
-        rid = f"read-msg-{i:04d}"
+        rid = f"0000-read-{i:04d}"
         (undelivered_dir / rid).touch()
         read_map[rid] = True
     (msg_dir / "read.json").write_text(json.dumps(read_map), encoding="utf-8")
 
-    # Post 1 real unread message after the 1050 read markers
-    unread_id, _ = mailbox.post(target_id, "late unread body", sender="s-late", title="Late Unread")
+    # Post 2 real unread messages after the 1050 read markers so any scan-cap counting of read
+    # markers misses at least one unread entry (whether cap breaks before or after append).
+    unread_id_1, _ = mailbox.post(target_id, "late unread body 1", sender="s-late", title="Late Unread 1")
+    unread_id_2, _ = mailbox.post(target_id, "late unread body 2", sender="s-late", title="Late Unread 2")
+    expected_unread = {unread_id_1, unread_id_2}
 
     found_ids = list_unread(target_id, brain_dir=brain_dir)
-    assert found_ids == [unread_id]
+    assert len(found_ids) == 2 and set(found_ids) == expected_unread
 
     res = wait_for_unread(target_id, brain_dir=brain_dir, timeout_sec=1.0, interval_sec=0.2)
     assert res["result"] == "mail"
-    assert [u["message_id"] for u in res["unread"]] == [unread_id]
+    res_ids = [u["message_id"] for u in res["unread"]]
+    assert len(res_ids) == 2 and set(res_ids) == expected_unread
 
-    # Also test >1000 ignored IDs with an unread message
-    ign_target = str(uuid.uuid4())
-    ign_undelivered = mailbox.get_undelivered_dir(ign_target)
-    ign_undelivered.mkdir(parents=True, exist_ok=True)
+    # Also test >1000 ignored IDs with 2 unread messages
     ign_ids: list[str] = []
     for i in range(1010):
-        iid = f"ign-msg-{i:04d}"
+        iid = f"0000-ign-{i:04d}"
         (ign_undelivered / iid).touch()
         ign_ids.append(iid)
-    fresh_id, _ = mailbox.post(ign_target, "fresh after ignores", sender="s-ign", title="After Ignores")
-    assert list_unread(ign_target, brain_dir=brain_dir, ignore_ids=ign_ids) == [fresh_id]
+    fresh_id_1, _ = mailbox.post(ign_target, "fresh after ignores 1", sender="s-ign", title="After Ignores 1")
+    fresh_id_2, _ = mailbox.post(ign_target, "fresh after ignores 2", sender="s-ign", title="After Ignores 2")
+    found_ign = list_unread(ign_target, brain_dir=brain_dir, ignore_ids=ign_ids)
+    assert len(found_ign) == 2 and set(found_ign) == {fresh_id_1, fresh_id_2}
 
     # Hard entry limit exceeded -> fail-closed OSError (not timeout / empty list)
     monkeypatch.setattr(wait_mod, "DEFAULT_WAIT_MAX_ENTRIES", 10)
