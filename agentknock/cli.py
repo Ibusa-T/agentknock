@@ -12,8 +12,10 @@ Provides:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
+import re
 import signal
 import sys
 import threading
@@ -32,6 +34,12 @@ from agentknock.adapters.outbox import OutboxDeliveryAdapter
 from agentknock.core.mailbox import Mailbox
 from agentknock.core.notifier import create_notifier
 from agentknock.core.registry import FileSystemAliasRegistry, is_valid_alias
+from agentknock.core.wait import (
+    DEFAULT_WAIT_INTERVAL_SEC,
+    DEFAULT_WAIT_TIMEOUT_SEC,
+    WaitUsageError,
+    wait_for_unread,
+)
 from agentknock.core.watcher import ResidentWatcher
 
 
@@ -265,6 +273,44 @@ def main(argv: Optional[list[str]] = None) -> None:
         help="Exit after waking the first detected message (for testing/CI)",
     )
 
+    # `wait` subcommand (read-only blocking wait)
+    wait_parser = subparsers.add_parser(
+        "wait",
+        help="Wait read-only for unread messages and print one JSON line",
+    )
+    wait_parser.add_argument(
+        "--target",
+        "-t",
+        required=True,
+        help="Target conversation_id or registered alias",
+    )
+    wait_parser.add_argument(
+        "--mailbox",
+        "-m",
+        type=Path,
+        default=None,
+        help="Custom root mailbox directory",
+    )
+    wait_parser.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_WAIT_TIMEOUT_SEC,
+        help="Timeout in seconds (default: 1500, max: 7200)",
+    )
+    wait_parser.add_argument(
+        "--interval",
+        type=float,
+        default=DEFAULT_WAIT_INTERVAL_SEC,
+        help="Polling interval in seconds (default: 2.0)",
+    )
+    wait_parser.add_argument(
+        "--ignore",
+        nargs="+",
+        action="extend",
+        default=[],
+        help="Message IDs to ignore while waiting",
+    )
+
     args = parser.parse_args(argv)
 
     if args.subcommand == "watch":
@@ -280,6 +326,89 @@ def main(argv: Optional[list[str]] = None) -> None:
             audit_log_path=args.audit_log,
             stop_after_first=args.once,
         )
+    elif args.subcommand == "wait":
+        if sys.platform == "win32":
+            try:
+                if hasattr(sys.stdout, "reconfigure"):
+                    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+        target_spec = str(args.target)
+        resolved_target = target_spec
+        if not re.match(UUID_REGEX, target_spec) and is_valid_alias(target_spec):
+            try:
+                resolved = FileSystemAliasRegistry().resolve(target_spec)
+            except Exception:
+                resolved = None
+            if resolved:
+                resolved_target = resolved
+
+        brain_dir = args.mailbox if args.mailbox is not None else (Path.home() / AGY_BASE_SUBDIR / "brain")
+        try:
+            res = wait_for_unread(
+                resolved_target,
+                brain_dir=brain_dir,
+                timeout_sec=args.timeout,
+                interval_sec=args.interval,
+                ignore_ids=args.ignore,
+            )
+        except WaitUsageError as exc:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "action": "wait",
+                        "error_type": type(exc).__name__,
+                        "message": str(exc),
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            raise SystemExit(2)
+        except ValueError as exc:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "action": "wait",
+                        "error_type": type(exc).__name__,
+                        "message": str(exc),
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            raise SystemExit(1)
+        except OSError as exc:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "action": "wait",
+                        "error_type": type(exc).__name__,
+                        "message": exc.strerror or "I/O error while reading mailbox",
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            raise SystemExit(1)
+        except Exception as exc:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "action": "wait",
+                        "error_type": type(exc).__name__,
+                        "message": type(exc).__name__,
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            raise SystemExit(1)
+
+        print(json.dumps(res, ensure_ascii=False))
+        if res.get("result") == "timeout":
+            raise SystemExit(10)
     else:
         parser.print_help()
 
