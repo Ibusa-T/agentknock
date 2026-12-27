@@ -54,7 +54,6 @@ ENTRYPOINTS: frozenset[str] = frozenset(
 ORPHAN_ALLOWLIST: dict[str, str] = {
     "agentknock.testing": "テスト専用の R2 AST 検証ユーティリティであり本番経路からは参照されないため許可",
     "live_typing_guard_demo": "手動動作確認用のデモスクリプトであり配布対象外・本番非到達のため許可",
-    "setup": "Cython 拡張 (_win_console) のビルド専用スクリプトであり本番実行経路から非到達のため許可",
     "run_op": "運用用の固定 CLI ランナーであり sdist/wheel 配布対象外・本番非到達のため許可",
 }
 

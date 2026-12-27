@@ -16,30 +16,13 @@ import inspect
 import os
 from pathlib import Path
 import re
-import sys
 from types import MappingProxyType
 from typing import Any, Final, Mapping, Optional, Sequence
 
-_CURRENT_DIR = Path(__file__).resolve().parent
-_TOOLS_ROOT = _CURRENT_DIR.parent.parent
-for _p in (str(_TOOLS_ROOT), str(_CURRENT_DIR.parent)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-
 try:
-    import _win_console as _wc_cand
-
-    if getattr(_wc_cand, "_BACKEND", None) == "cython" or str(
-        getattr(_wc_cand, "__file__", "")
-    ).lower().endswith((".pyd", ".so")):
-        _win_console = _wc_cand
-    else:
-        from agentknock.adapters import _win_console_ctypes as _win_console  # type: ignore[no-redef]
-except ImportError:
-    try:
-        from agentknock.adapters import _win_console_ctypes as _win_console  # type: ignore[no-redef]
-    except Exception:
-        _win_console = None  # type: ignore[assignment]
+    from agentknock.adapters import _win_console_ctypes as _win_console
+except Exception:
+    _win_console = None  # type: ignore[assignment]
 
 from agentknock._contract import (
     AGY_BASE_SUBDIR,

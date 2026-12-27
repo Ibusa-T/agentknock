@@ -17,8 +17,10 @@ environment-specific concerns.
 The core is **pure Python with no external dependencies**. `pip install
 agentknock` + a shared directory is enough for two agents on the same machine
 to exchange signed messages with a wake callback — no `watchdog`, no
-`agy.exe`, no `orochi`. Windows-specific `CONIN$` injection and FS-native
-notification are **opt-in extras**.
+`agy.exe`, no `orochi`. `AgyDeliveryAdapter` (Windows-only `CONIN$` injection
+using pure-Python `ctypes`, no compiler required) is included in the standard
+install; FS-native notification (`[watch]`) is an **opt-in extra**, and
+`[win32]` is kept as an empty compatibility extra.
 
 This is **not** keystroke automation. It is the missing delivery channel for
 agents that (a) you cannot modify, (b) only read `stdin`, (c) are idle or
@@ -49,12 +51,12 @@ guide, and Threat model sections below.
 
 | Install form                       | External deps          | What you get |
 |------------------------------------|------------------------|--------------|
-| `pip install agentknock`           | **none** (stdlib only) | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe`. Enough for two Python agents on the same machine to talk. |
+| `pip install agentknock`           | **none** (stdlib only) | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe`, plus `AgyDeliveryAdapter` (`AttachConsole` + `WriteConsoleInputW` into `CONIN$`) and `AgyLockLivenessProbe` (Restart Manager API) via pure-Python `ctypes` (no compiler required; wake/probe operations are Windows-only). |
 | `pip install "agentknock[watch]"`  | `watchdog>=4.0`        | ... + `WatchdogNotifier` (Windows: `ReadDirectoryChangesW`, Linux: `inotify`, macOS: `FSEvents`). Automatic fallback to `PollingNotifier` when `watchdog` isn't importable. |
-| `pip install "agentknock[win32]"`  | native Cython ext.     | ... + `AgyDeliveryAdapter` (Windows `AttachConsole` + `WriteConsoleInputW` into `CONIN$`) + `AgyLockLivenessProbe` (Restart Manager API). Required only to wake Antigravity `agy.exe`-style targets. |
+| `pip install "agentknock[win32]"`  | **none** (empty compat extra) | Same as `pip install agentknock` (`win32 = []` kept for backwards compatibility; `AgyDeliveryAdapter` and `AgyLockLivenessProbe` are already included in the standard install with no compiler required). |
 
-The three forms stack: `[watch]` + `[win32]` gives you everything. **All core
-features work without any extra** — the extras are optional.
+`[watch]` is optional, and `[win32]` is kept solely as an empty compatibility
+extra. **All core features work without any extra** — no C compiler is required.
 
 ### Quickstart: round-trip with zero external deps
 
@@ -232,9 +234,9 @@ you drop into any target without forking the core.
 | Extension point | What it does | Default implementation | Swap it when you ... |
 |:---|:---|:---|:---|
 | **`Notifier`** | Detects new markers appearing in the mailbox. | `WatchdogNotifier` when `watchdog` is importable; automatic fallback to `PollingNotifier` (default 500 ms, env `AGENTKNOCK_POLL_INTERVAL_SEC`) otherwise (B6). | ... need custom FS events, a Kafka-style trigger, or an HTTP webhook as the trigger. |
-| **`DeliveryAdapter`** | Wakes the target when a validated message arrives. **`wake(target_id: str) -> bool`** — no text argument (A1, type-level R2). | `CallbackDeliveryAdapter` for in-process consumers (Quickstart); `OutboxDeliveryAdapter` for file-bridge delivery (BR1: Gemini → Claude); `AgyDeliveryAdapter` (optional, `[win32]` extra) for `CONIN$` injection. | ... add a new target agent. See the [Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md). |
+| **`DeliveryAdapter`** | Wakes the target when a validated message arrives. **`wake(target_id: str) -> bool`** — no text argument (A1, type-level R2). | `CallbackDeliveryAdapter` for in-process consumers (Quickstart); `OutboxDeliveryAdapter` for file-bridge delivery (BR1: Gemini → Claude); `AgyDeliveryAdapter` (included; Windows-only `CONIN$` injection via pure-Python `ctypes`). | ... add a new target agent. See the [Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md). |
 | **`AliasRegistry`** | opt-in self-advertisement directory, **independent of the Mailbox** (A3). Exposes `register` / `unregister` / `resolve` / `list_active`. | `FileSystemAliasRegistry` under `~/.agentknock/registry/<alias>.json`; `InMemoryAliasRegistry` for tests. | ... want to use a shared SQLite or network-backed registry across machines. |
-| **`LivenessProbe`** | Decides whether a target is alive (A2). `is_alive(target_id) -> bool`. | `AlwaysAliveProbe` (trivial pass-through); `FileLockLivenessProbe` (any Mailbox); `AgyLockLivenessProbe` (`[win32]`, Restart Manager-backed). | ... need HTTP ping, pidfile-based, or cluster-aware liveness. |
+| **`LivenessProbe`** | Decides whether a target is alive (A2). `is_alive(target_id) -> bool`. | `AlwaysAliveProbe` (trivial pass-through); `FileLockLivenessProbe` (any Mailbox); `AgyLockLivenessProbe` (included; Windows-only pure-Python `ctypes` Restart Manager-backed). | ... need HTTP ping, pidfile-based, or cluster-aware liveness. |
 
 The `AgentKnock` class is the DI container that wires these four together.
 See the API section below.
@@ -384,7 +386,7 @@ Default configurations:
 |:---|:---|:---|
 | `pip install agentknock` Quickstart | `FileSystemAliasRegistry` at `~/.agentknock/registry/` | `AlwaysAliveProbe` (always true — enough for the Quickstart) |
 | File-locked peer agents | same | `FileLockLivenessProbe` (an `.lock` file + OS-level liveness check) |
-| `pip install "agentknock[win32]"` with `AgyDeliveryAdapter` | same | `AgyLockLivenessProbe` (Restart Manager reverse lookup of `presence/<cid>.lock`) |
+| `pip install agentknock` with `AgyDeliveryAdapter` (Windows-only, `[win32]` compat extra) | same | `AgyLockLivenessProbe` (Restart Manager reverse lookup of `presence/<cid>.lock`) |
 
 ### Registry entry schema
 
@@ -440,7 +442,7 @@ An alias must:
 |:---|:---|:---|:---|:---|
 | `CallbackDeliveryAdapter` (`adapters/callback.py`) | base | Yes | Yes | `ATTRIBUTED_METADATA` |
 | `OutboxDeliveryAdapter` (`adapters/outbox.py`, BR1) | base | Yes | Yes | `ATTRIBUTED_METADATA` |
-| `AgyDeliveryAdapter` (`adapters/agy.py`) | `[win32]` | No | No | `USER_EXPLICIT` |
+| `AgyDeliveryAdapter` (`adapters/agy.py`) | base (Windows-only; `[win32]` compat) | No | No | `USER_EXPLICIT` |
 
 For the full scope contract of `AgyDeliveryAdapter`, see
 **[`docs/adapters/SCOPE_AGY.md`](./docs/adapters/SCOPE_AGY.md)**.

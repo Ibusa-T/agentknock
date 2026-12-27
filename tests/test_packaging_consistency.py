@@ -51,8 +51,6 @@ _ORPHAN_ALLOWLIST: dict[str, str] = {
     # Phase 1-B typing-guard real-console behavior (see agentknock_v034_...
     # longpause_spec §9). Not a library module.
     "live_typing_guard_demo": "manual live-test harness; not a library module",
-    # Cython extension build script; build-time only, never imported at runtime.
-    "setup": "build-time setup.py (Cython extension); not a runtime module",
 }
 
 

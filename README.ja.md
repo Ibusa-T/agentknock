@@ -9,7 +9,7 @@
 
 **agentknock** は、**orochi 非依存の単体 OSS として動く、デスクトップ・マルチエージェント連携のためのトランスポート層**です: *通知付き mailbox*（`send()` は署名付き JSON をディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
 
-core は**純 Python・外部依存なし**で動作します。`pip install agentknock` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントが署名付きメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要、`orochi` 不要。Windows 固有の `CONIN$` 注入と FS ネイティブ通知は**オプショナル extra** です。
+core は**純 Python・外部依存なし**で動作します。`pip install agentknock` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントが署名付きメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要、`orochi` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。起こす操作自体は Windows 専用）は標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
 
 これは**キー入力自動化ではありません**。(a) 改変できず、(b) `stdin` しか読まず、(c) アイドル／バックグラウンドにあり、(d) 人間の前面セッションを妨げずに到達しなければならない——そういうエージェントのための、**欠けていた配送チャネル**です。メッセージキューは*協調的な購読者*を前提とし、RPA/`pyautogui` は*前面ウィンドウ*を前提とします。本ツールはそのどちらも前提にしません。
 
@@ -30,11 +30,11 @@ core は**純 Python・外部依存なし**で動作します。`pip install age
 
 | インストール形態 | 外部依存 | 同梱されるもの |
 |:---|:---|:---|
-| `pip install agentknock` | **なし**（標準ライブラリのみ） | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe`。同一マシン上の 2 つの Python エージェントが対話するのに必要十分。 |
+| `pip install agentknock` | **なし**（標準ライブラリのみ） | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe` に加え、pure-Python `ctypes` 実装の `AgyDeliveryAdapter`（`AttachConsole` + `WriteConsoleInputW` → `CONIN$` 注入）と `AgyLockLivenessProbe`（Restart Manager API）を標準同梱（コンパイラ不要。起こす操作・プローブは Windows 専用）。 |
 | `pip install "agentknock[watch]"` | `watchdog>=4.0` | ...＋ `WatchdogNotifier`（Windows: `ReadDirectoryChangesW`、Linux: `inotify`、macOS: `FSEvents`）。`watchdog` が import できない環境では自動で `PollingNotifier` にフォールバック。 |
-| `pip install "agentknock[win32]"` | ネイティブ Cython 拡張 | ...＋ `AgyDeliveryAdapter`（Windows `AttachConsole` + `WriteConsoleInputW` → `CONIN$` 注入）＋ `AgyLockLivenessProbe`（Restart Manager API）。Antigravity の `agy.exe` 系ターゲットを起こす場合にのみ必要。 |
+| `pip install "agentknock[win32]"` | **なし**（互換用空 extra） | `pip install agentknock` と同一（`win32 = []` は互換性のための空の extra。`AgyDeliveryAdapter` と `AgyLockLivenessProbe` はコンパイラ不要で標準同梱済み）。 |
 
-3 つの形態は積み上げ可能: `[watch]` + `[win32]` で全部入り。**core 機能は extra なしで全て動きます**——extra はオプションです。
+`[watch]` はオプションで、`[win32]` は互換性のための空 extra として残しています。**core 機能は extra なしで全て動き、C コンパイラも不要です**。
 
 ### Quickstart: 外部依存ゼロの往復
 
@@ -186,9 +186,9 @@ v0.3 ではこの原則は**型レベル**でも強制されるようになり�
 | 拡張点 | 役割 | 既定実装 | 差し替えるのは... |
 |:---|:---|:---|:---|
 | **`Notifier`** | mailbox への新着マーカー検知 | `watchdog` が import 可能なら `WatchdogNotifier`、そうでなければ `PollingNotifier`（既定 500 ms、env `AGENTKNOCK_POLL_INTERVAL_SEC`）に自動フォールバック（B6） | カスタム FS イベント／Kafka 風トリガー／HTTP webhook 等をトリガー源にしたい時 |
-| **`DeliveryAdapter`** | 検証済みメッセージ到着時にターゲットを起こす。**`wake(target_id: str) -> bool`** — text 引数なし（A1、型レベル R2） | `CallbackDeliveryAdapter`（インプロセス、Quickstart）／`OutboxDeliveryAdapter`（ファイルブリッジ配送、BR1: Gemini → Claude）／`AgyDeliveryAdapter`（オプション、`[win32]` extra）`CONIN$` 注入 | 新ターゲットエージェント対応時。[Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md) 参照 |
+| **`DeliveryAdapter`** | 検証済みメッセージ到着時にターゲットを起こす。**`wake(target_id: str) -> bool`** — text 引数なし（A1、型レベル R2） | `CallbackDeliveryAdapter`（インプロセス、Quickstart）／`OutboxDeliveryAdapter`（ファイルブリッジ配送、BR1: Gemini → Claude）／`AgyDeliveryAdapter`（標準同梱、pure-Python `ctypes`・Windows 専用の `CONIN$` 注入） | 新ターゲットエージェント対応時。[Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md) 参照 |
 | **`AliasRegistry`** | opt-in 自己広告台帳、**Mailbox から独立（A3）**。`register` / `unregister` / `resolve` / `list_active` を公開 | `FileSystemAliasRegistry`（`~/.agentknock/registry/<alias>.json`）／`InMemoryAliasRegistry`（テスト用） | 複数マシン間で共有 SQLite やネットワーク台帳を使いたい時 |
-| **`LivenessProbe`** | ターゲットの生存判定（A2）。`is_alive(target_id) -> bool` | `AlwaysAliveProbe`（常に true）／`FileLockLivenessProbe`（任意 Mailbox）／`AgyLockLivenessProbe`（`[win32]`、Restart Manager 由来） | HTTP ping・pidfile 式・クラスタ対応生存判定が必要な時 |
+| **`LivenessProbe`** | ターゲットの生存判定（A2）。`is_alive(target_id) -> bool` | `AlwaysAliveProbe`（常に true）／`FileLockLivenessProbe`（任意 Mailbox）／`AgyLockLivenessProbe`（標準同梱、pure-Python `ctypes`・Restart Manager 由来、Windows 専用） | HTTP ping・pidfile 式・クラスタ対応生存判定が必要な時 |
 
 `AgentKnock` クラスはこの 4 つを配線する DI コンテナです（下記 API セクション参照）。
 
@@ -317,7 +317,7 @@ class Recipient(TypedDict):
 |:---|:---|:---|
 | `pip install agentknock` Quickstart | `FileSystemAliasRegistry`（`~/.agentknock/registry/`） | `AlwaysAliveProbe`（常に真 — Quickstart 向け） |
 | ファイルロック付きピア | 同上 | `FileLockLivenessProbe`（`.lock` ファイル ＋ OS レベル生存判定） |
-| `pip install "agentknock[win32]"` ＋ `AgyDeliveryAdapter` | 同上 | `AgyLockLivenessProbe`（Restart Manager による `presence/<cid>.lock` の逆引き） |
+| `pip install agentknock` ＋ `AgyDeliveryAdapter`（Windows 専用、`[win32]` は互換用空 extra） | 同上 | `AgyLockLivenessProbe`（Restart Manager による `presence/<cid>.lock` の逆引き） |
 
 ### 台帳エントリのスキーマ
 
@@ -365,7 +365,7 @@ alias は次の両方を満たさなければなりません:
 |:---|:---|:---|:---|:---|
 | `CallbackDeliveryAdapter`（`adapters/callback.py`） | base | Yes | Yes | `ATTRIBUTED_METADATA` |
 | `OutboxDeliveryAdapter`（`adapters/outbox.py`、BR1） | base | Yes | Yes | `ATTRIBUTED_METADATA` |
-| `AgyDeliveryAdapter`（`adapters/agy.py`） | `[win32]` | No | No | `USER_EXPLICIT` |
+| `AgyDeliveryAdapter`（`adapters/agy.py`） | base（Windows 専用、`[win32]` 互換） | No | No | `USER_EXPLICIT` |
 
 `AgyDeliveryAdapter` の完全な scope contract は **[`docs/adapters/SCOPE_AGY.md`](./docs/adapters/SCOPE_AGY.md)** を参照してください。
 
