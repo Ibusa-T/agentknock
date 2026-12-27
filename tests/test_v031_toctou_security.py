@@ -1186,7 +1186,7 @@ def test_win_console_ctypes_packaging_and_no_root_stub():
         assert "_win_console_ctypes" in src
 
     assert agy_mod._win_console is not None
-    assert getattr(agy_mod._win_console, "_BACKEND", None) in ("ctypes", "cython")
+    assert getattr(agy_mod._win_console, "_BACKEND", None) == "ctypes"
 
     # Isolated subprocess test simulating missing _win_console Cython extension -> pure ctypes fallback
     probe_code = (

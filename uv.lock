@@ -8,7 +8,7 @@ resolution-markers = [
 
 [[package]]
 name = "agentknock"
-version = "0.3.6"
+version = "0.3.7"
 source = { editable = "." }
 
 [package.optional-dependencies]
@@ -19,7 +19,7 @@ watch = [
 
 [package.metadata]
 requires-dist = [{ name = "watchdog", marker = "extra == 'watch'", specifier = ">=4.0.0" }]
-provides-extras = ["watch"]
+provides-extras = ["watch", "win32"]
 
 [[package]]
 name = "watchdog"

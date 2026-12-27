@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=61.0", "cython>=3.0"]
+requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentknock"
-version = "0.3.6"
+version = "0.3.7"
 description = "Attach to an already-running, unmodifiable Windows console AI agent and knock it awake — focus-free, by PID, via CONIN$. The attach-to-existing half of desktop multi-agent orchestration."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -29,7 +29,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Cython",
     "Topic :: Software Development :: Libraries",
     "Topic :: System :: Shells",
 ]
@@ -41,6 +40,8 @@ Repository = "https://github.com/Ibusa-T/agentknock"
 # OS ネイティブ FS 通知 (watchdog) は任意。未導入時は core 同梱の PollingNotifier に自動フォールバック (B6)。
 [project.optional-dependencies]
 watch = ["watchdog>=4.0.0"]
+# 互換のための空の extra (AgyDeliveryAdapter / AgyLockLivenessProbe は標準で同梱・pure-Python ctypes 実装)
+win32 = []
 
 # agentknock (v0.4) は公開パッケージ agentknock/ (core/ adapters/ を含む) のみを配布する。
 # 旧 v0.2 フラットモジュール (console_injector 等) は削除済みのため py-modules は空とする。
@@ -49,6 +50,5 @@ watch = ["watchdog>=4.0.0"]
 packages = ["agentknock", "agentknock.core", "agentknock.adapters"]
 py-modules = []
 
-# ネイティブ拡張 (_win_console) のビルドは setup.py (cythonize / zig) が担う。
-# MSVC がある環境:  uv run python setup.py build_ext --inplace
-# MSVC が無い環境:  uv run --with ziglang python setup.py --zig
+# Windows のコンソール注入は pure-Python の ctypes 実装 (agentknock/adapters/_win_console_ctypes.py) で、
+# ビルド時にコンパイラは要らない。setup.py と Cython/C のソースは持たない。
