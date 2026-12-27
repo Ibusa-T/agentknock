@@ -96,8 +96,12 @@ def test_a_returns_immediately_when_unread_exists_before_start(tmp_path: Path) -
     assert item["title"] == "[sender-supplied] Existing Title"
 
 
-def test_b_wakes_when_message_arrives_during_wait(tmp_path: Path) -> None:
-    """(b) Detects mail posted by another thread while waiting and coalesces nearby arrivals."""
+def test_b_wakes_when_message_arrives_during_wait(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """(b) Deterministically posts m1 after pre-check and m2 during coalesce window."""
+    import agentknock.core.wait as wait_mod
+
     brain_dir = tmp_path / "brain"
     mailbox = Mailbox(root_dir=brain_dir)
     target_id = str(uuid.uuid4())
@@ -105,9 +109,22 @@ def test_b_wakes_when_message_arrives_during_wait(tmp_path: Path) -> None:
     mailbox.get_undelivered_dir(target_id).mkdir(parents=True, exist_ok=True)
 
     posted_ids: list[str] = []
+    first_check_done = threading.Event()
+    coalesce_started = threading.Event()
+    real_list_unread = wait_mod.list_unread
+
+    def wrapped_list_unread(*args, **kwargs):
+        res = real_list_unread(*args, **kwargs)
+        if not first_check_done.is_set():
+            first_check_done.set()
+        elif res and not coalesce_started.is_set():
+            coalesce_started.set()
+        return res
+
+    monkeypatch.setattr(wait_mod, "list_unread", wrapped_list_unread)
 
     def _bg_post() -> None:
-        time.sleep(0.35)
+        assert first_check_done.wait(timeout=5.0), "first list_unread check did not run"
         m1, _ = mailbox.post(
             target_id,
             "First arriving body",
@@ -116,6 +133,7 @@ def test_b_wakes_when_message_arrives_during_wait(tmp_path: Path) -> None:
             chain={"topic": str(uuid.uuid4()), "short": "xyz98765", "turn": 0, "max_turns": 10},
         )
         posted_ids.append(m1)
+        assert coalesce_started.wait(timeout=5.0), "coalesce window did not start"
         time.sleep(0.15)
         m2, _ = mailbox.post(
             target_id,
@@ -128,22 +146,18 @@ def test_b_wakes_when_message_arrives_during_wait(tmp_path: Path) -> None:
     t = threading.Thread(target=_bg_post, daemon=True)
     t.start()
     try:
-        proc = _run_wait_cli(
-            [
-                "--target", target_id,
-                "--mailbox", str(brain_dir),
-                "--timeout", "5",
-                "--interval", "0.2",
-            ]
+        data = wait_for_unread(
+            target_id,
+            brain_dir=brain_dir,
+            timeout_sec=5.0,
+            interval_sec=0.1,
+            coalesce_sec=0.6,
         )
     finally:
-        t.join(timeout=5)
+        t.join(timeout=5.0)
 
-    assert proc.returncode == 0, f"stderr={proc.stderr!r} stdout={proc.stdout!r}"
-    lines = proc.stdout.strip().splitlines()
-    assert len(lines) == 1
-    data = json.loads(lines[0])
     assert data["ok"] is True
+    assert data["action"] == "wait"
     assert data["result"] == "mail"
     got_ids = {item["message_id"] for item in data["unread"]}
     assert got_ids == set(posted_ids)
@@ -153,6 +167,53 @@ def test_b_wakes_when_message_arrives_during_wait(tmp_path: Path) -> None:
     assert by_id[posted_ids[0]]["turn"] == 0
     assert "topic" not in by_id[posted_ids[1]]
     assert "turn" not in by_id[posted_ids[1]]
+
+
+def test_b2_cli_wakes_on_message_arrives_during_wait(tmp_path: Path) -> None:
+    """(b2) Subprocess CLI waits and prints valid 1-line JSON when a message arrives."""
+    brain_dir = tmp_path / "brain"
+    mailbox = Mailbox(root_dir=brain_dir)
+    target_id = str(uuid.uuid4())
+    mailbox.get_undelivered_dir(target_id).mkdir(parents=True, exist_ok=True)
+
+    posted: list[str] = []
+
+    def _bg_post() -> None:
+        time.sleep(1.5)
+        mid, _ = mailbox.post(
+            target_id,
+            "CLI waiting body",
+            sender="sender-cli",
+            title="CLI Arrival",
+            chain={"topic": str(uuid.uuid4()), "short": "cli12345", "turn": 1, "max_turns": 10},
+        )
+        posted.append(mid)
+
+    t = threading.Thread(target=_bg_post, daemon=True)
+    t.start()
+    try:
+        proc = _run_wait_cli(
+            [
+                "--target", target_id,
+                "--mailbox", str(brain_dir),
+                "--timeout", "10",
+                "--interval", "0.2",
+            ]
+        )
+    finally:
+        t.join(timeout=5.0)
+
+    assert proc.returncode == 0, f"stderr={proc.stderr!r} stdout={proc.stdout!r}"
+    lines = proc.stdout.strip().splitlines()
+    assert len(lines) == 1
+    data = json.loads(lines[0])
+    assert data["ok"] is True
+    assert data["action"] == "wait"
+    assert data["result"] == "mail"
+    assert [item["message_id"] for item in data["unread"]] == posted
+    assert data["unread"][0]["topic"] == "cli12345"
+    assert data["unread"][0]["turn"] == 1
+    assert data["untrusted_fields"] == ["title"]
 
 
 def test_c_timeout_exits_with_code_10(tmp_path: Path) -> None:
