@@ -29,6 +29,7 @@ MAX_WAIT_TIMEOUT_SEC: Final[float] = 7200.0
 DEFAULT_WAIT_INTERVAL_SEC: Final[float] = 2.0
 COALESCE_WAIT_SEC: Final[float] = 0.5
 DEFAULT_WAIT_SCAN_LIMIT: Final[int] = 1000
+DEFAULT_WAIT_MAX_ENTRIES: Final[int] = 20000
 DEFAULT_WAIT_RESULT_LIMIT: Final[int] = 20
 
 
@@ -106,6 +107,7 @@ def list_unread(
     brain_dir: Path,
     ignore_ids: Optional[Sequence[str]] = None,
     max_scan: int = DEFAULT_WAIT_SCAN_LIMIT,
+    max_total_entries: Optional[int] = None,
 ) -> list[str]:
     """Return unread message IDs under `brain_dir/<self_id>` without mutating state."""
     try:
@@ -115,6 +117,10 @@ def list_unread(
 
     if isinstance(max_scan, bool) or not isinstance(max_scan, int) or max_scan <= 0:
         raise WaitUsageError("max_scan must be a positive integer")
+
+    eff_max_entries = DEFAULT_WAIT_MAX_ENTRIES if max_total_entries is None else max_total_entries
+    if isinstance(eff_max_entries, bool) or not isinstance(eff_max_entries, int) or eff_max_entries <= 0:
+        raise WaitUsageError("max_total_entries must be a positive integer")
 
     ignore_set = _validate_ignore_ids(ignore_ids)
 
@@ -138,7 +144,8 @@ def list_unread(
         raise OSError("undelivered path is not a directory")
 
     found: list[tuple[int, str]] = []
-    scanned = 0
+    total_entries = 0
+    unread_scanned = 0
     with os.scandir(undelivered_dir) as it:
         for entry in it:
             if entry.name.startswith("."):
@@ -150,14 +157,20 @@ def list_unread(
                 continue
             if not entry.is_file(follow_symlinks=False):
                 continue
-            scanned += 1
-            if read_map.get(entry.name) is not True and entry.name not in ignore_set:
-                try:
-                    mtime_ns = entry.stat(follow_symlinks=False).st_mtime_ns
-                except OSError:
-                    mtime_ns = 0
-                found.append((mtime_ns, entry.name))
-            if scanned >= max_scan:
+            total_entries += 1
+            if total_entries > eff_max_entries:
+                raise OSError(
+                    f"undelivered directory exceeded hard entry limit ({eff_max_entries})"
+                )
+            if read_map.get(entry.name) is True or entry.name in ignore_set:
+                continue
+            unread_scanned += 1
+            try:
+                mtime_ns = entry.stat(follow_symlinks=False).st_mtime_ns
+            except OSError:
+                mtime_ns = 0
+            found.append((mtime_ns, entry.name))
+            if unread_scanned >= max_scan:
                 break
 
     found.sort(key=lambda item: (item[0], item[1]))
@@ -235,7 +248,7 @@ def _build_mail_result(
         _read_unread_summary(brain_dir=brain_dir, msg_dir=msg_dir, message_id=mid)
         for mid in selected
     ]
-    return {
+    out: dict[str, Any] = {
         "ok": True,
         "action": "wait",
         "result": "mail",
@@ -243,6 +256,9 @@ def _build_mail_result(
         "truncated": truncated,
         "waited_sec": waited_sec,
     }
+    if any("title" in item for item in summaries):
+        out["untrusted_fields"] = ["title"]
+    return out
 
 
 def wait_for_unread(
@@ -254,6 +270,7 @@ def wait_for_unread(
     coalesce_sec: float = COALESCE_WAIT_SEC,
     ignore_ids: Optional[Sequence[str]] = None,
     max_scan: int = DEFAULT_WAIT_SCAN_LIMIT,
+    max_total_entries: Optional[int] = None,
     max_results: int = DEFAULT_WAIT_RESULT_LIMIT,
 ) -> dict[str, Any]:
     """Wait read-only until at least one unread message arrives or `timeout_sec` expires."""
@@ -282,6 +299,7 @@ def wait_for_unread(
         brain_dir=brain_dir,
         ignore_ids=ignore_ids,
         max_scan=max_scan,
+        max_total_entries=max_total_entries,
     )
     if unread_ids:
         return _build_mail_result(
@@ -311,6 +329,7 @@ def wait_for_unread(
             brain_dir=brain_dir,
             ignore_ids=ignore_ids,
             max_scan=max_scan,
+            max_total_entries=max_total_entries,
         )
         if unread_ids:
             coalesce_sleep = min(coalesce_val, max(0.0, deadline - time.monotonic()))
@@ -321,7 +340,10 @@ def wait_for_unread(
                     brain_dir=brain_dir,
                     ignore_ids=ignore_ids,
                     max_scan=max_scan,
+                    max_total_entries=max_total_entries,
                 )
+            if not unread_ids:
+                continue
             return _build_mail_result(
                 self_id,
                 brain_dir=brain_dir,

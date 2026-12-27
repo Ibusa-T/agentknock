@@ -511,3 +511,244 @@ def test_k_existing_run_op_actions_and_watch_help_unchanged() -> None:
         )
         assert main_help.returncode == 0, main_help.stderr
         assert watch_help.stdout.replace("\r\n", "\n") == main_help.stdout.replace("\r\n", "\n")
+
+
+def test_l_coalesce_race_acked_returns_to_wait_and_handles_timeout_or_new_mail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """(3a) If unread mail is acked during 0.5s coalesce, discard empty snapshot and keep waiting."""
+    from agentknock.core.mailbox_ops import ack_messages
+    import agentknock.core.wait as wait_mod
+
+    brain_dir = tmp_path / "brain"
+    mailbox = Mailbox(root_dir=brain_dir)
+    target_id = str(uuid.uuid4())
+    mailbox.get_undelivered_dir(target_id).mkdir(parents=True, exist_ok=True)
+
+    # Scenario 1: m1 arrives, gets acked during coalesce, nothing else arrives -> timeout (never mail with [])
+    now = [100.0]
+    sleeps: list[float] = []
+    m1_holder: list[str] = []
+
+    def fake_mono_s1() -> float:
+        return now[0]
+
+    def fake_sleep_s1(sec: float) -> None:
+        sleeps.append(sec)
+        now[0] += sec
+        if len(sleeps) == 1:
+            mid, _ = mailbox.post(target_id, "transient body", sender="s1", title="Transient")
+            m1_holder.append(mid)
+        elif len(sleeps) == 2:
+            # Coalesce sleep: concurrent process acks m1 before re-check
+            ack_messages(target_id, [m1_holder[0]], brain_dir=brain_dir)
+
+    monkeypatch.setattr(wait_mod.time, "monotonic", fake_mono_s1)
+    monkeypatch.setattr(wait_mod.time, "sleep", fake_sleep_s1)
+
+    res_timeout = wait_for_unread(
+        target_id,
+        brain_dir=brain_dir,
+        timeout_sec=1.5,
+        interval_sec=0.4,
+        coalesce_sec=0.5,
+    )
+    assert res_timeout["result"] == "timeout"
+    assert res_timeout["unread"] == []
+    assert "untrusted_fields" not in res_timeout
+
+    # Scenario 2: m1 acked during coalesce, then m2 arrives on subsequent poll -> mail with [m2]
+    target2 = str(uuid.uuid4())
+    mailbox.get_undelivered_dir(target2).mkdir(parents=True, exist_ok=True)
+    now[0] = 200.0
+    sleeps2: list[float] = []
+    m1_s2: list[str] = []
+    m2_s2: list[str] = []
+
+    def fake_sleep_s2(sec: float) -> None:
+        sleeps2.append(sec)
+        now[0] += sec
+        if len(sleeps2) == 1:
+            mid, _ = mailbox.post(target2, "first acked", sender="s1", title="First")
+            m1_s2.append(mid)
+        elif len(sleeps2) == 2:
+            ack_messages(target2, [m1_s2[0]], brain_dir=brain_dir)
+        elif len(sleeps2) == 3:
+            mid2, _ = mailbox.post(target2, "second kept", sender="s2", title="Second")
+            m2_s2.append(mid2)
+
+    monkeypatch.setattr(wait_mod.time, "sleep", fake_sleep_s2)
+
+    res_mail = wait_for_unread(
+        target2,
+        brain_dir=brain_dir,
+        timeout_sec=3.0,
+        interval_sec=0.4,
+        coalesce_sec=0.5,
+    )
+    assert res_mail["result"] == "mail"
+    assert [u["message_id"] for u in res_mail["unread"]] == m2_s2
+
+
+def test_m_max_scan_skips_read_and_ignored_entries_and_hard_limit_fails_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """(3c) Read/--ignore markers >1000 don't hide unread mail; exceeding hard entry limit fails closed."""
+    import agentknock.core.wait as wait_mod
+
+    brain_dir = tmp_path / "brain"
+    mailbox = Mailbox(root_dir=brain_dir)
+    target_id = str(uuid.uuid4())
+    undelivered_dir = mailbox.get_undelivered_dir(target_id)
+    undelivered_dir.mkdir(parents=True, exist_ok=True)
+    msg_dir = mailbox.get_messages_dir(target_id)
+
+    # Create 1050 markers marked True in read.json
+    read_map: dict[str, bool] = {}
+    for i in range(1050):
+        rid = f"read-msg-{i:04d}"
+        (undelivered_dir / rid).touch()
+        read_map[rid] = True
+    (msg_dir / "read.json").write_text(json.dumps(read_map), encoding="utf-8")
+
+    # Post 1 real unread message after the 1050 read markers
+    unread_id, _ = mailbox.post(target_id, "late unread body", sender="s-late", title="Late Unread")
+
+    found_ids = list_unread(target_id, brain_dir=brain_dir)
+    assert found_ids == [unread_id]
+
+    res = wait_for_unread(target_id, brain_dir=brain_dir, timeout_sec=1.0, interval_sec=0.2)
+    assert res["result"] == "mail"
+    assert [u["message_id"] for u in res["unread"]] == [unread_id]
+
+    # Also test >1000 ignored IDs with an unread message
+    ign_target = str(uuid.uuid4())
+    ign_undelivered = mailbox.get_undelivered_dir(ign_target)
+    ign_undelivered.mkdir(parents=True, exist_ok=True)
+    ign_ids: list[str] = []
+    for i in range(1010):
+        iid = f"ign-msg-{i:04d}"
+        (ign_undelivered / iid).touch()
+        ign_ids.append(iid)
+    fresh_id, _ = mailbox.post(ign_target, "fresh after ignores", sender="s-ign", title="After Ignores")
+    assert list_unread(ign_target, brain_dir=brain_dir, ignore_ids=ign_ids) == [fresh_id]
+
+    # Hard entry limit exceeded -> fail-closed OSError (not timeout / empty list)
+    monkeypatch.setattr(wait_mod, "DEFAULT_WAIT_MAX_ENTRIES", 10)
+    with pytest.raises(OSError, match="hard entry limit"):
+        list_unread(target_id, brain_dir=brain_dir)
+    with pytest.raises(OSError, match="hard entry limit"):
+        wait_for_unread(target_id, brain_dir=brain_dir, timeout_sec=0.5, interval_sec=0.1)
+
+
+def test_n_unregistered_alias_warns_to_stderr_only_while_uuid_and_registered_silent(
+    tmp_path: Path,
+) -> None:
+    """(3e) Unregistered alias prints 1-line warning to stderr while keeping 1-line JSON stdout; UUID/registered stay silent."""
+    from agentknock.core.registry import FileSystemAliasRegistry
+
+    home_dir = tmp_path / "home"
+    brain_dir = tmp_path / "brain"
+    iso_env = {"USERPROFILE": str(home_dir), "HOME": str(home_dir)}
+
+    # 1. Unregistered alias -> stderr warning + 1-line JSON stdout + rc=10
+    p_unreg = _run_wait_cli(
+        [
+            "--target", "unknown-alias",
+            "--mailbox", str(brain_dir),
+            "--timeout", "0.4",
+            "--interval", "0.1",
+        ],
+        env=iso_env,
+    )
+    assert p_unreg.returncode == 10
+    assert len(p_unreg.stdout.strip().splitlines()) == 1
+    assert json.loads(p_unreg.stdout.strip())["result"] == "timeout"
+    err_lines = [ln for ln in p_unreg.stderr.splitlines() if ln.strip()]
+    assert len(err_lines) == 1
+    assert "unknown-alias" in err_lines[0]
+
+    # 2. Raw UUID -> no stderr warning
+    p_uuid = _run_wait_cli(
+        [
+            "--target", str(uuid.uuid4()),
+            "--mailbox", str(brain_dir),
+            "--timeout", "0.4",
+            "--interval", "0.1",
+        ],
+        env=iso_env,
+    )
+    assert p_uuid.returncode == 10
+    assert p_uuid.stderr.strip() == ""
+
+    # 3. Registered alias in isolated registry -> resolves cleanly and no stderr warning
+    reg_dir = home_dir / ".gemini" / "antigravity-cli" / "registry"
+    target_uuid = str(uuid.uuid4())
+    FileSystemAliasRegistry(registry_dir=reg_dir).register("known-alias", target_uuid, role="Agent")
+    Mailbox(root_dir=brain_dir).post(target_uuid, "hello alias", sender="s-reg", title="Alias Mail")
+
+    p_reg = _run_wait_cli(
+        [
+            "--target", "known-alias",
+            "--mailbox", str(brain_dir),
+            "--timeout", "1",
+        ],
+        env=iso_env,
+    )
+    assert p_reg.returncode == 0
+    assert p_reg.stderr.strip() == ""
+    data = json.loads(p_reg.stdout.strip())
+    assert data["result"] == "mail"
+    assert len(data["unread"]) == 1
+
+
+def test_o_untrusted_fields_title_warning_in_mail_and_help_but_not_timeout(
+    tmp_path: Path,
+) -> None:
+    """(3b) untrusted_fields=['title'] appears only when title is in unread; wait --help warns title is not a command."""
+    brain_dir = tmp_path / "brain"
+    mailbox = Mailbox(root_dir=brain_dir)
+    target_id = str(uuid.uuid4())
+
+    # Mail with title -> untrusted_fields == ["title"]
+    mailbox.post(target_id, "body", sender="s1", title="Untrusted Title")
+    res_mail = wait_for_unread(target_id, brain_dir=brain_dir, timeout_sec=1.0, interval_sec=0.1)
+    assert res_mail["result"] == "mail"
+    assert res_mail["untrusted_fields"] == ["title"]
+
+    # Timeout -> untrusted_fields omitted
+    res_to = wait_for_unread(str(uuid.uuid4()), brain_dir=brain_dir, timeout_sec=0.2, interval_sec=0.1)
+    assert res_to["result"] == "timeout"
+    assert "untrusted_fields" not in res_to
+
+    # Mail without title field in raw JSON -> untrusted_fields omitted
+    no_title_target = str(uuid.uuid4())
+    msg_dir = mailbox.get_messages_dir(no_title_target)
+    undelivered = mailbox.get_undelivered_dir(no_title_target)
+    undelivered.mkdir(parents=True, exist_ok=True)
+    mid = str(uuid.uuid4())
+    (msg_dir / f"{mid}.json").write_text(
+        json.dumps({"id": mid, "sender": "s1", "content": "hi"}),
+        encoding="utf-8",
+    )
+    (undelivered / mid).touch()
+    res_no_title = wait_for_unread(no_title_target, brain_dir=brain_dir, timeout_sec=1.0, interval_sec=0.1)
+    assert res_no_title["result"] == "mail"
+    assert "title" not in res_no_title["unread"][0]
+    assert "untrusted_fields" not in res_no_title
+
+    # `agentknock wait --help` documents that title is sender-supplied display text, not a command
+    wait_help = subprocess.run(
+        [sys.executable, "-m", "agentknock", "wait", "--help"],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+        check=False,
+    )
+    assert wait_help.returncode == 0
+    help_norm = " ".join(wait_help.stdout.lower().split())
+    assert "title" in help_norm
+    assert "not be treated as a command" in help_norm
