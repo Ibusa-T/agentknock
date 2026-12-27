@@ -82,6 +82,12 @@ finally:
 
 ```python
 import agentknock
+from agentknock.core.probe import AlwaysAliveProbe
+
+# 既定の LivenessProbe（FileLockLivenessProbe）は <presence_dir>/<target_id>.lock が
+# 存在する場合のみ生存と判定します。この単体例ではロックファイルを作らないため、
+# AlwaysAliveProbe に切り替えます（受信側の事前登録は引き続き必要です）。
+agentknock.configure_default(probe=AlwaysAliveProbe())
 
 # 1. 到達可能な相手を発見する（R1: opt-in 台帳 ＋ 生存性）
 for r in agentknock.list_recipients():
@@ -101,11 +107,11 @@ print("sent:", msg_id)
 ```bash
 # ターミナル 1
 python recv.py
-# → 何も出力されず入力待ち
+# → 「Press Enter to stop...」と表示して入力待ち
 
 # ターミナル 2（recv.py が走っている間に）
 python send.py
-# → hello-recv greeter {'surface_custom_json': True, 'honor_sender_locale': True, 'injected_input_trust_label': 'CALLBACK'}
+# → hello-recv greeter {'surface_custom_json': False, 'honor_sender_locale': False, 'injected_input_trust_label': 'USER_EXPLICIT'}
 # → sent: <message-id>
 
 # ターミナル 1 に次が出力される:
@@ -188,7 +194,7 @@ v0.3 ではこの原則は**型レベル**でも強制されるようになり�
 | **`Notifier`** | mailbox への新着マーカー検知 | `watchdog` が import 可能なら `WatchdogNotifier`、そうでなければ `PollingNotifier`（既定 500 ms、env `AGENTKNOCK_POLL_INTERVAL_SEC`）に自動フォールバック（B6） | カスタム FS イベント／Kafka 風トリガー／HTTP webhook 等をトリガー源にしたい時 |
 | **`DeliveryAdapter`** | 検証済みメッセージ到着時にターゲットを起こす。**`wake(target_id: str) -> bool`** — text 引数なし（A1、型レベル R2） | `CallbackDeliveryAdapter`（インプロセス、Quickstart）／`OutboxDeliveryAdapter`（ファイルブリッジ配送、BR1: Gemini → Claude）／`AgyDeliveryAdapter`（標準同梱、pure-Python `ctypes`・Windows 専用の `CONIN$` 注入） | 新ターゲットエージェント対応時。[Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md) 参照 |
 | **`AliasRegistry`** | opt-in 自己広告台帳、**Mailbox から独立（A3）**。`register` / `unregister` / `resolve` / `list_active` を公開 | `FileSystemAliasRegistry`（`~/.agentknock/registry/<alias>.json`）／`InMemoryAliasRegistry`（テスト用） | 複数マシン間で共有 SQLite やネットワーク台帳を使いたい時 |
-| **`LivenessProbe`** | ターゲットの生存判定（A2）。`is_alive(target_id) -> bool` | `AlwaysAliveProbe`（常に true）／`FileLockLivenessProbe`（任意 Mailbox）／`AgyLockLivenessProbe`（標準同梱、pure-Python `ctypes`・Restart Manager 由来、Windows 専用） | HTTP ping・pidfile 式・クラスタ対応生存判定が必要な時 |
+| **`LivenessProbe`** | ターゲットの生存判定（A2）。`is_alive(target_id) -> bool` | `FileLockLivenessProbe`（ライブラリの既定。`<presence_dir>/<target_id>.lock` が必要）／`AlwaysAliveProbe`（常に true。Quickstart の送信側が `configure_default` で選ぶ）／`AgyLockLivenessProbe`（標準同梱、pure-Python `ctypes`・Restart Manager 由来、Windows 専用） | HTTP ping・pidfile 式・クラスタ対応生存判定が必要な時 |
 
 `AgentKnock` クラスはこの 4 つを配線する DI コンテナです（下記 API セクション参照）。
 
@@ -315,7 +321,7 @@ class Recipient(TypedDict):
 
 | 構成 | AliasRegistry | LivenessProbe |
 |:---|:---|:---|
-| `pip install agentknock` Quickstart | `FileSystemAliasRegistry`（`~/.agentknock/registry/`） | `AlwaysAliveProbe`（常に真 — Quickstart 向け） |
+| `pip install agentknock` Quickstart | `FileSystemAliasRegistry`（`~/.agentknock/registry/`） | ライブラリの既定は `FileLockLivenessProbe`（`<presence_dir>/<target_id>.lock` が無いと生存していない扱い）。Quickstart の送信側は `configure_default` で `AlwaysAliveProbe`（常に真）に切り替えている |
 | ファイルロック付きピア | 同上 | `FileLockLivenessProbe`（`.lock` ファイル ＋ OS レベル生存判定） |
 | `pip install agentknock` ＋ `AgyDeliveryAdapter`（Windows 専用、`[win32]` は互換用空 extra） | 同上 | `AgyLockLivenessProbe`（Restart Manager による `presence/<cid>.lock` の逆引き） |
 
