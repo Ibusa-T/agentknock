@@ -50,7 +50,7 @@ from agentknock.core.mailbox_ops import (  # noqa: E402
     quarantine_message,
     resolve_control,
 )
-from agentknock.core.pathsafe import require_safe_path_id  # noqa: E402
+from agentknock.core.pathsafe import is_safe_path_id, require_safe_path_id  # noqa: E402
 from agentknock.core.probe import AlwaysAliveProbe, FileLockLivenessProbe  # noqa: E402
 from agentknock.core.registry import AliasConflictError, FileSystemAliasRegistry, is_valid_alias  # noqa: E402
 from agentknock.core.state_file import (  # noqa: E402
@@ -318,6 +318,15 @@ def _localized_conflict_hint(
     )
 
 
+def _localized_intra_payload_conflict_hint(*, alias: str, output_locale: str) -> str:
+    if str(output_locale).strip().lower() == "ja":
+        return f"同じ依頼の中で、別名 {alias!r} に、違う会話IDが指定されています。"
+    return (
+        f"Different conversation_ids are specified for alias {alias!r} "
+        "within the same payload."
+    )
+
+
 def _preflight_alias_targets(
     targets: Sequence[Any],
     *,
@@ -325,37 +334,35 @@ def _preflight_alias_targets(
     output_locale: str,
     use_topic_error: bool = False,
 ) -> None:
-    """Validate all target alias ownerships before delivering or waking any target."""
+    """Validate all valid target alias ownerships before delivering or waking any target.
+
+    Malformed target entries, invalid aliases, or unsafe target IDs are skipped
+    here so the downstream registration loop fails at the original location with
+    its pre-existing exception type and message.
+    """
     seen_aliases: dict[str, str] = {}
     for t in targets:
         if not isinstance(t, dict):
-            msg = "each target entry must be a JSON object"
-            raise _TopicValueError(msg) if use_topic_error else ValueError(msg)
-        alias = t["alias"]
-        tid = t["target_id"]
-        if not is_valid_alias(alias):
-            msg = f"Invalid alias: {alias!r}"
-            raise _TopicValueError(msg) if use_topic_error else ValueError(msg)
-        if not isinstance(tid, str) or not tid.strip():
-            msg = "target 'target_id' must be a non-empty string"
-            raise _TopicValueError(msg) if use_topic_error else ValueError(msg)
-        require_safe_path_id(tid, what="target_id")
-
+            continue
         rf = t.get("replace_from")
         if "replace_from" in t and rf is not None:
             if not isinstance(rf, str) or not rf.strip():
                 msg = "target 'replace_from' must be a non-empty string"
                 raise _TopicValueError(msg) if use_topic_error else ValueError(msg)
 
+        alias = t.get("alias")
+        tid = t.get("target_id")
+        if not isinstance(alias, str) or not is_valid_alias(alias):
+            continue
+        if not isinstance(tid, str) or not tid.strip() or not is_safe_path_id(tid):
+            continue
+
         if alias in seen_aliases and seen_aliases[alias] != tid:
-            expires_at = "pending_in_payload"
             raise AliasConflictError(
                 alias=alias,
                 owner_id_prefix=seen_aliases[alias][:8],
-                expires_at=expires_at,
-                hint=_localized_conflict_hint(
+                hint=_localized_intra_payload_conflict_hint(
                     alias=alias,
-                    expires_at=expires_at,
                     output_locale=output_locale,
                 ),
             )
@@ -1038,12 +1045,6 @@ def run_control(
             require_safe_path_id(cid, what="control_id")
             is_claude = (tid.lower() in CLAUDE_IDS) or bool(t.get("is_claude", False))
             prepared_targets.append((alias, tid, cid, is_claude))
-
-        _preflight_alias_targets(
-            targets,
-            registry=FileSystemAliasRegistry(registry_dir=eff_registry_dir),
-            output_locale=str(getattr(adapter, "output_locale", "en")),
-        )
 
         results: list[dict[str, Any]] = []
         states_by_alias: dict[str, dict[str, Any]] = {}

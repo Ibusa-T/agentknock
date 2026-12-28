@@ -91,24 +91,25 @@ class AliasConflictError(Exception):
         *,
         alias: str,
         owner_id_prefix: str,
-        expires_at: str,
+        expires_at: Optional[str] = None,
         hint: str,
         message: Optional[str] = None,
     ) -> None:
         self.error_type = "alias_conflict"
         self.extra: dict[str, str] = {
             "alias": alias,
-            "expires_at": expires_at,
             "owner_id_prefix": owner_id_prefix,
             "hint": hint,
         }
-        super().__init__(
-            message
-            or (
-                f"Alias {alias!r} is actively registered to another conversation "
-                f"(owner={owner_id_prefix}..., expires_at={expires_at})"
-            )
+        if expires_at is not None:
+            self.extra["expires_at"] = expires_at
+        default_msg = (
+            f"Alias {alias!r} is actively registered to another conversation "
+            f"(owner={owner_id_prefix}..., expires_at={expires_at})"
+            if expires_at is not None
+            else f"Alias {alias!r} has conflicting conversation_ids (owner={owner_id_prefix}...)"
         )
+        super().__init__(message or default_msg)
 
 
 def _validate_replace_from(replace_from: Optional[str]) -> Optional[str]:

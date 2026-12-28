@@ -445,7 +445,28 @@ def test_run_op_send_preflight_blocks_all_delivery_and_wakes(
     assert out_cl["error_type"] == "alias_conflict"
     assert not (dirs["brain"] / hijack_t2).exists()
 
-    # Intra-payload conflict: same alias with two different target_ids -> blocked before delivery
+    # Invalid alias and unsafe target_id keep exact pre-existing register error wording
+    bad_alias_payload = {
+        "action": "send",
+        "sender": "coord-sender",
+        "targets": [{"alias": "bad alias", "target_id": t1_id, "content": "msg1"}],
+    }
+    rc_ba, out_ba = _run_op_cli(tmp_path, bad_alias_payload, locale="ja", filename="p_bad_alias.json")
+    assert rc_ba == 1
+    assert out_ba["error_type"] == "ValueError"
+    assert "must match" in str(out_ba["error"])
+
+    bad_tid_payload = {
+        "action": "send",
+        "sender": "coord-sender",
+        "targets": [{"alias": "target-one", "target_id": "../escaped", "content": "msg1"}],
+    }
+    rc_bt, out_bt = _run_op_cli(tmp_path, bad_tid_payload, locale="ja", filename="p_bad_tid.json")
+    assert rc_bt == 1
+    assert out_bt["error_type"] == "ValueError"
+    assert "Unsafe target_id (must match" in str(out_bt["error"])
+
+    # Intra-payload conflict: same alias with two different target_ids -> blocked without fake expires_at
     intra_payload = {
         "action": "send",
         "sender": "coord-sender",
@@ -458,8 +479,17 @@ def test_run_op_send_preflight_blocks_all_delivery_and_wakes(
     assert rc_dup == 1
     assert out_dup["error_type"] == "alias_conflict"
     assert out_dup["alias"] == "dup-alias"
+    assert out_dup["owner_id_prefix"] == t1_id[:8]
+    assert "expires_at" not in out_dup
+    assert "pending_in_payload" not in json.dumps(out_dup)
+    assert "同じ依頼の中で" in str(out_dup["hint"])
     assert not (dirs["brain"] / t1_id).exists()
     assert not (dirs["brain"] / hijack_t2).exists()
+
+    rc_dup_en, out_dup_en = _run_op_cli(tmp_path, intra_payload, locale="en", filename="p_dup_en.json")
+    assert rc_dup_en == 1
+    assert "expires_at" not in out_dup_en
+    assert "same payload" in str(out_dup_en["hint"])
 
     # Handover with matching replace_from succeeds and updates owner
     handover_payload = {
@@ -554,51 +584,24 @@ def test_run_op_start_reply_and_control_preflight(
     assert out_r1["error_type"] == "alias_conflict"
     assert not (dirs["brain"] / other_sender).exists()
 
-    # 3. `control` send conflicts on 2nd target -> 1st target control file NOT written
+    # 3. `control` send has NO alias-conflict preflight: delivers stop to ALL targets even if one alias conflicts
     free_target = "88888888-8888-4888-8888-888888888888"
     (dirs["presence"] / f"{free_target}.lock").write_text("", encoding="utf-8")
-    ctrl_conflict = {
+    ctrl_with_conflict = {
         "action": "control",
         "op": "send",
         "self_id": sender_id,
         "kind": "stop",
         "targets": [
             {"alias": "free-peer", "target_id": free_target},
-            {"alias": "peer-b", "target_id": owner_b},
+            {"alias": "peer-b", "target_id": owner_b, "replace_from": "ignored-value"},
         ],
     }
-    rc_c1, out_c1 = _run_op_cli(tmp_path, ctrl_conflict, locale="ja", filename="c1.json")
-    assert rc_c1 == 1
-    assert out_c1["error_type"] == "alias_conflict"
-    assert out_c1["alias"] == "peer-b"
-    assert not (dirs["control"] / "free-peer" / "pending").exists()
-
-    # `control` send intra-payload duplicate alias conflict -> nothing written
-    ctrl_dup = {
-        "action": "control",
-        "op": "send",
-        "self_id": sender_id,
-        "kind": "stop",
-        "targets": [
-            {"alias": "free-peer", "target_id": free_target},
-            {"alias": "free-peer", "target_id": other_sender},
-        ],
-    }
-    rc_c2, out_c2 = _run_op_cli(tmp_path, ctrl_dup, locale="en", filename="c2.json")
-    assert rc_c2 == 1
-    assert out_c2["error_type"] == "alias_conflict"
-    assert not (dirs["control"] / "free-peer" / "pending").exists()
-
-    # `control` send with matching replace_from succeeds
-    ctrl_ok = {
-        "action": "control",
-        "op": "send",
-        "self_id": sender_id,
-        "kind": "stop",
-        "targets": [
-            {"alias": "peer-b", "target_id": owner_b, "replace_from": new_b},
-        ],
-    }
-    rc_c3, out_c3 = _run_op_cli(tmp_path, ctrl_ok, locale="ja", filename="c3.json")
-    assert rc_c3 == 0
-    assert out_c3["ok"] is True
+    rc_c1, out_c1 = _run_op_cli(tmp_path, ctrl_with_conflict, locale="ja", filename="c1.json")
+    assert rc_c1 == 0
+    assert out_c1["ok"] is True
+    assert len(out_c1["results"]) == 2
+    assert len(list((dirs["control"] / "free-peer" / "pending").glob("*.json"))) == 1
+    assert len(list((dirs["control"] / "peer-b" / "pending").glob("*.json"))) == 1
+    # control send does not alter existing registry ownership
+    assert reg.resolve("peer-b") == new_b
