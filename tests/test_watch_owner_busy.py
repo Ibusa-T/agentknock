@@ -151,6 +151,32 @@ def test_stale_marker_cleanup_keeps_a_waiting_message(tmp_path):
     assert s.marker.exists()
 
 
+def test_a_message_is_no_longer_waiting_once_it_has_been_woken(tmp_path):
+    s = _Setup(tmp_path, *["not_at_input_prompt"] * 3, "ok")
+    s.watcher.on_undelivered(s.marker)
+    assert s.watcher.on_undelivered(s.marker) is True
+    old = time.time() - 3600
+    os.utime(s.marker, (old, old))
+    assert s.watcher.reap_stale_markers(s.marker.parent) == [s.mid]
+
+
+def test_a_waiting_message_read_between_checks_is_logged_as_consumed(tmp_path):
+    s = _Setup(tmp_path, "not_at_input_prompt")
+    s.watcher.on_undelivered(s.marker)
+    s.marker.unlink()
+    assert s.watcher.on_undelivered(s.marker) is True
+    assert s.events()[-1] == "CONSUMED"
+    assert s.adapter.calls == 3
+
+
+def test_a_due_message_is_queued_only_once(tmp_path):
+    s = _Setup(tmp_path, "not_at_input_prompt")
+    s.watcher.on_undelivered(s.marker)
+    s.watcher._enqueue_due_messages()
+    s.watcher._enqueue_due_messages()
+    assert s.watcher._queue.qsize() == 1
+
+
 @pytest.mark.parametrize("args", [["--help"], ["watch", "--help"], ["watch", "--target", "no-such-agent-alias"]])
 def test_command_line_output_survives_a_japanese_code_page(tmp_path, args):
     """Redirected output on Japanese Windows is cp932, which has no emoji or em dash.
