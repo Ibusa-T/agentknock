@@ -52,7 +52,7 @@ from agentknock.core.mailbox_ops import (  # noqa: E402
 )
 from agentknock.core.pathsafe import require_safe_path_id  # noqa: E402
 from agentknock.core.probe import AlwaysAliveProbe, FileLockLivenessProbe  # noqa: E402
-from agentknock.core.registry import FileSystemAliasRegistry, is_valid_alias  # noqa: E402
+from agentknock.core.registry import AliasConflictError, FileSystemAliasRegistry, is_valid_alias  # noqa: E402
 from agentknock.core.state_file import (  # noqa: E402
     check_alias_ownership,
     publish_transition,
@@ -301,6 +301,79 @@ def _resolve_reknock_wait_sec(
     return eff_wait_sec
 
 
+def _localized_conflict_hint(
+    *, alias: str, expires_at: str, output_locale: str
+) -> str:
+    if str(output_locale).strip().lower() == "ja":
+        return (
+            f"別名 {alias!r} は別の会話に登録されています(期限: {expires_at})。"
+            f"別の別名を使うか、持ち主が unregister_self({alias!r}) で解除するか、"
+            "target の replace_from に今の持ち主の会話 ID を指定してください。"
+        )
+    return (
+        f"Alias {alias!r} is actively registered to another conversation "
+        f"(expires {expires_at}). Use a different alias, ask the current owner "
+        f"to call unregister_self({alias!r}), or set replace_from on the target "
+        "to the current owner's conversation_id."
+    )
+
+
+def _preflight_alias_targets(
+    targets: Sequence[Any],
+    *,
+    registry: FileSystemAliasRegistry,
+    output_locale: str,
+    use_topic_error: bool = False,
+) -> None:
+    """Validate all target alias ownerships before delivering or waking any target."""
+    seen_aliases: dict[str, str] = {}
+    for t in targets:
+        if not isinstance(t, dict):
+            msg = "each target entry must be a JSON object"
+            raise _TopicValueError(msg) if use_topic_error else ValueError(msg)
+        alias = t["alias"]
+        tid = t["target_id"]
+        if not is_valid_alias(alias):
+            msg = f"Invalid alias: {alias!r}"
+            raise _TopicValueError(msg) if use_topic_error else ValueError(msg)
+        if not isinstance(tid, str) or not tid.strip():
+            msg = "target 'target_id' must be a non-empty string"
+            raise _TopicValueError(msg) if use_topic_error else ValueError(msg)
+        require_safe_path_id(tid, what="target_id")
+
+        rf = t.get("replace_from")
+        if "replace_from" in t and rf is not None:
+            if not isinstance(rf, str) or not rf.strip():
+                msg = "target 'replace_from' must be a non-empty string"
+                raise _TopicValueError(msg) if use_topic_error else ValueError(msg)
+
+        if alias in seen_aliases and seen_aliases[alias] != tid:
+            expires_at = "pending_in_payload"
+            raise AliasConflictError(
+                alias=alias,
+                owner_id_prefix=seen_aliases[alias][:8],
+                expires_at=expires_at,
+                hint=_localized_conflict_hint(
+                    alias=alias,
+                    expires_at=expires_at,
+                    output_locale=output_locale,
+                ),
+            )
+
+        try:
+            registry.check_registration_conflict(alias, tid, replace_from=rf)
+        except AliasConflictError as exc:
+            exp = str(exc.extra.get("expires_at", ""))
+            exc.extra["hint"] = _localized_conflict_hint(
+                alias=alias,
+                expires_at=exp,
+                output_locale=output_locale,
+            )
+            raise
+
+        seen_aliases[alias] = tid
+
+
 def run_send(
     payload: dict[str, Any],
     *,
@@ -329,6 +402,12 @@ def run_send(
     eff_state_dir = state_dir if state_dir is not None else (base_dir / STATES_DIRNAME)
     eff_wait_sec = _resolve_reknock_wait_sec(payload, reknock_wait_sec=reknock_wait_sec)
 
+    _preflight_alias_targets(
+        targets,
+        registry=registry,
+        output_locale=str(getattr(adapter, "output_locale", "en")),
+    )
+
     # Pass 1: mailbox delivery + peer state check + initial knock in original order
     results: list[dict[str, Any]] = []
     states_by_alias: dict[str, dict[str, Any]] = {}
@@ -347,12 +426,15 @@ def run_send(
         should_wake = bool(t.get("wake", True)) and (not is_claude)
         client = claude_client if is_claude else agy_client
 
-        client.register_self(
-            alias=alias,
-            target_id=tid,
-            role=role,
-            ttl_sec=float(t.get("ttl_sec", 86400.0)),
-        )
+        reg_kwargs: dict[str, Any] = {
+            "alias": alias,
+            "target_id": tid,
+            "role": role,
+            "ttl_sec": float(t.get("ttl_sec", 86400.0)),
+        }
+        if t.get("replace_from") is not None:
+            reg_kwargs["replace_from"] = t["replace_from"]
+        client.register_self(**reg_kwargs)
         msg_id = client.send(
             recipient=alias,
             content=content,
@@ -584,9 +666,16 @@ def _run_topic_op(
     t = targets[0]
     if not isinstance(t, dict):
         raise _TopicValueError("each target entry must be a JSON object")
+    eff_output_locale = str(getattr(adapter, "output_locale", "en"))
     if action_name == "reply" and "max_turns" in t:
-        loc = "ja" if str(adapter.output_locale).strip().lower() == "ja" else "en"
+        loc = "ja" if eff_output_locale.strip().lower() == "ja" else "en"
         raise _TopicValueError(_REPLY_MAX_TURNS_REJECTED[loc])
+    _preflight_alias_targets(
+        targets,
+        registry=registry,
+        output_locale=eff_output_locale,
+        use_topic_error=True,
+    )
     alias = t["alias"]
     tid = t["target_id"]
     role = t.get("role", "Agent")
@@ -597,12 +686,15 @@ def _run_topic_op(
     should_wake = bool(t.get("wake", True)) and (not is_claude)
     client = claude_client if is_claude else agy_client
 
-    client.register_self(
-        alias=alias,
-        target_id=tid,
-        role=role,
-        ttl_sec=float(t.get("ttl_sec", 86400.0)),
-    )
+    reg_kwargs: dict[str, Any] = {
+        "alias": alias,
+        "target_id": tid,
+        "role": role,
+        "ttl_sec": float(t.get("ttl_sec", 86400.0)),
+    }
+    if t.get("replace_from") is not None:
+        reg_kwargs["replace_from"] = t["replace_from"]
+    client.register_self(**reg_kwargs)
     try:
         if action_name == "start":
             max_turns = t["max_turns"] if "max_turns" in t else DEFAULT_MAX_TURNS
@@ -946,6 +1038,12 @@ def run_control(
             require_safe_path_id(cid, what="control_id")
             is_claude = (tid.lower() in CLAUDE_IDS) or bool(t.get("is_claude", False))
             prepared_targets.append((alias, tid, cid, is_claude))
+
+        _preflight_alias_targets(
+            targets,
+            registry=FileSystemAliasRegistry(registry_dir=eff_registry_dir),
+            output_locale=str(getattr(adapter, "output_locale", "en")),
+        )
 
         results: list[dict[str, Any]] = []
         states_by_alias: dict[str, dict[str, Any]] = {}
