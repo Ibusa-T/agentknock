@@ -605,3 +605,84 @@ def test_run_op_start_reply_and_control_preflight(
     assert len(list((dirs["control"] / "peer-b" / "pending").glob("*.json"))) == 1
     # control send does not alter existing registry ownership
     assert reg.resolve("peer-b") == new_b
+
+
+def test_run_op_send_allows_duplicate_same_alias_with_same_target_id(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Same alias paired twice with the identical target_id in one payload is allowed."""
+    dirs = _fake_run_op_env(tmp_path, monkeypatch)
+    woken: list[str] = []
+    monkeypatch.setattr(
+        run_op,
+        "knock",
+        lambda tid, adapter: (woken.append(tid) or {"woke": True, "detail": "ok"}),
+    )
+
+    same_id = "99999999-9999-4999-8999-999999999999"
+    (dirs["presence"] / f"{same_id}.lock").write_text("", encoding="utf-8")
+
+    payload = {
+        "action": "send",
+        "sender": "coord-sender",
+        "targets": [
+            {"alias": "same-peer", "target_id": same_id, "role": "Worker", "content": "msg1"},
+            {"alias": "same-peer", "target_id": same_id, "role": "Worker", "content": "msg2"},
+        ],
+    }
+    rc, out = _run_op_cli(tmp_path, payload, locale="ja", filename="same_dup.json")
+    assert rc == 0
+    assert out["ok"] is True
+    assert len(out["results"]) == 2
+    assert len(list((dirs["brain"] / same_id / ".system_generated" / "messages" / "undelivered").iterdir())) == 2
+
+
+def test_replace_from_matching_new_target_id_instead_of_owner_is_rejected(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """replace_from must match the current owner, never the incoming target_id."""
+    owner_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    new_id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+
+    # FileSystemAliasRegistry
+    fs_reg = FileSystemAliasRegistry(registry_dir=tmp_path / "fs_reg")
+    fs_reg.register("fs-peer", owner_id, role="Owner")
+    with pytest.raises(AliasConflictError):
+        fs_reg.register("fs-peer", new_id, role="New", replace_from=new_id)
+    assert fs_reg.resolve("fs-peer") == owner_id
+
+    # InMemoryAliasRegistry
+    mem_reg = InMemoryAliasRegistry()
+    mem_reg.register("mem-peer", owner_id, role="Owner")
+    with pytest.raises(AliasConflictError):
+        mem_reg.register("mem-peer", new_id, role="New", replace_from=new_id)
+    assert mem_reg.resolve("mem-peer") == owner_id
+
+    # run_op send
+    dirs = _fake_run_op_env(tmp_path, monkeypatch)
+    monkeypatch.setattr(run_op, "knock", lambda tid, adapter: {"woke": True, "detail": "ok"})
+    (dirs["presence"] / f"{new_id}.lock").write_text("", encoding="utf-8")
+    op_reg = FileSystemAliasRegistry(registry_dir=dirs["registry"])
+    op_reg.register("op-peer", owner_id, role="Owner")
+
+    payload = {
+        "action": "send",
+        "sender": "coord-sender",
+        "targets": [
+            {
+                "alias": "op-peer",
+                "target_id": new_id,
+                "role": "Worker",
+                "content": "hijack attempt",
+                "replace_from": new_id,
+            }
+        ],
+    }
+    rc, out = _run_op_cli(tmp_path, payload, locale="ja", filename="rf_new.json")
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["error_type"] == "alias_conflict"
+    assert op_reg.resolve("op-peer") == owner_id
+    assert not (dirs["brain"] / new_id).exists()
