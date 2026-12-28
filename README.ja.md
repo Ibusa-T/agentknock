@@ -465,7 +465,7 @@ core 側の実行時裏付け 2 本: `test_r2_send_with_win_console_unavailable`
 CREATED → WOKEN → CONSUMED            # happy path
 CREATED → WOKEN → RETRY → … → CONSUMED
 CREATED → WOKEN → RETRY → … → DEAD_LETTER
-CREATED → RETRY → … → DEFERRED → … → WOKEN | CONSUMED  # オーナー待ち
+CREATED → DEFERRED → … → WOKEN | CONSUMED  # オーナー待ち
 CREATED → … → REAPED                  # 孤児清掃
 ```
 
@@ -536,7 +536,7 @@ v0.3 では i18n 起床ナッジカタログは**アダプタ内部**の関心�
 
 さらに、`agy` 自身の入力欄が表示され、何も入力されていないときだけ起床ナッジを送ります。ナッジは Enter で終わるため、`agy` が「Run this command?」とオーナーに確認している画面へ送ると、コマンドを承認してしまうからです。その画面や、判別できない画面では送らずに `(False, "not_at_input_prompt", 0)` を返し、オーナーが答えたあとに `agy` がメッセージを受け取ります。`respect_user_typing=False` で外れるのは入力中の検査だけで、この検査は外れません。
 
-常駐の `watch` は、この 2 つの理由（`deferred_user_typing`、`not_at_input_prompt`）で起こせないメッセージを `dead_letter` に移しません。受信箱に残したまま、8 秒ごとに確かめ直します。
+常駐の `watch` は、この 2 つの理由（`deferred_user_typing`、`not_at_input_prompt`）で起こせないメッセージを `dead_letter` に移しません。受信箱に残したまま、0.5 秒後から間隔を延ばしながら（最大 8 秒）確かめ直します。
 
 ### 読み取り専用診断（`run_op.py` `doctor`）
 

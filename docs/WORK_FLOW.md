@@ -124,8 +124,8 @@ sequenceDiagram
             end
         end
     end
-    opt max_attempts 枯渇 (理由が deferred_user_typing / not_at_input_prompt)
-        Watcher->>Audit: audit DEFERRED (初回のみ)。marker は残し、max_backoff_sec ごとに 1 回ずつ再確認
+    opt 理由が deferred_user_typing / not_at_input_prompt
+        Watcher->>Audit: audit DEFERRED (初回のみ)。marker は残し、ワーカーを止めずに再確認 (0.5s から最大 max_backoff_sec の間隔)
     end
     opt max_attempts 枯渇 (それ以外の理由)
         Watcher->>Audit: dead_letter 隔離 (tier=local|central) + audit DEAD_LETTER (wake_reason, win32_error)
@@ -183,7 +183,7 @@ sequenceDiagram
 | # | クラス/メソッド | 引数 | 戻り値 | 責務 |
 | :--- | :--- | :--- | :--- | :--- |
 | 18 | `ResidentWatcher.__init__` | `mailbox: Mailbox, adapter: DeliveryAdapter, notifier: Optional[Notifier] = None, *, audit_log_path=None, rewake_cooldown_sec=60.0, base_backoff_sec=0.5, backoff_factor=2.0, max_backoff_sec=8.0, max_attempts=5, clock=time.monotonic, sleep_fn=time.sleep` | - | 常駐ウォッチャ構築。clock/sleep は差し込み可能 (テスト seam) |
-| 19 | `ResidentWatcher.on_undelivered` | `undelivered_path: str\|Path` | `bool` | 同期エントリ: marker 残存確認 → in-memory cooldown (`_woken_at`) 重複抑止 → `mailbox.validate_marker(marker)` → 失敗時 dead_letter 隔離 → 成功時 `adapter.wake(cid)`（リトライ間でも marker 残存再確認）→ `consumes_marker_on_wake == True` のみ消費（`False` の `AgyDeliveryAdapter` では不消費・R-M1）→ `audit.jsonl` 追記 → 指数リトライ枯渇で dead_letter。ただしオーナー待ちの理由 (`OWNER_BUSY_WAKE_REASONS`) なら隔離せず `DEFERRED` とし、ワーカーが `max_backoff_sec` ごとに再確認 |
+| 19 | `ResidentWatcher.on_undelivered` | `undelivered_path: str\|Path` | `bool` | 同期エントリ: marker 残存確認 → in-memory cooldown (`_woken_at`) 重複抑止 → `mailbox.validate_marker(marker)` → 失敗時 dead_letter 隔離 → 成功時 `adapter.wake(cid)`（リトライ間でも marker 残存再確認）→ `consumes_marker_on_wake == True` のみ消費（`False` の `AgyDeliveryAdapter` では不消費・R-M1）→ `audit.jsonl` 追記 → 指数リトライ枯渇で dead_letter。オーナー待ちの理由 (`OWNER_BUSY_WAKE_REASONS`) なら隔離せず、すぐ `DEFERRED` とし、ワーカーが間隔を延ばしながら (最大 `max_backoff_sec`) 再確認 |
 | 20 | `ResidentWatcher.enqueue` | `undelivered_path` | `None` | 非同期キュー投入。バックグラウンドワーカーへ受け渡すだけ |
 | 21 | `ResidentWatcher.start` / `stop` | `timeout=2.0` | `None` | ワーカー・Reaper スレッド起動/停止 |
 | 22 | `notifier.create_notifier` (`WatchdogNotifier` / `PollingNotifier`) | `mode="auto", poll_interval_sec=0.5` | `Notifier` | env `AGENTKNOCK_NOTIFIER` / `AGENTKNOCK_POLL_INTERVAL_SEC` 対応。`watchdog` 未導入時は `PollingNotifier` へ自動フォールバック |

@@ -84,7 +84,7 @@ def test_message_stays_in_the_inbox_while_the_owner_is_busy(tmp_path, reason):
     assert s.watcher.on_undelivered(s.marker) is False
     assert s.marker.exists() and s.message.exists()
     assert not s.dead_letter.exists()
-    assert s.events() == ["RETRY", "RETRY", "DEFERRED"]
+    assert s.events() == ["DEFERRED"]
 
 
 @pytest.mark.parametrize("reason", BUSY)
@@ -94,7 +94,7 @@ def test_watch_wakes_the_agent_once_the_owner_is_done(tmp_path, reason):
     assert s.adapter.calls == 7
     assert s.marker.exists()
     # A long wait must not fill the audit log.
-    assert s.events() == ["RETRY", "RETRY", "DEFERRED", "WOKEN"]
+    assert s.events() == ["DEFERRED", "WOKEN"]
 
 
 def test_watch_stops_trying_once_the_agent_has_read_the_message(tmp_path):
@@ -114,7 +114,7 @@ def test_an_agent_that_exits_while_waiting_still_gets_every_retry(tmp_path):
     s = _Setup(tmp_path, *["not_at_input_prompt"] * 4, "lock_file_missing")
     s.run_until(lambda: "DEAD_LETTER" in s.events())
     assert s.dead_letter.exists()
-    assert s.adapter.calls == 3 + 1 + 3
+    assert s.adapter.calls == 4 + 3
 
 
 def test_other_messages_are_delivered_while_one_waits(tmp_path):
@@ -152,7 +152,7 @@ def test_stale_marker_cleanup_keeps_a_waiting_message(tmp_path):
 
 
 def test_a_message_is_no_longer_waiting_once_it_has_been_woken(tmp_path):
-    s = _Setup(tmp_path, *["not_at_input_prompt"] * 3, "ok")
+    s = _Setup(tmp_path, "not_at_input_prompt", "ok")
     s.watcher.on_undelivered(s.marker)
     assert s.watcher.on_undelivered(s.marker) is True
     old = time.time() - 3600
@@ -166,7 +166,47 @@ def test_a_waiting_message_read_between_checks_is_logged_as_consumed(tmp_path):
     s.marker.unlink()
     assert s.watcher.on_undelivered(s.marker) is True
     assert s.events()[-1] == "CONSUMED"
-    assert s.adapter.calls == 3
+    assert s.adapter.calls == 1
+
+
+def test_waiting_for_the_owner_never_blocks_the_worker(tmp_path):
+    s = _Setup(tmp_path, "not_at_input_prompt")
+    s.watcher._sleep = lambda seconds: pytest.fail("the worker must not sleep")
+    s.watcher.base_backoff_sec, s.watcher.max_backoff_sec = 0.5, 8.0
+    now = [100.0]
+    s.watcher._clock = lambda: now[0]
+    delays = []
+    for _ in range(6):
+        s.watcher.on_undelivered(s.marker)
+        delays.append(s.watcher._deferred[s.mid].due - now[0])
+    assert delays == [0.5, 1.0, 2.0, 4.0, 8.0, 8.0]
+
+
+def test_an_owner_can_stay_away_for_hours(tmp_path):
+    s = _Setup(tmp_path, "not_at_input_prompt")
+    s.watcher.base_backoff_sec, s.watcher.max_backoff_sec = 0.5, 8.0
+    now = [100.0]
+    s.watcher._clock = lambda: now[0]
+    s.watcher.on_undelivered(s.marker)
+    s.watcher._deferred[s.mid] = s.watcher._deferred[s.mid]._replace(checks=5000)
+    s.watcher.on_undelivered(s.marker)
+    assert s.watcher._deferred[s.mid].due == now[0] + 8.0
+
+
+def test_an_unexpected_error_does_not_end_the_wait(tmp_path):
+    s = _Setup(tmp_path, "ok")
+    script = [BUSY[0], RuntimeError("console went away"), "ok"]
+
+    def wake(target_id: str) -> bool:
+        step = script.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        s.adapter.last_wake_detail = {"reason": step, "win32_error": 0}
+        return step == "ok"
+
+    s.adapter.wake = wake
+    s.run_until(lambda: "WOKEN" in s.events())
+    assert s.events() == ["DEFERRED", "WOKEN"]
 
 
 def test_a_due_message_is_queued_only_once(tmp_path):

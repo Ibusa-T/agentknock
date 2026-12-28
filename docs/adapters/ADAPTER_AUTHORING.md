@@ -167,14 +167,14 @@ Your adapter's behavior must support the audit lifecycle:
 CREATED → WOKEN → CONSUMED            # happy path
 CREATED → WOKEN → RETRY → … → CONSUMED
 CREATED → WOKEN → RETRY → … → DEAD_LETTER
-CREATED → RETRY → … → DEFERRED → … → WOKEN | CONSUMED  # waited for the owner
+CREATED → DEFERRED → … → WOKEN | CONSUMED  # waited for the owner
 CREATED → … → REAPED                  # orphan cleanup
 ```
 
 `wake()` returning `True` triggers `WOKEN`. `wake()` returning `False` after
-all retries exhausted triggers `DEAD_LETTER`, unless
+all retries exhausted triggers `DEAD_LETTER`. If instead
 `last_wake_detail["reason"]` is `not_at_input_prompt` or
-`deferred_user_typing`: the message is then kept (`DEFERRED`) and checked
+`deferred_user_typing`, the message is kept at once (`DEFERRED`) and checked
 again until the owner is done. If your adapter is
 `consumes_marker_on_wake=True`, `CONSUMED` is emitted immediately after the
 unlink; otherwise it is emitted by the target when it consumes the marker, or
@@ -334,11 +334,11 @@ def test_r2_send_cannot_reach_<adapter>():
 CREATED → WOKEN → CONSUMED            # happy path
 CREATED → WOKEN → RETRY → … → CONSUMED
 CREATED → WOKEN → RETRY → … → DEAD_LETTER
-CREATED → RETRY → … → DEFERRED → … → WOKEN | CONSUMED  # オーナー待ち
+CREATED → DEFERRED → … → WOKEN | CONSUMED  # オーナー待ち
 CREATED → … → REAPED                  # 孤児清掃
 ```
 
-`wake()` が `True` を返すと `WOKEN` が記録されます。リトライ上限枯渇後に `wake()` が `False` を返し続けると `DEAD_LETTER`。ただし `last_wake_detail["reason"]` が `not_at_input_prompt` か `deferred_user_typing` のときは移さず（`DEFERRED`）、オーナーの用が済むまで確かめ直します。アダプタが `consumes_marker_on_wake=True` なら `CONSUMED` は unlink 直後に記録されます。そうでなければ、ターゲットがマーカーを消費した時、または Reaper がタイムアウトで記録します。
+`wake()` が `True` を返すと `WOKEN` が記録されます。リトライ上限枯渇後に `wake()` が `False` を返し続けると `DEAD_LETTER`。ただし `last_wake_detail["reason"]` が `not_at_input_prompt` か `deferred_user_typing` のときは再試行を使わずすぐ後回しにし（`DEFERRED`）、オーナーの用が済むまで確かめ直します。アダプタが `consumes_marker_on_wake=True` なら `CONSUMED` は unlink 直後に記録されます。そうでなければ、ターゲットがマーカーを消費した時、または Reaper がタイムアウトで記録します。
 
 アダプタ自身が audit イベントを記録しては**いけません**——それはウォッチャの仕事です。義務は `wake()` から `True`/`False` を返して状態機械を駆動することのみ。
 
