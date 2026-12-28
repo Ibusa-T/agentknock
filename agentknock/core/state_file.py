@@ -30,6 +30,7 @@ from agentknock.core.pathsafe import (
     require_safe_path_id,
 )
 from agentknock.core.registry import (
+    AliasConflictError,
     FileSystemAliasRegistry,
     _parse_iso_utc,
     is_valid_alias,
@@ -380,17 +381,16 @@ def check_alias_ownership(
     _check_safe_path(registry_dir, entry_path, what="registry entry")
 
     reg = FileSystemAliasRegistry(registry_dir=registry_dir)
-    if entry_path.is_file():
-        existing = reg._load_entry(entry_path, cur_now)
-        if existing is not None:
-            if existing["conversation_id"] != self_id:
-                raise StateProtocolError(
-                    f"Alias {alias!r} is actively registered to another conversation",
-                    error_type="alias_conflict",
-                )
-            return False
-
-    return True
+    if not entry_path.is_file() or reg._load_entry(entry_path, cur_now) is None:
+        return True
+    try:
+        reg.check_registration_conflict(alias, self_id, now=cur_now)
+    except AliasConflictError as exc:
+        raise StateProtocolError(
+            f"Alias {alias!r} is actively registered to another conversation",
+            error_type="alias_conflict",
+        ) from exc
+    return False
 
 
 _check_alias_ownership = check_alias_ownership
