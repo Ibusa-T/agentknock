@@ -11,7 +11,10 @@ Implements R-M1〜R-M4 Lifecycle Invariants:
   for `rewake_cooldown_sec` (default 60s) without deleting the disk marker.
 - Exponential Backoff: Retries transient wake failures with capped exponential delay,
   then quarantines exhausted or malformed messages via `mailbox.dead_letter_store`.
-- R-M3/R-M4: Structured audit events (`WOKEN`, `CONSUMED`, `RETRY`, `DEAD_LETTER`, `REAPED`)
+- Owner Busy: While the adapter withholds the wake for the agent's human owner
+  (`OWNER_BUSY_WAKE_REASONS`), the message is never quarantined. It stays in the
+  inbox and the worker checks again every `max_backoff_sec`.
+- R-M3/R-M4: Structured audit events (`WOKEN`, `CONSUMED`, `RETRY`, `DEFERRED`, `DEAD_LETTER`, `REAPED`)
   written to `audit.jsonl`, plus a stale marker reaper.
 - Non-blocking Dispatch Queue: `enqueue(marker_path)` decouples Notifier event loops
   from adapter execution.
@@ -32,6 +35,10 @@ from agentknock._contract import (
     Notifier,
 )
 from agentknock.core.mailbox import Mailbox
+
+# `last_wake_detail["reason"]` values that mean the agent is alive but its owner has
+# to finish something first: answer a question on screen, or stop typing.
+OWNER_BUSY_WAKE_REASONS = frozenset({"not_at_input_prompt", "deferred_user_typing"})
 
 
 class ResidentWatcher:
@@ -72,6 +79,8 @@ class ResidentWatcher:
         self._lock = threading.Lock()
         self._in_flight: Set[str] = set()
         self._woken_at: Dict[str, float] = {}  # message_id -> monotonic timestamp
+        # Messages waiting for the owner: message_id -> (marker, time of the next check)
+        self._deferred: Dict[str, tuple[Path, float]] = {}
 
         # Asynchronous dispatch queue
         self._queue: queue.Queue[Path] = queue.Queue()
@@ -121,6 +130,8 @@ class ResidentWatcher:
             with self._lock:
                 if not self._running and self._queue.empty():
                     break
+                if self._running:
+                    self._enqueue_due_messages()
             try:
                 marker = self._queue.get(timeout=0.2)
             except queue.Empty:
@@ -132,6 +143,14 @@ class ResidentWatcher:
                 pass
             finally:
                 self._queue.task_done()
+
+    def _enqueue_due_messages(self) -> None:
+        """Queue the waiting messages whose next check is due. Caller holds `_lock`."""
+        now = self._clock()
+        for message_id, (marker, due) in self._deferred.items():
+            if now >= due:
+                self._deferred[message_id] = (marker, float("inf"))
+                self._queue.put(marker)
 
     def _append_audit(
         self,
@@ -188,10 +207,19 @@ class ResidentWatcher:
             if message_id in self._in_flight:
                 return False
             self._in_flight.add(message_id)
+            was_deferred = message_id in self._deferred
 
+        still_deferred = False
         try:
             if not marker.exists():
-                return False
+                if not was_deferred:
+                    return False
+                self._append_audit(
+                    event="CONSUMED",
+                    message_id=message_id,
+                    reason="consumed_externally",
+                )
+                return True
 
             # Validate message payload
             msg_data = self.mailbox.validate_marker(marker)
@@ -218,8 +246,12 @@ class ResidentWatcher:
             recipient_id = str(msg_data["recipient"])
             sender_id = str(msg_data["sender"])
 
-            # Retry loop with exponential backoff
-            for attempt in range(1, self.max_attempts + 1):
+            # Retry loop with exponential backoff. A message already waiting for the
+            # owner is only checked once, so that it does not hold up the others.
+            attempt = 0
+            attempt_limit = 1 if was_deferred else self.max_attempts
+            while attempt < attempt_limit:
+                attempt += 1
                 if not marker.exists():
                     # Consumed by receiver process while waiting for retry
                     with self._lock:
@@ -273,13 +305,18 @@ class ResidentWatcher:
                 # Wake failed; prepare for retry
                 wake_detail = getattr(self.adapter, "last_wake_detail", None)
                 wake_extra: Optional[Dict[str, Any]] = None
+                owner_busy = False
                 if isinstance(wake_detail, dict) and wake_detail.get("reason"):
+                    owner_busy = str(wake_detail["reason"]) in OWNER_BUSY_WAKE_REASONS
                     wake_extra = {
                         "wake_reason": str(wake_detail["reason"]),
                         "win32_error": int(wake_detail.get("win32_error", 0)),
                     }
 
-                if attempt < self.max_attempts:
+                if not owner_busy:
+                    attempt_limit = self.max_attempts
+
+                if attempt < attempt_limit:
                     backoff = self._compute_backoff(attempt)
                     self._append_audit(
                         event="RETRY",
@@ -292,6 +329,25 @@ class ResidentWatcher:
                     )
                     if backoff > 0.0:
                         self._sleep(backoff)
+
+            if owner_busy:
+                still_deferred = True
+                with self._lock:
+                    self._deferred[message_id] = (
+                        marker,
+                        self._clock() + self.max_backoff_sec,
+                    )
+                if not was_deferred:
+                    self._append_audit(
+                        event="DEFERRED",
+                        message_id=message_id,
+                        sender=sender_id,
+                        recipient=recipient_id,
+                        attempts=attempt,
+                        reason="waiting_for_owner",
+                        extra=wake_extra,
+                    )
+                return False
 
             # Max attempts exhausted -> quarantine to dead letter
             last_detail = getattr(self.adapter, "last_wake_detail", None)
@@ -324,6 +380,8 @@ class ResidentWatcher:
         finally:
             with self._lock:
                 self._in_flight.discard(message_id)
+                if not still_deferred:
+                    self._deferred.pop(message_id, None)
 
     def reap_stale_markers(
         self,
@@ -333,6 +391,7 @@ class ResidentWatcher:
     ) -> list[str]:
         """
         R-M3/R-M4: Clean up orphan markers that have exceeded stale_marker_ttl_sec.
+        Messages waiting for the agent's owner are not orphans and are kept.
         Returns list of reaped message IDs.
         """
         if not undelivered_dir.is_dir():
@@ -340,9 +399,13 @@ class ResidentWatcher:
 
         reaped: list[str] = []
         now = time.time()
+        with self._lock:
+            waiting = set(self._deferred)
 
         for marker in undelivered_dir.iterdir():
             if not marker.is_file() or marker.name.startswith("."):
+                continue
+            if marker.name.removesuffix(".json") in waiting:
                 continue
             try:
                 mtime = marker.stat().st_mtime
