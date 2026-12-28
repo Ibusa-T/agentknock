@@ -710,6 +710,13 @@ errors, while injecting normally on a bare idle `> ` prompt). Because the signed
 JSON message and its `undelivered/` marker are already safely queued in the
 mailbox, deferred messages still reach the target when the active turn ends.
 
+The wake also requires `agy`'s own input box to be on screen with nothing typed
+in it. The nudge ends with Enter, so injecting while `agy` asks its owner "Run
+this command?" would approve the command. On that screen, or any screen the
+guard does not recognise, it returns `(False, "not_at_input_prompt", 0)`, and
+`agy` picks the message up after the owner answers. `respect_user_typing=False`
+skips the typing check but never this one.
+
 ### Read-only environment diagnostics (`run_op.py` `doctor`)
 
 Pass `{"action": "doctor"}` via `run_op.py --payload <payload.json>` (with optional `--wake-locale` / `--output-locale`) to verify native extension loading, TOCTOU hardening, required directories, presence lock counts, stale aliases, state summary counts, dead-letter counts, and effective locales as single-line JSON. `doctor` is strictly read-only and never leaks UUIDs, PIDs, start times, or full paths.

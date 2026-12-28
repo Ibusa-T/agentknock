@@ -110,10 +110,10 @@ sequenceDiagram
             Adapter->>Win: inject_console_input_verified(PID, start_time_u64, wake_text, Enter, respect_user_typing=True)
             Note over Win: OpenProcess ピン留め + WaitForSingleObject(0) + GetProcessTimes<br/>+ QueryFullProcessImageNameW("agy.exe") + User-Typing Collision Guard<br/>(CONIN$ 未処理 KEY_EVENT / CONOUT$ 行入力文字を最大 2 回・0.4s 間隔で検査)
             alt ユーザー入力中を検知 (または検査 API 失敗)
-                Win-->>Adapter: (False, "deferred_user_typing" | "user_typing_check_failed", err)
+                Win-->>Adapter: (False, "deferred_user_typing" | "not_at_input_prompt" | "user_typing_check_failed", err)
                 Note over Win,Target: WriteConsoleInputW を呼ばず安全中止。署名付きメッセージは投函済みのため<br/>進行中の人間ターン終了時に <SYSTEM_MESSAGE> 経由で受信側へ届く
                 Adapter-->>Watcher: False (last_wake_detail["reason"] 記録 → 指数バックオフ RETRY & audit 記録)
-            else 真アイドル状態 (X==0 / 空白のみ / agy の "> " プロンプトのみ)
+            else agy の空の入力欄が表示されている ("> " プロンプトのみ)
                 Win->>Target: AttachConsole + WriteConsoleInputW → CONIN$ 直接書込 (フォーカス非奪取)
                 Win-->>Adapter: (ok, wake_reason, win32_error) → adapter.last_wake_detail 更新
                 Adapter-->>Watcher: True (失敗時は False → 指数バックオフ RETRY & audit 記録)
@@ -303,8 +303,9 @@ D0 の正本契約および静的検証ユーティリティ。
 | :--- | :--- | :--- |
 | `CONIN$` 未処理キー検知 (`PeekConsoleInputW`) | `KEY_EVENT` (`bKeyDown=True`) がキューにある状態での注入要求 | 最大 2 回（0.4 s 間隔）再確認後に `WriteConsoleInputW` を呼ばず `(False, "deferred_user_typing", 0)` を返却 |
 | `CONOUT$` 入力行可視文字検知 (`ReadConsoleOutputCharacterW`) | `0..X-1` 列に ASCII 可視文字（`0x21..0x7E`）または日本語・全角等の非 ASCII 文字（`>= 0x80`）が存在（カーソル静止中の停止を含む） | 入力中と判定し `(False, "deferred_user_typing", 0)` で抑止（文字入力・Enter を送信しない） |
-| 静的プロンプト / 真アイドル許容 | 先頭列 `>`＋スペースのみの空プロンプト（`> `）、`X == 0`、空白／制御文字のみ | 入力中と誤判定せず通常どおり `WriteConsoleInputW` を実行し `(True, "ok", 0)` を返却 |
-| Fail-Closed / リトライ中終了 / オプトアウト | 検査 Win32 API 失敗・リトライ中のプロセス終了・`respect_user_typing=False` 指定 | API 失敗時は `(False, "user_typing_check_failed", win32_err)`、終了時は `"process_already_exited"`、`respect_user_typing=False` では検査 API 未呼出 |
+| 真アイドル許容 | 上下を `─` の罫線で挟まれた空の入力欄で、カーソルが先頭行の `X == 2`（`> ` の直後） | 入力中と誤判定せず通常どおり `WriteConsoleInputW` を実行し `(True, "ok", 0)` を返却 |
+| 入力欄以外の画面 (`tests/test_wake_permission_prompt.py` を含む) | 許可画面、罫線か先頭の `>` が欠けた画面、`X == 0`、空白のみの入力（`X != 2`） | 何も送信せず `(False, "not_at_input_prompt", 0)` を返却。文字の送信後に画面が変わった場合は Enter を送信しない |
+| Fail-Closed / リトライ中終了 / オプトアウト | 検査 Win32 API 失敗・リトライ中のプロセス終了・`respect_user_typing=False` 指定 | API 失敗時は `(False, "user_typing_check_failed", win32_err)`、終了時は `"process_already_exited"`、`respect_user_typing=False` では入力中の検査だけを省き、入力欄の検査は残す |
 | アダプタ `last_wake_detail` 伝搬 | `AgyDeliveryAdapter(respect_user_typing=...)` 経由での `wake()` 実行 | `last_wake_detail["reason"]` に L0 理由コード（`"deferred_user_typing"` 等）を記録 |
 | CLI ランナー (`run_op.py`) | `status` / `send` / `ack` / `--wake-locale`・`--output-locale` / `main()` 単行 JSON 出力・終了コード | ロケール未指定時は `None` を渡してアダプタ既定 `"en"` を維持、CLI 引数で payload 値を上書き、未知 `action` は `{"ok": false, ...}` + 終了コード `1` |
 
