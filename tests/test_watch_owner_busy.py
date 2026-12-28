@@ -151,6 +151,24 @@ def test_stale_marker_cleanup_keeps_a_waiting_message(tmp_path):
     assert s.marker.exists()
 
 
+def test_stale_marker_cleanup_keeps_a_message_that_is_being_checked(tmp_path):
+    s = _Setup(tmp_path, BUSY[0])
+    old = time.time() - 3600
+    os.utime(s.marker, (old, old))
+    reaped = []
+
+    def wake(target_id: str) -> bool:
+        reaped.extend(s.watcher.reap_stale_markers(s.marker.parent))
+        s.adapter.last_wake_detail = {"reason": BUSY[0], "win32_error": 0}
+        return False
+
+    s.adapter.wake = wake
+    s.watcher.on_undelivered(s.marker)
+    s.watcher.on_undelivered(s.marker)
+    assert reaped == []
+    assert s.marker.exists()
+
+
 def test_a_message_is_no_longer_waiting_once_it_has_been_woken(tmp_path):
     s = _Setup(tmp_path, "not_at_input_prompt", "ok")
     s.watcher.on_undelivered(s.marker)
