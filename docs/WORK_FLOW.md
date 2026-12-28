@@ -110,10 +110,10 @@ sequenceDiagram
             Adapter->>Win: inject_console_input_verified(PID, start_time_u64, wake_text, Enter, respect_user_typing=True)
             Note over Win: OpenProcess ピン留め + WaitForSingleObject(0) + GetProcessTimes<br/>+ QueryFullProcessImageNameW("agy.exe") + User-Typing Collision Guard<br/>(CONIN$ 未処理 KEY_EVENT / CONOUT$ 行入力文字を最大 2 回・0.4s 間隔で検査)
             alt ユーザー入力中を検知 (または検査 API 失敗)
-                Win-->>Adapter: (False, "deferred_user_typing" | "user_typing_check_failed", err)
+                Win-->>Adapter: (False, "deferred_user_typing" | "not_at_input_prompt" | "user_typing_check_failed", err)
                 Note over Win,Target: WriteConsoleInputW を呼ばず安全中止。署名付きメッセージは投函済みのため<br/>進行中の人間ターン終了時に <SYSTEM_MESSAGE> 経由で受信側へ届く
                 Adapter-->>Watcher: False (last_wake_detail["reason"] 記録 → 指数バックオフ RETRY & audit 記録)
-            else 真アイドル状態 (X==0 / 空白のみ / agy の "> " プロンプトのみ)
+            else agy の空の入力欄が表示されている ("> " プロンプトのみ)
                 Win->>Target: AttachConsole + WriteConsoleInputW → CONIN$ 直接書込 (フォーカス非奪取)
                 Win-->>Adapter: (ok, wake_reason, win32_error) → adapter.last_wake_detail 更新
                 Adapter-->>Watcher: True (失敗時は False → 指数バックオフ RETRY & audit 記録)

@@ -57,6 +57,9 @@ TYPING_RETRY_DELAY_SEC: Final[float] = 0.4
 TYPING_MAX_RETRIES: Final[int] = 2
 MAX_PEEK_INPUT_EVENTS: Final[int] = 64
 MAX_CONSOLE_READ_COLS: Final[int] = 4096
+INPUT_BOX_RULE_CHAR: Final[str] = "─"
+INPUT_BOX_TEXT_COL: Final[int] = 2
+MAX_INPUT_BOX_ROWS: Final[int] = 12
 
 CCH_RM_SESSION_KEY: Final[int] = 32
 CCH_RM_MAX_APP_NAME: Final[int] = 255
@@ -597,25 +600,112 @@ def _has_active_cursor_or_input_line(h_conout: int) -> tuple[Optional[bool], int
     return (_has_visible_text(char_buf[:actual_len]), 0)
 
 
+def _find_input_box_cursor(h_conout: int) -> tuple[Optional[tuple[int, int]], int]:
+    """
+    Locate the cursor inside the agent's input box: rows between two horizontal
+    rules, the first of which starts with `>`. A question to the human owner
+    (e.g. "Run this command?") has no such box around the cursor.
+
+    Returns `((row_in_box, col), 0)`, or `(None, win32_error)` when the cursor is
+    not in an input box (error 0) or the console could not be read (error != 0).
+    """
+    csbi = CONSOLE_SCREEN_BUFFER_INFO()
+    if not _kernel32.GetConsoleScreenBufferInfo(h_conout, ctypes.byref(csbi)):
+        return (None, ctypes.get_last_error())
+    width = min(int(csbi.dwSize.X), MAX_CONSOLE_READ_COLS)
+    height = int(csbi.dwSize.Y)
+    cur_x = int(csbi.dwCursorPosition.X)
+    cur_y = int(csbi.dwCursorPosition.Y)
+    if width <= 0:
+        return (None, 0)
+
+    def read_row(y: int) -> tuple[str, int]:
+        if not 0 <= y < height:
+            return ("", 0)
+        buf = ctypes.create_unicode_buffer(width + 1)
+        chars_read = wintypes.DWORD(0)
+        if not _kernel32.ReadConsoleOutputCharacterW(
+            h_conout, buf, width, COORD(0, y), ctypes.byref(chars_read)
+        ):
+            return ("", ctypes.get_last_error())
+        return (buf[: min(int(chars_read.value), width)].rstrip(), 0)
+
+    def is_rule(row: str) -> bool:
+        return bool(row) and set(row) == {INPUT_BOX_RULE_CHAR}
+
+    below = ""
+    for y in range(cur_y + 1, cur_y + 1 + MAX_INPUT_BOX_ROWS):
+        below, err = read_row(y)
+        if err:
+            return (None, err)
+        if is_rule(below):
+            break
+    if not is_rule(below):
+        return (None, 0)
+
+    first_row = ""
+    for y in range(cur_y, cur_y - MAX_INPUT_BOX_ROWS - 1, -1):
+        row, err = read_row(y)
+        if err:
+            return (None, err)
+        if is_rule(row):
+            if y == cur_y or not first_row.startswith(">"):
+                return (None, 0)
+            return ((cur_y - y - 1, cur_x), 0)
+        first_row = row
+    return (None, 0)
+
+
+def _is_cursor_in_input_box() -> tuple[bool, int]:
+    """Re-check, on the attached console, that Enter would submit the input box."""
+    h_conout = _open_conout()
+    if not _is_valid_handle(h_conout):
+        return (False, ctypes.get_last_error())
+    try:
+        position, err = _find_input_box_cursor(h_conout)
+        return (position is not None, err)
+    finally:
+        _kernel32.CloseHandle(h_conout)
+
+
+def _can_read_screen() -> bool:
+    return callable(
+        getattr(_kernel32, "GetConsoleScreenBufferInfo", None)
+    ) and callable(getattr(_kernel32, "ReadConsoleOutputCharacterW", None))
+
+
+def _open_conout() -> int:
+    return _kernel32.CreateFileW(
+        "CONOUT$",
+        GENERIC_READ,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        None,
+        OPEN_EXISTING,
+        0,
+        None,
+    )
+
+
 def _is_user_typing_with_retries(h_proc: int, h_conin: int) -> tuple[str, int]:
     """
     Run User-Typing Collision Guard with bounded retries (max 2 retries at 0.4s).
     Returns `(status_code, win32_error)` where status_code is one of:
     - `"ok"`: clear to inject
     - `"deferred_user_typing"`: still typing after retries
+    - `"not_at_input_prompt"`: the agent's empty input box is not showing, e.g. it is
+      asking its owner to approve a command and an Enter would answer for them
     - `"process_already_exited"`: target exited during retry wait
     - `"user_typing_check_failed"`: Win32 console inspection API failed
     """
     can_check_events = callable(
         getattr(_kernel32, "GetNumberOfConsoleInputEvents", None)
     ) and callable(getattr(_kernel32, "PeekConsoleInputW", None))
-    can_check_screen = callable(
-        getattr(_kernel32, "GetConsoleScreenBufferInfo", None)
-    ) and callable(getattr(_kernel32, "ReadConsoleOutputCharacterW", None))
+    can_check_screen = _can_read_screen()
     if not can_check_events and not can_check_screen:
         return ("ok", 0)
 
     h_conout = None
+    blocked = "deferred_user_typing"
     try:
         for attempt in range(TYPING_MAX_RETRIES + 1):
             if attempt > 0 and _kernel32.WaitForSingleObject(h_proc, 0) != WAIT_TIMEOUT:
@@ -630,15 +720,7 @@ def _is_user_typing_with_retries(h_proc: int, h_conin: int) -> tuple[str, int]:
 
             if can_check_screen:
                 if h_conout is None:
-                    h_conout = _kernel32.CreateFileW(
-                        "CONOUT$",
-                        GENERIC_READ,
-                        FILE_SHARE_READ | FILE_SHARE_WRITE,
-                        None,
-                        OPEN_EXISTING,
-                        0,
-                        None,
-                    )
+                    h_conout = _open_conout()
                     if not _is_valid_handle(h_conout):
                         return ("user_typing_check_failed", ctypes.get_last_error())
                 scr_typing, scr_err = _has_active_cursor_or_input_line(h_conout)
@@ -646,13 +728,22 @@ def _is_user_typing_with_retries(h_proc: int, h_conin: int) -> tuple[str, int]:
                     return ("user_typing_check_failed", scr_err)
                 typing_now = typing_now or scr_typing
 
-            if not typing_now:
+            if typing_now:
+                blocked = "deferred_user_typing"
+            elif not can_check_screen:
                 return ("ok", 0)
+            else:
+                position, box_err = _find_input_box_cursor(h_conout)
+                if box_err:
+                    return ("user_typing_check_failed", box_err)
+                if position == (0, INPUT_BOX_TEXT_COL):
+                    return ("ok", 0)
+                blocked = "not_at_input_prompt"
 
             if attempt < TYPING_MAX_RETRIES:
                 time.sleep(TYPING_RETRY_DELAY_SEC)
 
-        return ("deferred_user_typing", 0)
+        return (blocked, 0)
     finally:
         if _is_valid_handle(h_conout):
             _kernel32.CloseHandle(h_conout)
@@ -788,6 +879,11 @@ def inject_console_input_verified(
             if send_enter:
                 if submit_delay_sec > 0:
                     time.sleep(submit_delay_sec)
+
+                if respect_user_typing and text and _can_read_screen():
+                    in_box, box_err = _is_cursor_in_input_box()
+                    if not in_box:
+                        return (False, "not_at_input_prompt", box_err)
 
                 scan_return = int(
                     _user32.MapVirtualKeyW(VK_RETURN, MAPVK_VK_TO_VSC)

@@ -30,8 +30,10 @@ L0 `agentknock.adapters._win_console_ctypes`:
         Cursor movement across the 150ms sample window is NOT required — a
         user pausing mid-sentence (stationary cursor, non-empty buffer) now
         defers too, and this works equally for ASCII and non-ASCII buffers.
-        True idle (X==0, or whitespace/control-only line contents) must still
-        inject normally; otherwise wakes would be permanently locked out.
+        True idle (agy's `> ` input box with nothing typed) must still inject
+        normally; otherwise wakes would be permanently locked out. Any other
+        screen returns `(False, "not_at_input_prompt", 0)`; see
+        `test_wake_permission_prompt.py`.
 
     Guard outcomes:
       - typing/pausing detected → retry up to 2× (0.4s interval); if still
@@ -151,6 +153,7 @@ class _FakeKernel32Typing:
         self._line_contents = line_contents or [""]
         self._gcsbi_fail_on_probe = gcsbi_fail_on_probe
         self._gcsbi_fail_err = gcsbi_fail_err
+        self._cursor_row = 0
 
         self.write_calls = 0
         # Probe counters are 1-indexed to match human-readable "the 2nd probe".
@@ -268,6 +271,7 @@ class _FakeKernel32Typing:
 
         pair = self._cursor_pairs[min(probe - 1, len(self._cursor_pairs) - 1)]
         pos = pair[self._csbi_reads_in_probe]
+        self._cursor_row = pos[1]
         csbi = ctypes.cast(csbi_ptr, ctypes.POINTER(_CONSOLE_SCREEN_BUFFER_INFO)).contents
         csbi.dwSize.X = 120
         csbi.dwSize.Y = 30
@@ -285,6 +289,11 @@ class _FakeKernel32Typing:
         return 1
 
     def ReadConsoleOutputCharacterW(self, h: int, buf, n: int, coord, read_ptr) -> int:
+        if abs(coord.Y - self._cursor_row) == 1:  # rules of agy's input box
+            for i in range(n):
+                buf[i] = "─"
+            ctypes.cast(read_ptr, ctypes.POINTER(wintypes.DWORD)).contents.value = n
+            return 1
         self._probe_check2b += 1
         probe = self._probe_check2b
         # `coord` arrives either as a struct or as a tuple depending on how the
@@ -441,8 +450,8 @@ def test_cursor_move_alone_without_nonempty_line_does_not_defer(monkeypatch, no_
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[0],
         peeked_key_down=[False],
-        cursor_pairs=[((5, 0), (7, 0))],  # cursor moved, irrelevant under B-only
-        line_contents=[""],  # B false → INJECT regardless of cursor
+        cursor_pairs=[((5, 1), (2, 1))],  # cursor moved, irrelevant under B-only
+        line_contents=["> "],  # B false → INJECT regardless of cursor
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
@@ -511,9 +520,9 @@ def test_initial_typing_but_retry_sees_idle_proceeds(monkeypatch, no_sleep):
         cursor_pairs=[
             ((5, 0), (7, 0)),
             ((7, 0), (9, 0)),
-            ((9, 0), (9, 0)),  # no move
+            ((2, 1), (2, 1)),  # no move
         ],
-        line_contents=["> he", "> hel", ""],  # line empties by probe 3
+        line_contents=["> he", "> hel", "> "],  # line empties by probe 3
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
@@ -677,8 +686,8 @@ def test_idle_state_passes_guard_and_writes_both_batches(monkeypatch, no_sleep):
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[0],
         peeked_key_down=[False],
-        cursor_pairs=[((10, 0), (10, 0))],
-        line_contents=[""],
+        cursor_pairs=[((2, 5), (2, 5))],
+        line_contents=["> "],
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
@@ -852,8 +861,8 @@ def test_wake_default_guard_idle_console_passes_and_delivers_nudge(
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[0],
         peeked_key_down=[False],
-        cursor_pairs=[((12, 0), (12, 0))],
-        line_contents=[""],
+        cursor_pairs=[((2, 5), (2, 5))],
+        line_contents=["> "],
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
@@ -914,13 +923,16 @@ def test_paused_typing_stationary_cursor_with_nonempty_line_defers(
         ((4, 5), "\x00\x1f\x7f "), # control / DEL / space only (all non-content)
     ],
 )
-def test_true_idle_line_allows_inject(
+def test_blank_line_without_agy_prompt_is_not_injected(
     monkeypatch: pytest.MonkeyPatch,
     no_sleep: None,
     cursor_pos: tuple[int, int],
     line_text: str,
 ) -> None:
-    """True idle (empty line, X==0, spaces, or control/DEL only) must still inject normally."""
+    """
+    A blank line is not proof of idleness: agy parks the cursor at X == 0 while it
+    asks its owner to approve a command. Without the `>` prompt, do not inject.
+    """
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[0],
         peeked_key_down=[False],
@@ -938,8 +950,8 @@ def test_true_idle_line_allows_inject(
         submit_delay_sec=0.0,
         allowed_images=("agy.exe",),
     )
-    assert (ok, reason, err) == (True, "ok", 0)
-    assert fake.write_calls == 2
+    assert (ok, reason, err) == (False, "not_at_input_prompt", 0)
+    assert fake.write_calls == 0
 
 
 @pytest.mark.parametrize(
@@ -987,8 +999,9 @@ def test_paused_typing_non_ascii_wide_char_defers(
     [
         # Agy idle prompt variations -> leading `>` + contiguous 0x20 skipped -> INJECT
         ((2, 5), "> ", True, "ok"),
-        ((1, 5), ">", True, "ok"),
-        ((4, 5), ">   ", True, "ok"),
+        # Cursor not where agy parks it in an empty box -> do not guess
+        ((1, 5), ">", False, "not_at_input_prompt"),
+        ((4, 5), ">   ", False, "not_at_input_prompt"),
         # User typed after agy prompt -> content remains after skip -> DEFER
         ((3, 5), "> あ", False, "deferred_user_typing"),
         ((8, 5), "> 日本語", False, "deferred_user_typing"),

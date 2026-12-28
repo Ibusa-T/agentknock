@@ -533,6 +533,8 @@ v0.3 では i18n 起床ナッジカタログは**アダプタ内部**の関心�
 
 入力中を検知した場合は最大 2 回（0.4 秒間隔）待機し、なおタイピング中であれば `WriteConsoleInputW` を呼ばずに `CONIN$` 注入を自動スキップして `(False, "deferred_user_typing", 0)` を返します（検査 API 取得エラー時は `(False, "user_typing_check_failed", win32_err)` に fail-closed、`> ` プロンプトのみの真アイドル状態では従来どおり注入）。起床ナッジが見送られても、署名付きメッセージ本体と `undelivered/` マーカーはすでに mailbox へ投函済みのため、現在進行中の人間ターン完了時にハーネス経由で安全に配送されます。
 
+さらに、`agy` 自身の入力欄が表示され、何も入力されていないときだけ起床ナッジを送ります。ナッジは Enter で終わるため、`agy` が「Run this command?」とオーナーに確認している画面へ送ると、コマンドを承認してしまうからです。その画面や、判別できない画面では送らずに `(False, "not_at_input_prompt", 0)` を返し、オーナーが答えたあとに `agy` がメッセージを受け取ります。`respect_user_typing=False` にすると、この検査も無効になります。
+
 ### 読み取り専用診断（`run_op.py` `doctor`）
 
 `{"action": "doctor"}` を書いた JSON を `run_op.py --payload <payload.json>` に渡して実行する（必要に応じて `--wake-locale` / `--output-locale` を併用）と、ネイティブ拡張のロード状態、TOCTOU 検証可否、必須ディレクトリ、lock 生存集計、失効別名、状態集計、dead_letter 件数、有効ロケールを単行 JSON で診断できます。ファイル変更や起床注入は行わず、UUID・PID・開始時刻・フルパスも出力しません。
