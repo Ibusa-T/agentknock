@@ -58,7 +58,7 @@ The JSON object has these fields (`Mailbox.post` in `agentknock/core/mailbox.py`
 **Not checked on read** (verified by running the example below):
 
 - `content` is only tested for presence, not for type: a hand-written file with `"content": 123` passes.
-- `recipient` inside the file is not compared with the directory the file was found in, and `id`, `timestamp` and `priority` are not validated. The watcher passes the file's `recipient` value to the delivery adapter's `wake()`. Whether a given adapter re-checks it was not verified.
+- `recipient` inside the file is not compared with the directory the file was found in, and `id`, `timestamp` and `priority` are not validated. The watcher passes the file's `recipient` value (converted with `str()`) to the delivery adapter's `wake()`. What each adapter in this repository does with it is listed in the next section.
 - Nothing ties `sender` to the program that wrote the file.
 
 ## The sender allow-list
@@ -122,7 +122,18 @@ registry.register("bob", "22222222-2222-4222-8222-222222222222")
 print(registry.resolve("bob"))                         # the second id, no warning
 ```
 
+## What the bundled adapters do with `recipient`
+
+Checked by reading `agentknock/adapters/` and by running each adapter in temporary directories with a fake message whose `recipient` was `../x`, an empty string, `a/b`, a number, or a valid UUID followed by a newline. No real agent was woken.
+
+| Adapter | Behavior |
+| :--- | :--- |
+| `AgyDeliveryAdapter` | Rejects a value that is not UUID-shaped before looking for any process (`wake` in `agy.py`; reason `invalid_conversation_id`). The check uses `re.match` with a `$`-anchored pattern, so a valid UUID followed by a trailing newline also passes it; it then fails later with `lock_file_missing` when no presence lock exists. |
+| `CallbackDeliveryAdapter` | Passes the value to your callback unchanged (`callback.py`). Validating it is the callback's job. |
+| `OutboxDeliveryAdapter` | Does no validation (`outbox.py`). With `outbox_dir` set, it creates an empty file `outbox_dir/.wake_<recipient>`. On Windows, a value such as `x/../../escape` created an empty file **outside** `outbox_dir` (the path is normalized before it reaches the file system); `../x` and `a/b` failed with no file created. With `on_wake_signal` set, it passes the value to that handler unchanged. |
+
+If you write an adapter, validate the id yourself; the watcher does not. Third-party adapters and notifiers are out of scope for this page, which covers the code in this repository only.
+
 ## Not verified
 
-- Whether every delivery adapter re-validates the `recipient` it is given.
-- Behavior of third-party notifiers and adapters; this page covers the code in this repository only.
+- The same `OutboxDeliveryAdapter` behavior on non-Windows systems (only Windows was run).
