@@ -26,6 +26,7 @@ from tests.test_v034_user_typing_guard_and_runner import (
 
 WIDTH = 60
 RULE = "─" * WIDTH
+SUBMIT_DELAY_SEC = 0.08
 
 IDLE = ([RULE, "> Auto mode: edits & safe commands auto-approved", RULE, "? for shortcuts"], (2, 1))
 IDLE_NO_HINT = ([RULE, ">", RULE, "? for shortcuts"], (2, 1))
@@ -48,6 +49,10 @@ PERMISSION = (
 HALF_TYPED = ([RULE, "> half typed", RULE, ""], (12, 1))
 PERMISSION_CURSOR_ON_CHOICE = (PERMISSION[0], (2, 5))
 BLANK = (["", "", ""], (0, 1))
+# Screens that resemble the input box but lack one of its marks.
+NO_RULE_BELOW = ([RULE, "> ", "1. Yes, run command", ""], (2, 1))
+NO_PROMPT_MARK = ([RULE, "  Confirm?", RULE, ""], (2, 1))
+TITLED_RULES = (["─ Command ─", "> ", "─ end ─", ""], (2, 1))
 
 
 class _ScreenKernel32(_FakeKernel32Typing):
@@ -58,6 +63,7 @@ class _ScreenKernel32(_FakeKernel32Typing):
         self._screens = list(screens)
         self._advance_on = advance_on
         self.written: list[int] = []
+        self.read_error = 0
 
     def advance(self, trigger: str) -> None:
         if trigger == self._advance_on and len(self._screens) > 1:
@@ -73,6 +79,9 @@ class _ScreenKernel32(_FakeKernel32Typing):
         return 1
 
     def ReadConsoleOutputCharacterW(self, h, buf, n, coord, read_ptr) -> int:
+        if self.read_error:
+            ctypes.set_last_error(self.read_error)
+            return 0
         rows, _ = self._screens[0]
         if not 0 <= coord.Y < len(rows):
             return 0
@@ -88,18 +97,28 @@ class _ScreenKernel32(_FakeKernel32Typing):
         return super().WriteConsoleInputW(h, recs, length, written_ptr)
 
 
-def _inject(monkeypatch, *screens, advance_on="sleep", **options):
+def _inject(
+    monkeypatch, *screens, text="wake", advance_on="sleep", read_error=0, **options
+):
     fake = _ScreenKernel32(*screens, advance_on=advance_on)
+    fake.read_error = read_error
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
 
     def sleep(seconds: float) -> None:
         if seconds == wc.TYPING_RETRY_DELAY_SEC:
             fake.advance("sleep")
+        elif seconds == SUBMIT_DELAY_SEC:
+            fake.advance("submit")
 
     monkeypatch.setattr(wc.time, "sleep", sleep)
     result = wc.inject_console_input_verified(
-        4242, _VALID_FT, "wake", allowed_images=("agy.exe",), **options
+        4242,
+        _VALID_FT,
+        text,
+        submit_delay_sec=SUBMIT_DELAY_SEC,
+        allowed_images=("agy.exe",),
+        **options,
     )
     return result, fake
 
@@ -157,3 +176,48 @@ def test_opting_out_still_wakes_over_a_half_typed_line(monkeypatch):
     result, fake = _inject(monkeypatch, HALF_TYPED, respect_user_typing=False)
     assert result == (True, "ok", 0)
     assert len(fake.written) == 2
+
+
+@pytest.mark.parametrize("respect_user_typing", [True, False])
+@pytest.mark.parametrize(
+    "screen",
+    [NO_RULE_BELOW, NO_PROMPT_MARK, TITLED_RULES],
+    ids=["no-rule-below", "no-prompt-mark", "titled-rules"],
+)
+def test_a_screen_that_only_resembles_the_input_box_is_refused(
+    monkeypatch, screen, respect_user_typing
+):
+    result, fake = _inject(monkeypatch, screen, respect_user_typing=respect_user_typing)
+    assert result[0] is False
+    assert fake.written == []
+
+
+@pytest.mark.parametrize("respect_user_typing", [True, False])
+def test_enter_without_text_never_answers_a_question(monkeypatch, respect_user_typing):
+    result, fake = _inject(
+        monkeypatch, PERMISSION, text="", respect_user_typing=respect_user_typing
+    )
+    assert result == (False, "not_at_input_prompt", 0)
+    assert fake.written == []
+
+
+@pytest.mark.parametrize("respect_user_typing", [True, False])
+def test_enter_without_text_is_withheld_if_a_question_appears_first(
+    monkeypatch, respect_user_typing
+):
+    result, fake = _inject(
+        monkeypatch,
+        IDLE,
+        PERMISSION,
+        text="",
+        advance_on="submit",
+        respect_user_typing=respect_user_typing,
+    )
+    assert result == (False, "not_at_input_prompt", 0)
+    assert fake.written == []
+
+
+def test_an_unreadable_screen_is_reported_as_a_failed_check(monkeypatch):
+    result, fake = _inject(monkeypatch, IDLE, read_error=5, respect_user_typing=False)
+    assert result == (False, "user_typing_check_failed", 5)
+    assert fake.written == []

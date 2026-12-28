@@ -656,14 +656,22 @@ def _find_input_box_cursor(h_conout: int) -> tuple[Optional[tuple[int, int]], in
     return (None, 0)
 
 
-def _is_cursor_in_input_box() -> tuple[bool, int]:
-    """Check, on the attached console, that Enter would submit the input box."""
+def _check_input_box() -> tuple[str, int]:
+    """
+    Check, on the attached console, that Enter would submit the input box.
+    Returns `("ok", 0)`, `("not_at_input_prompt", 0)`, or
+    `("user_typing_check_failed", win32_error)` when the screen cannot be read.
+    """
+    if not _can_read_screen():
+        return ("ok", 0)
     h_conout = _open_conout()
     if not _is_valid_handle(h_conout):
-        return (False, ctypes.get_last_error())
+        return ("user_typing_check_failed", ctypes.get_last_error())
     try:
         position, err = _find_input_box_cursor(h_conout)
-        return (position is not None, err)
+        if err:
+            return ("user_typing_check_failed", err)
+        return ("not_at_input_prompt" if position is None else "ok", 0)
     finally:
         _kernel32.CloseHandle(h_conout)
 
@@ -848,11 +856,11 @@ def inject_console_input_verified(
                 guard_status, guard_err = _is_user_typing_with_retries(h_proc, h_conin)
                 if guard_status != "ok":
                     return (False, guard_status, guard_err)
-            elif text and _can_read_screen():
+            else:
                 # Opting out covers the owner's typing, never their approval prompts.
-                in_box, box_err = _is_cursor_in_input_box()
-                if not in_box:
-                    return (False, "not_at_input_prompt", box_err)
+                box_status, box_err = _check_input_box()
+                if box_status != "ok":
+                    return (False, box_status, box_err)
 
             if text:
                 utf16_units = text.encode("utf-16-le")
@@ -885,10 +893,9 @@ def inject_console_input_verified(
                 if submit_delay_sec > 0:
                     time.sleep(submit_delay_sec)
 
-                if text and _can_read_screen():
-                    in_box, box_err = _is_cursor_in_input_box()
-                    if not in_box:
-                        return (False, "not_at_input_prompt", box_err)
+                box_status, box_err = _check_input_box()
+                if box_status != "ok":
+                    return (False, box_status, box_err)
 
                 scan_return = int(
                     _user32.MapVirtualKeyW(VK_RETURN, MAPVK_VK_TO_VSC)
