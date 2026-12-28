@@ -205,7 +205,7 @@ def run_watch_daemon(
 def main(argv: Optional[list[str]] = None) -> None:
     parser = argparse.ArgumentParser(
         prog="agentknock",
-        description="agentknock — Focus-free CLI Agent Transport & Resident Watch Daemon",
+        description="agentknock - Focus-free CLI Agent Transport & Resident Watch Daemon",
     )
     subparsers = parser.add_subparsers(dest="subcommand", help="Subcommand to execute")
 
@@ -268,7 +268,7 @@ def main(argv: Optional[list[str]] = None) -> None:
     args = parser.parse_args(argv)
 
     if args.subcommand == "watch":
-        print(f"🚀 Starting agentknock resident watch daemon (adapter={args.adapter}, target={args.target})...")
+        print(f"Starting agentknock resident watch daemon (adapter={args.adapter}, target={args.target})...")
         run_watch_daemon(
             target=args.target,
             adapter_type=args.adapter,
