@@ -41,8 +41,8 @@ L0 `agentknock.adapters._win_console_ctypes`:
         `WriteConsoleInputW` (handles & console attach released cleanly).
       - detection API returns Win32 failure → return
         `(False, "user_typing_check_failed", GetLastError())`.
-      - `respect_user_typing=False` → guard disabled; NONE of the detection
-        APIs are called; v0.3.3 behavior preserved.
+      - `respect_user_typing=False` → the owner's typing is not inspected; the
+        nudge is still withheld unless agy's input box is showing.
 
 Adapter `agentknock.adapters.agy.AgyDeliveryAdapter`:
     `__init__(..., respect_user_typing: bool = True)` is wired to L0 through
@@ -360,11 +360,12 @@ def test_agy_delivery_adapter_accepts_respect_user_typing_ctor_kwarg():
 
 def test_respect_user_typing_false_never_calls_detection_apis(monkeypatch, no_sleep):
     """
-    When `respect_user_typing=False`, the guard is OFF and NONE of the four
-    detection APIs may appear in the event trace. v0.3.3 call pattern must be
-    byte-identical to today.
+    When `respect_user_typing=False`, the owner's typing is not inspected. The
+    input box itself is still required (`test_wake_permission_prompt.py`).
     """
-    fake = _FakeKernel32Typing()
+    fake = _FakeKernel32Typing(
+        cursor_pairs=[((2, 5), (2, 5))], line_contents=["> "]
+    )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
 
@@ -379,12 +380,7 @@ def test_respect_user_typing_false_never_calls_detection_apis(monkeypatch, no_sl
     )
     assert (ok, reason, err) == (True, "ok", 0)
 
-    detection_apis = {
-        "GetNumberOfConsoleInputEvents",
-        "PeekConsoleInputW",
-        "GetConsoleScreenBufferInfo",
-        "ReadConsoleOutputCharacterW",
-    }
+    detection_apis = {"GetNumberOfConsoleInputEvents", "PeekConsoleInputW"}
     for ev in fake.events:
         head = ev.split(":", 1)[0]
         assert head not in detection_apis, (
@@ -796,7 +792,7 @@ def test_wake_guard_off_bypasses_detection_even_when_typing(
     `AgyDeliveryAdapter(respect_user_typing=False)` + a strongly-typing
     console state → guard is disabled end-to-end, so `wake(cid)` injects
     the nudge (two `WriteConsoleInputW` calls, `last_wake_detail["reason"]
-    == "ok"`), and NONE of the four detection APIs appear in the trace.
+    == "ok"`), and the owner's pending keystrokes are never inspected.
     This is the regression knob that lets operators run known-unattended
     sessions without the guard getting in the way.
     """
@@ -811,7 +807,7 @@ def test_wake_guard_off_bypasses_detection_even_when_typing(
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[9, 9, 9],
         peeked_key_down=[True, True, True],
-        cursor_pairs=[((3, 0), (9, 0)), ((9, 0), (14, 0)), ((14, 0), (20, 0))],
+        cursor_pairs=[((3, 1), (9, 1)), ((9, 1), (14, 1)), ((14, 1), (20, 1))],
         line_contents=["> hel", "> hell", "> hello"],
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
@@ -826,12 +822,7 @@ def test_wake_guard_off_bypasses_detection_even_when_typing(
         f"events={fake.events!r}"
     )
 
-    detection_apis = {
-        "GetNumberOfConsoleInputEvents",
-        "PeekConsoleInputW",
-        "GetConsoleScreenBufferInfo",
-        "ReadConsoleOutputCharacterW",
-    }
+    detection_apis = {"GetNumberOfConsoleInputEvents", "PeekConsoleInputW"}
     for ev in fake.events:
         head = ev.split(":", 1)[0]
         assert head not in detection_apis, (

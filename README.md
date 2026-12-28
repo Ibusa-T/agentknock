@@ -715,7 +715,7 @@ in it. The nudge ends with Enter, so injecting while `agy` asks its owner "Run
 this command?" would approve the command. On that screen, or any screen the
 guard does not recognise, it returns `(False, "not_at_input_prompt", 0)`, and
 `agy` picks the message up after the owner answers. `respect_user_typing=False`
-turns this check off too.
+skips the typing check but never this one.
 
 ### Read-only environment diagnostics (`run_op.py` `doctor`)
 

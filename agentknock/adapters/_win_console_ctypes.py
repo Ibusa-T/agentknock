@@ -657,7 +657,7 @@ def _find_input_box_cursor(h_conout: int) -> tuple[Optional[tuple[int, int]], in
 
 
 def _is_cursor_in_input_box() -> tuple[bool, int]:
-    """Re-check, on the attached console, that Enter would submit the input box."""
+    """Check, on the attached console, that Enter would submit the input box."""
     h_conout = _open_conout()
     if not _is_valid_handle(h_conout):
         return (False, ctypes.get_last_error())
@@ -848,6 +848,11 @@ def inject_console_input_verified(
                 guard_status, guard_err = _is_user_typing_with_retries(h_proc, h_conin)
                 if guard_status != "ok":
                     return (False, guard_status, guard_err)
+            elif text and _can_read_screen():
+                # Opting out covers the owner's typing, never their approval prompts.
+                in_box, box_err = _is_cursor_in_input_box()
+                if not in_box:
+                    return (False, "not_at_input_prompt", box_err)
 
             if text:
                 utf16_units = text.encode("utf-16-le")
@@ -880,7 +885,7 @@ def inject_console_input_verified(
                 if submit_delay_sec > 0:
                     time.sleep(submit_delay_sec)
 
-                if respect_user_typing and text and _can_read_screen():
+                if text and _can_read_screen():
                     in_box, box_err = _is_cursor_in_input_box()
                     if not in_box:
                         return (False, "not_at_input_prompt", box_err)

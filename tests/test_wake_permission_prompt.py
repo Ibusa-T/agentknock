@@ -45,6 +45,7 @@ PERMISSION = (
     ],
     (0, 8),
 )
+HALF_TYPED = ([RULE, "> half typed", RULE, ""], (12, 1))
 PERMISSION_CURSOR_ON_CHOICE = (PERMISSION[0], (2, 5))
 BLANK = (["", "", ""], (0, 1))
 
@@ -87,7 +88,7 @@ class _ScreenKernel32(_FakeKernel32Typing):
         return super().WriteConsoleInputW(h, recs, length, written_ptr)
 
 
-def _inject(monkeypatch, *screens, advance_on="sleep"):
+def _inject(monkeypatch, *screens, advance_on="sleep", **options):
     fake = _ScreenKernel32(*screens, advance_on=advance_on)
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
@@ -98,7 +99,7 @@ def _inject(monkeypatch, *screens, advance_on="sleep"):
 
     monkeypatch.setattr(wc.time, "sleep", sleep)
     result = wc.inject_console_input_verified(
-        4242, _VALID_FT, "wake", allowed_images=("agy.exe",)
+        4242, _VALID_FT, "wake", allowed_images=("agy.exe",), **options
     )
     return result, fake
 
@@ -134,5 +135,25 @@ def test_enter_is_withheld_if_a_question_appears_after_the_text(monkeypatch):
 
 def test_enter_is_sent_when_the_nudge_wraps_in_a_narrow_window(monkeypatch):
     result, fake = _inject(monkeypatch, IDLE, NUDGE_WRAPPED, advance_on="write")
+    assert result == (True, "ok", 0)
+    assert len(fake.written) == 2
+
+
+def test_opting_out_of_the_typing_check_still_never_answers_a_question(monkeypatch):
+    result, fake = _inject(monkeypatch, PERMISSION, respect_user_typing=False)
+    assert result == (False, "not_at_input_prompt", 0)
+    assert fake.written == []
+
+
+def test_opting_out_withholds_enter_if_a_question_appears_after_the_text(monkeypatch):
+    result, fake = _inject(
+        monkeypatch, IDLE, PERMISSION, advance_on="write", respect_user_typing=False
+    )
+    assert result == (False, "not_at_input_prompt", 0)
+    assert fake.written == [len("wake") * 2]
+
+
+def test_opting_out_still_wakes_over_a_half_typed_line(monkeypatch):
+    result, fake = _inject(monkeypatch, HALF_TYPED, respect_user_typing=False)
     assert result == (True, "ok", 0)
     assert len(fake.written) == 2
