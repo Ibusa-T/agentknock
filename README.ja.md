@@ -404,8 +404,8 @@ alias は次の両方を満たさなければなりません:
 
 | アダプタ | インストール形態 | `surface_custom_json` | `honor_sender_locale` | `injected_input_trust_label` |
 |:---|:---|:---|:---|:---|
-| `CallbackDeliveryAdapter`（`adapters/callback.py`） | base | Yes | Yes | `ATTRIBUTED_METADATA` |
-| `OutboxDeliveryAdapter`（`adapters/outbox.py`、BR1） | base | Yes | Yes | `ATTRIBUTED_METADATA` |
+| `CallbackDeliveryAdapter`（`adapters/callback.py`） | base | Yes | Yes | `CALLBACK` |
+| `OutboxDeliveryAdapter`（`adapters/outbox.py`、BR1） | base | Yes | Yes | `OUTBOX_SIGNED_PAYLOAD`（歴史的名称；暗号署名ではない） |
 | `AgyDeliveryAdapter`（`adapters/agy.py`） | base（Windows 専用、`[win32]` 互換） | No | No | `USER_EXPLICIT` |
 
 `AgyDeliveryAdapter` の完全な scope contract は **[`docs/adapters/SCOPE_AGY.md`](./docs/adapters/SCOPE_AGY.md)** を参照してください。

@@ -41,7 +41,7 @@ actually enforce.
 | Value | When to pick |
 |:---|:---|
 | `USER_EXPLICIT` | The wake channel is **non-attributable** at the receiver — the agent sees the injected bytes as if the human owner typed them (e.g. `CONIN$` for `agy.exe`). R2 type-level enforcement is critical; the receiver's `AGENTS.md` must treat console input on a wake turn as untrusted. |
-| `ATTRIBUTED_METADATA` | The wake channel is **attributable** — the agent sees the message as JSON with a `sender` field it can read (e.g. `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`). `sender` is an attribution claim, not a cryptographic signature (agentknock does no HMAC or hash-based signing). i18n wake nudges typically not needed. |
+| `ATTRIBUTED_METADATA` | The wake channel is **attributable** — the agent sees the message as JSON with a `sender` field it can read. `sender` is an attribution claim, not a cryptographic signature (agentknock does no HMAC or hash-based signing). i18n wake nudges typically not needed. No shipped adapter currently declares this value (verified: `grep -n injected_input_trust_label agentknock`); `CallbackDeliveryAdapter` declares `CALLBACK` and `OutboxDeliveryAdapter` declares `OUTBOX_SIGNED_PAYLOAD` (a historical name; no signature). The type annotation and author-template examples in this doc keep `ATTRIBUTED_METADATA` for future adapters that fit it. |
 | `SYSTEM` | OS-level system-message channels where the OS vouches for the sender identity. Rare. |
 
 ## 2. `wake(target_id)` — A1 type-level R2 (must)
@@ -235,7 +235,7 @@ class MyAdapter:
 | 値 | 選ぶ条件 |
 |:---|:---|
 | `USER_EXPLICIT` | 起床チャネルが受信側で**帰属不能**——エージェントが注入バイトを人間オーナーの打鍵と同じものとして見る（例: `agy.exe` の `CONIN$`）。R2 型レベル強制が critical、受信側 `AGENTS.md` は起床ターンのコンソール入力を untrusted として扱う必要あり。 |
-| `ATTRIBUTED_METADATA` | 起床チャネルが**帰属可能**——エージェントが `sender` フィールド付き JSON としてメッセージを読める（例: `CallbackDeliveryAdapter`、`OutboxDeliveryAdapter`）。`sender` は送り手の自己申告ラベルであって暗号署名ではない（agentknock 内に HMAC/ハッシュ署名は無い）。i18n 起床ナッジは通常不要。 |
+| `ATTRIBUTED_METADATA` | 起床チャネルが**帰属可能**——エージェントが `sender` フィールド付き JSON としてメッセージを読める。`sender` は送り手の自己申告ラベルであって暗号署名ではない（agentknock 内に HMAC/ハッシュ署名は無い）。i18n 起床ナッジは通常不要。現時点で同梱アダプタの中にこの値を宣言するものは**無い**（確認方法: `grep -n injected_input_trust_label agentknock`）。`CallbackDeliveryAdapter` は `CALLBACK` を、`OutboxDeliveryAdapter` は `OUTBOX_SIGNED_PAYLOAD`（歴史的名称；署名は無い）を宣言する。本文書内の型アノテーションと自作アダプタのひな形では、将来これに該当するアダプタのために `ATTRIBUTED_METADATA` を残している。 |
 | `SYSTEM` | OS が送信者識別を保証する OS レベルシステムメッセージチャネル。稀。 |
 
 ### 2. `wake(target_id)` — A1 型レベル R2（必須）
