@@ -1,6 +1,6 @@
 # Topics and turn limits
 
-Topic-threaded conversations with a per-topic reply cap, for callers who install agentknock from PyPI and use the Python API. `run_op.py` lives at the repository root but is not shipped in the PyPI wheel (the `[tool.setuptools]` block in `pyproject.toml` declares only `agentknock`, `agentknock.core`, and `agentknock.adapters` as packages, with `py-modules = []` and no `[project.scripts]` entry) and is not listed in `MANIFEST.in`, so pip users cannot invoke it. For the on-wire `run_op.py` protocol used by agents that do not import `agentknock` directly, see [`docs/AGENTS.md`](AGENTS.md) rule 11 — this file is for Python callers.
+Topic-threaded conversations with a per-topic reply cap, for callers who install agentknock from PyPI and use the Python API. Agents that do not import `agentknock` can run the same operations with the installed command `agentknock op --payload <file>` (or `run_op.py` in a source checkout); for that protocol, see [`docs/AGENTS.md`](AGENTS.md) rule 11 — this file is for Python callers.
 
 ## Overview
 

@@ -22,14 +22,14 @@ On macOS and Linux a message to `agy` is delivered, but the agent is not woken y
 **Claude Code**
 
 ```bash
-claude plugin marketplace add Ibusa-T/agentknock
+claude plugin marketplace add Ibusa-T/agentknock@skil-windows
 claude plugin install agentknock@agentknock
 ```
 
 **Antigravity CLI (`agy`)**
 
 ```bash
-git clone https://github.com/Ibusa-T/agentknock
+git clone -b skil-windows https://github.com/Ibusa-T/agentknock
 agy plugin install ./agentknock
 ```
 
