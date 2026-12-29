@@ -156,7 +156,7 @@ class AgyLockLivenessProbe(LivenessProbe):
         )
 
     def is_alive(self, target_id: str) -> bool:
-        if not isinstance(target_id, str) or not _UUID_RE.match(target_id):
+        if not isinstance(target_id, str) or not _UUID_RE.fullmatch(target_id):
             return False
         lock_path = self.presence_dir / f"{target_id}.lock"
         if not lock_path.is_file():
@@ -231,7 +231,7 @@ class AgyDeliveryAdapter(DeliveryAdapter):
         self, conversation_id: str
     ) -> Optional[tuple[int, int]]:
         """presence/<id>.lock -> (pid, start_time_u64) (L0). 検証付き monkeypatch seam."""
-        if not isinstance(conversation_id, str) or not _UUID_RE.match(conversation_id):
+        if not isinstance(conversation_id, str) or not _UUID_RE.fullmatch(conversation_id):
             return None
         lock_path = self.presence_dir / f"{conversation_id}.lock"
         if not lock_path.is_file() or _win_console is None:
@@ -392,7 +392,7 @@ class AgyDeliveryAdapter(DeliveryAdapter):
         HANDLE ピン留め検証を強制する。
         """
         self.last_wake_detail = None
-        if not isinstance(target_id, str) or not _UUID_RE.match(target_id):
+        if not isinstance(target_id, str) or not _UUID_RE.fullmatch(target_id):
             self.last_wake_detail = {
                 "reason": "invalid_conversation_id",
                 "win32_error": 0,
