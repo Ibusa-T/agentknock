@@ -128,7 +128,9 @@ class AliasRegistry(Protocol):
         role: str = "",
         capabilities: Optional[Capabilities] = None,
         ttl_sec: float = 86400.0,
-    ) -> None: ...
+    ) -> None:
+        """Register `alias` -> `target_id`. Built-in implementations also accept optional `replace_from`."""
+        ...
 
     def unregister(self, alias: str) -> bool:
         """Kill switch: 台帳から即時削除し、以降の discovery / 送信対象から外す。"""
