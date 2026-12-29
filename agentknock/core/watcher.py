@@ -36,6 +36,7 @@ from agentknock._contract import (
     Notifier,
 )
 from agentknock.core.mailbox import Mailbox
+from agentknock.core.pathsafe import is_safe_path_id
 
 # `last_wake_detail["reason"]` values that mean the agent is alive but its owner has
 # to finish something first: answer a question on screen, or stop typing.
@@ -198,6 +199,25 @@ class ResidentWatcher:
             return self.max_backoff_sec
         return min(delay, self.max_backoff_sec)
 
+    def _quarantine_validation_failed(self, marker: Path, message_id: str) -> bool:
+        dl_path, tier = self.mailbox.dead_letter_store.quarantine(
+            marker,
+            message_id=message_id,
+            recipient_id="",
+            sender_id="",
+            attempts=1,
+            reason="validation_failed",
+        )
+        self._append_audit(
+            event="DEAD_LETTER",
+            message_id=message_id,
+            attempts=1,
+            reason="validation_failed",
+            tier=tier,
+            extra={"dead_letter_path": str(dl_path)},
+        )
+        return False
+
     def on_undelivered(self, marker_path: Path | str) -> bool:
         """
         Main pipeline entry point triggered when an `undelivered/<Message-ID>` marker is created.
@@ -230,30 +250,17 @@ class ResidentWatcher:
                 )
                 return True
 
-            # Validate message payload
+            # Validate message payload (Layer 1: mailbox, Layer 2: watcher recipient check)
             msg_data = self.mailbox.validate_marker(marker)
-            if not msg_data:
-                # Quarantined as malformed
-                dl_path, tier = self.mailbox.dead_letter_store.quarantine(
-                    marker,
-                    message_id=message_id,
-                    recipient_id="",
-                    sender_id="",
-                    attempts=1,
-                    reason="validation_failed",
-                )
-                self._append_audit(
-                    event="DEAD_LETTER",
-                    message_id=message_id,
-                    attempts=1,
-                    reason="validation_failed",
-                    tier=tier,
-                    extra={"dead_letter_path": str(dl_path)},
-                )
-                return False
+            if not msg_data or not isinstance(msg_data, dict):
+                return self._quarantine_validation_failed(marker, message_id)
 
-            recipient_id = str(msg_data["recipient"])
-            sender_id = str(msg_data["sender"])
+            raw_recipient = msg_data.get("recipient")
+            if not is_safe_path_id(raw_recipient):
+                return self._quarantine_validation_failed(marker, message_id)
+
+            recipient_id = str(raw_recipient)
+            sender_id = str(msg_data.get("sender", ""))
 
             # Retry loop with exponential backoff
             for attempt in range(1, self.max_attempts + 1):
