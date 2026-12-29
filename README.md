@@ -489,13 +489,13 @@ An alias must:
 | :--- | :--- |
 | `surface_custom_json` | Does this agent surface custom JSON fields into its working context? If **No**, sender-supplied metadata (e.g. a locale hint) never reaches the agent and cannot be honored — regardless of what the sender sends. |
 | `honor_sender_locale` | Does this agent honor a sender-supplied output-locale preference? Only meaningful when `surface_custom_json: Yes`. **Default: No.** |
-| `injected_input_trust_label` | What trust label does the target assign to wake-channel-injected input (`USER_EXPLICIT` for `CONIN$`-style keystroke-equivalent delivery, `ATTRIBUTED_METADATA` for in-process callbacks / outbox JSON files that carry a `sender` label (the label is self-reported, not cryptographically verified), `SYSTEM` for OS-level system message channels, …)? Determines how strict the agent-side convention (`AGENTS.md`) must be for this target. |
+| `injected_input_trust_label` | What trust label does the target assign to wake-channel-injected input (`USER_EXPLICIT` for `CONIN$`-style keystroke-equivalent delivery, `ATTRIBUTED_METADATA` for a channel where the agent sees a `sender` label (self-reported, not cryptographically verified), `SYSTEM` for OS-level system message channels, …)? The value is a free-form string. The bundled adapters declare `USER_EXPLICIT` (`AgyDeliveryAdapter`), `CALLBACK` (`CallbackDeliveryAdapter`) and `OUTBOX_SIGNED_PAYLOAD` (`OutboxDeliveryAdapter`; a historical name, not a signature). None of them declares `ATTRIBUTED_METADATA`. Determines how strict the agent-side convention (`AGENTS.md`) must be for this target. |
 
 ### Reference adapters shipped in-tree
 
 | Adapter | Install form | `surface_custom_json` | `honor_sender_locale` | `injected_input_trust_label` |
 |:---|:---|:---|:---|:---|
-| `CallbackDeliveryAdapter` (`adapters/callback.py`) | base | Yes | Yes | `ATTRIBUTED_METADATA` |
+| `CallbackDeliveryAdapter` (`adapters/callback.py`) | base | Yes | Yes | `CALLBACK` |
 | `OutboxDeliveryAdapter` (`adapters/outbox.py`, BR1) | base | Yes | Yes | `OUTBOX_SIGNED_PAYLOAD` (a historical name; there is no cryptographic signature) |
 | `AgyDeliveryAdapter` (`adapters/agy.py`) | base (Windows-only; `[win32]` compat) | No | No | `USER_EXPLICIT` |
 
