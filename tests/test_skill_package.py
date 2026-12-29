@@ -1,0 +1,168 @@
+# Copyright (c) 2026 Ibusa-T
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The plugin manifests, the skill and its guides agree with the shipped code."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+import sys
+import tempfile
+from typing import Iterator
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from agentknock import ops
+from agentknock._contract import AGY_BASE_SUBDIR
+from agentknock.core.registry import FileSystemAliasRegistry
+
+SKILL_DIR = ROOT / "skills" / "agentknock"
+REFERENCES = SKILL_DIR / "references"
+MANIFESTS = (
+    ROOT / ".claude-plugin" / "plugin.json",
+    ROOT / ".claude-plugin" / "marketplace.json",
+    ROOT / ".antigravity-plugin" / "plugin.json",
+)
+ME = "aaaaaaaa-0000-4000-8000-0000000000a1"
+PEER = "bbbbbbbb-0000-4000-8000-0000000000c1"
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def _skill_files() -> list[Path]:
+    files = sorted(SKILL_DIR.rglob("*.md"))
+    assert len(files) == 3
+    return files
+
+
+def _examples(name: str) -> list[dict]:
+    blocks = re.findall(r"^```json\n(.*?)^```", _read(REFERENCES / name), re.S | re.M)
+    return [json.loads(block) for block in blocks]
+
+
+def test_every_version_matches_pyproject():
+    version = re.search(r'^version = "([^"]+)"', _read(ROOT / "pyproject.toml"), re.M)[1]
+    claude, market, agy = (json.loads(_read(path)) for path in MANIFESTS)
+    found = [claude["version"], market["plugins"][0]["version"], agy["version"]]
+    for path in _skill_files():
+        found += re.findall(r"agentknock==([^\s`]+)", _read(path))
+    assert len(found) >= 4
+    assert set(found) == {version}
+
+
+def test_manifests_name_the_same_plugin():
+    claude, market, agy = (json.loads(_read(path)) for path in MANIFESTS)
+    entry = market["plugins"][0]
+    assert {claude["name"], entry["name"], agy["name"], market["name"]} == {"agentknock"}
+    assert entry["source"] == "./"
+    assert claude["description"] == entry["description"] == agy["description"]
+
+
+def test_skill_frontmatter():
+    text = _read(SKILL_DIR / "SKILL.md")
+    head = re.match(r"---\n(.*?)\n---\n", text, re.S)[1]
+    meta = dict(line.split(": ", 1) for line in head.splitlines())
+    assert meta["name"] == "agentknock"
+    assert 0 < len(meta["description"]) <= 1024
+    assert len(text.splitlines()) <= 60
+
+
+def test_linked_references_exist():
+    links = set(re.findall(r"references/[\w-]+\.md", _read(SKILL_DIR / "SKILL.md")))
+    assert links == {"references/from-agy.md", "references/from-claude.md"}
+    for link in links:
+        assert len(_read(SKILL_DIR / link).splitlines()) in range(20, 121)
+
+
+def test_skill_has_no_private_strings():
+    for path in [*_skill_files(), *MANIFESTS]:
+        text = _read(path)
+        assert not re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-", text), path
+        assert not re.search(r"[\w.]+@[\w-]+\.\w+", text), path
+        assert "Users\\" not in text and "/Users/" not in text, path
+
+
+def test_guides_use_only_commands_that_exist(capsys):
+    from agentknock import cli
+
+    used = set()
+    for path in _skill_files():
+        used |= set(re.findall(r"agentknock==\S+ agentknock ([a-z]+)", _read(path)))
+    assert "op" in used
+    for command in used:
+        with pytest.raises(SystemExit) as stop:
+            cli.main([command, "--help"])
+        assert stop.value.code == 0
+    capsys.readouterr()
+
+
+def test_examples_cover_the_main_actions():
+    agy = {example["action"] for example in _examples("from-agy.md")}
+    claude = {example["action"] for example in _examples("from-claude.md")}
+    assert agy >= {"register", "send", "start", "reply"}
+    assert claude >= {"register", "send", "start", "reply", "ack"}
+
+
+@pytest.fixture
+def home(monkeypatch) -> Iterator[Path]:
+    with tempfile.TemporaryDirectory(prefix="ak_") as folder:
+        monkeypatch.setattr(Path, "home", staticmethod(lambda: Path(folder)))
+        yield Path(folder)
+
+
+@pytest.mark.parametrize("guide", ["from-agy.md", "from-claude.md"])
+def test_every_example_payload_is_accepted(home, monkeypatch, guide):
+    """Follow the guide top to bottom with a mailbox-only peer."""
+    monkeypatch.setattr(
+        ops.AgyDeliveryAdapter, "wake", lambda self, tid: pytest.fail("nothing to wake here")
+    )
+    registry = FileSystemAliasRegistry(home / AGY_BASE_SUBDIR / "registry")
+    registry.register("their-alias", PEER, platform="claude")
+    examples = _examples(guide)
+    assert examples
+    values = {
+        "<your-alias>": "my-alias",
+        "<your-id>": ME,
+        "<their-alias>": "their-alias",
+        "<their-id>": PEER,
+    }
+    for example in examples:
+        if example["action"] in ("ack", "reply") and "<topic>" not in values:
+            # The peer writes first; this conversation then answers on that topic.
+            registry.register("my-alias", ME, platform="claude")
+            started = ops.dispatch(
+                {
+                    "action": "start",
+                    "sender": PEER,
+                    "targets": [{"alias": "my-alias", "target_id": ME, "content": "hi"}],
+                }
+            )["results"][0]
+            values["<topic>"] = started["topic"]
+            values["<message-id>"] = started["msg_id"]
+        text = json.dumps(example)
+        for placeholder, value in values.items():
+            text = text.replace(placeholder, value)
+        out = ops.dispatch(json.loads(text))
+        assert out["ok"] is True, out
+
+
+@pytest.mark.parametrize(
+    "name,heading,mac",
+    [
+        ("README.md", "## Install the skill", "macOS and Linux"),
+        ("README.ja.md", "## スキルを入れる", "macOS と Linux"),
+    ],
+)
+def test_readme_leads_with_the_skill(name, heading, mac):
+    text = _read(ROOT / name)
+    first = re.search(r"^## .*$", text, re.M)
+    assert first[0] == heading
+    section = text[first.end():].split("\n## ", 1)[0]
+    assert "uv" in section and mac in section
+    assert "claude plugin" in section and "agy plugin" in section

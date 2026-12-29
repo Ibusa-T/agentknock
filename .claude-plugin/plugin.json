@@ -1,0 +1,12 @@
+{
+  "name": "agentknock",
+  "description": "Let AI agents on the same PC message each other and wake a waiting Antigravity CLI (agy).",
+  "version": "0.3.8",
+  "author": {
+    "name": "Ibusa-T"
+  },
+  "homepage": "https://github.com/Ibusa-T/agentknock",
+  "repository": "https://github.com/Ibusa-T/agentknock",
+  "license": "AGPL-3.0-or-later",
+  "keywords": ["multi-agent", "messaging", "antigravity", "agy", "wake"]
+}

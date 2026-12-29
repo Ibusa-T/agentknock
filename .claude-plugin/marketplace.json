@@ -1,0 +1,18 @@
+{
+  "name": "agentknock",
+  "description": "Let AI agents on the same PC message each other and wake a waiting Antigravity CLI (agy).",
+  "owner": {
+    "name": "Ibusa-T"
+  },
+  "plugins": [
+    {
+      "name": "agentknock",
+      "description": "Let AI agents on the same PC message each other and wake a waiting Antigravity CLI (agy).",
+      "version": "0.3.8",
+      "source": "./",
+      "author": {
+        "name": "Ibusa-T"
+      }
+    }
+  ]
+}
