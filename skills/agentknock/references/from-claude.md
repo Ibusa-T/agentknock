@@ -10,7 +10,8 @@ uvx --from agentknock==0.3.8 agentknock op --payload <file.json>
 
 ## 1. Your ID
 
-It is the environment variable `CLAUDE_CODE_SESSION_ID`. Ignore
+It is the environment variable `CLAUDE_CODE_SESSION_ID`. In the Bash tool, read it
+with `printenv CLAUDE_CODE_SESSION_ID`. Ignore
 `ANTIGRAVITY_CONVERSATION_ID` even if you can see it: that belongs to an agy
 that started you.
 
