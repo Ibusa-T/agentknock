@@ -10,13 +10,13 @@ import uuid
 
 import pytest
 
-from agentknock._contract import Capabilities
-from agentknock.adapters import agy as agy_mod
-from agentknock.adapters.agy import AgyDeliveryAdapter, AgyLockLivenessProbe
-from agentknock.adapters.outbox import OutboxDeliveryAdapter
-from agentknock.core.mailbox import FileSystemDeadLetterStore, Mailbox
-from agentknock.core.notifier import PollingNotifier
-from agentknock.core.watcher import ResidentWatcher
+from wakebit._contract import Capabilities
+from wakebit.adapters import agy as agy_mod
+from wakebit.adapters.agy import AgyDeliveryAdapter, AgyLockLivenessProbe
+from wakebit.adapters.outbox import OutboxDeliveryAdapter
+from wakebit.core.mailbox import FileSystemDeadLetterStore, Mailbox
+from wakebit.core.notifier import PollingNotifier
+from wakebit.core.watcher import ResidentWatcher
 
 
 def _tree_snapshot(root: Path) -> set[str]:
@@ -123,7 +123,7 @@ def test_outbox_wake_layer2_ensure_within_root_blocks_escape_even_if_is_safe_pat
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Layer 2 outbox ensure_within_root prevents escape even if is_safe_path_id is bypassed."""
-    from agentknock.adapters import outbox as outbox_mod
+    from wakebit.adapters import outbox as outbox_mod
 
     parent_root = tmp_path / "sandbox"
     outbox_dir = parent_root / "nested" / "outbox"

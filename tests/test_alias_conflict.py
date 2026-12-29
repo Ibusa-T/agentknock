@@ -12,18 +12,18 @@ import uuid
 
 import pytest
 
-from agentknock import AgentKnock, configure_default, register_self
-from agentknock._contract import AGY_BASE_SUBDIR, AliasRegistry, Capabilities, LivenessProbe, REGISTRY_DIRNAME, Recipient
-from agentknock.adapters import agy as agy_mod
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.probe import AlwaysAliveProbe
-from agentknock.core.registry import (
+from wakebit import Wakebit, configure_default, register_self
+from wakebit._contract import AGY_BASE_SUBDIR, AliasRegistry, Capabilities, LivenessProbe, REGISTRY_DIRNAME, Recipient
+from wakebit.adapters import agy as agy_mod
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import (
     AliasConflictError,
     FileSystemAliasRegistry,
     InMemoryAliasRegistry,
 )
-from agentknock.core.state_file import StateProtocolError, check_alias_ownership
-from agentknock.mcp_server import MCP_TOOLS_SCHEMA, dispatch_mcp_tool, run_stdio_server
+from wakebit.core.state_file import StateProtocolError, check_alias_ownership
+from wakebit.mcp_server import MCP_TOOLS_SCHEMA, dispatch_mcp_tool, run_stdio_server
 import run_op
 
 
@@ -253,7 +253,7 @@ def test_facade_and_third_party_protocol_compatibility(tmp_path: Path) -> None:
 
     third_party = ThirdPartyRegistry()
     assert isinstance(third_party, AliasRegistry)
-    compat_client = AgentKnock(
+    compat_client = Wakebit(
         mailbox=Mailbox(root_dir=tmp_path / "b_tp"),
         registry=third_party,
         probe=AlwaysAliveProbe(),

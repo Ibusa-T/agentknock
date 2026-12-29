@@ -24,7 +24,7 @@ from tests._depgraph import (
 )
 
 # ---------------------------------------------------------------------------
-# D3 許可リスト: root の旧 v0.2 モジュールを import してよい agentknock 配下のモジュール
+# D3 許可リスト: root の旧 v0.2 モジュールを import してよい wakebit 配下のモジュール
 # v0.4 Step1 で _adapter の console_injector 依存を解消済み（空リストで新規依存を禁止）
 # ---------------------------------------------------------------------------
 LEGACY_ROOT_MODULES: frozenset[str] = frozenset(
@@ -43,15 +43,15 @@ LEGACY_IMPORT_ALLOWLIST: dict[str, str] = {}
 # ---------------------------------------------------------------------------
 ENTRYPOINTS: frozenset[str] = frozenset(
     {
-        "agentknock",  # パッケージ公開ファサード (agentknock/__init__.py)
-        "agentknock.__main__",  # `python -m agentknock` 実行入口
-        "agentknock.cli",  # CLI / WatchDaemon 実行入口
-        "agentknock.mcp_server",  # MCP stdio サーバ入口
+        "wakebit",  # パッケージ公開ファサード (wakebit/__init__.py)
+        "wakebit.__main__",  # `python -m wakebit` 実行入口
+        "wakebit.cli",  # CLI / WatchDaemon 実行入口
+        "wakebit.mcp_server",  # MCP stdio サーバ入口
     }
 )
 
 ORPHAN_ALLOWLIST: dict[str, str] = {
-    "agentknock.testing": "テスト専用の R2 AST 検証ユーティリティであり本番経路からは参照されないため許可",
+    "wakebit.testing": "テスト専用の R2 AST 検証ユーティリティであり本番経路からは参照されないため許可",
     "live_typing_guard_demo": "手動動作確認用のデモスクリプトであり配布対象外・本番非到達のため許可",
     "run_op": "運用用の固定 CLI ランナーであり sdist/wheel 配布対象外・本番非到達のため許可",
 }
@@ -72,30 +72,30 @@ def _is_in_namespace(module_name: str, namespace: str) -> bool:
 
 
 def test_d1_core_does_not_import_adapters() -> None:
-    """D1: `agentknock.core.*` は `agentknock.adapters.*`（および上位層）を import しない。"""
+    """D1: `wakebit.core.*` は `wakebit.adapters.*`（および上位層）を import しない。"""
     graph = build_import_graph(REPO_ROOT, include_tests=False, top_level_only=False)
     violations: list[str] = []
 
     for mod, deps in sorted(graph.items()):
-        if not _is_in_namespace(mod, "agentknock.core"):
+        if not _is_in_namespace(mod, "wakebit.core"):
             continue
         for target in sorted(deps):
-            if _is_in_namespace(target, "agentknock.adapters"):
+            if _is_in_namespace(target, "wakebit.adapters"):
                 violations.append(f"{mod} -> {target} (adapters)")
-            elif target in {"agentknock.cli", "agentknock.mcp_server", "agentknock._adapter"}:
+            elif target in {"wakebit.cli", "wakebit.mcp_server", "wakebit._adapter"}:
                 violations.append(f"{mod} -> {target} (upper layer)")
 
     assert not violations, "D1 層構造違反 (core -> adapters/上位層):\n" + "\n".join(violations)
 
 
 def test_d1_adapters_do_not_import_cli_or_mcp_server() -> None:
-    """D1: `agentknock.adapters.*` は `agentknock.cli` / `agentknock.mcp_server` を import しない。"""
+    """D1: `wakebit.adapters.*` は `wakebit.cli` / `wakebit.mcp_server` を import しない。"""
     graph = build_import_graph(REPO_ROOT, include_tests=False, top_level_only=False)
-    forbidden = {"agentknock.cli", "agentknock.mcp_server"}
+    forbidden = {"wakebit.cli", "wakebit.mcp_server"}
     violations: list[str] = []
 
     for mod, deps in sorted(graph.items()):
-        if not _is_in_namespace(mod, "agentknock.adapters"):
+        if not _is_in_namespace(mod, "wakebit.adapters"):
             continue
         for target in sorted(deps):
             if target in forbidden:
@@ -110,7 +110,7 @@ def test_d1_adapters_do_not_import_cli_or_mcp_server() -> None:
 
 
 def test_d2_production_and_root_never_import_tests() -> None:
-    """D2: パッケージ (`agentknock/`) と root モジュールは `tests` を一切 import しない。"""
+    """D2: パッケージ (`wakebit/`) と root モジュールは `tests` を一切 import しない。"""
     non_test_modules = discover_modules(REPO_ROOT, include_tests=False)
     known = set(non_test_modules.keys())
     violations: list[str] = []
@@ -131,13 +131,13 @@ def test_d2_production_and_root_never_import_tests() -> None:
 def test_d3_legacy_root_cluster_import_allowlist() -> None:
     """
     D3: root の旧モジュール (console_injector, _contract, _registry, _watcher) を
-    import してよい agentknock 配下のモジュールは LEGACY_IMPORT_ALLOWLIST のみに固定する。
+    import してよい wakebit 配下のモジュールは LEGACY_IMPORT_ALLOWLIST のみに固定する。
     """
     graph = build_import_graph(REPO_ROOT, include_tests=False, top_level_only=False)
     actual_importers: dict[str, list[str]] = {}
 
     for mod, deps in sorted(graph.items()):
-        if not _is_in_namespace(mod, "agentknock"):
+        if not _is_in_namespace(mod, "wakebit"):
             continue
         legacy_hits = sorted(d for d in deps if d in LEGACY_ROOT_MODULES)
         if legacy_hits:
@@ -145,7 +145,7 @@ def test_d3_legacy_root_cluster_import_allowlist() -> None:
 
     unexpected = set(actual_importers.keys()) - set(LEGACY_IMPORT_ALLOWLIST.keys())
     assert not unexpected, (
-        "D3 違反: agentknock 配下に旧 root モジュールへの新規依存が追加された:\n"
+        "D3 違反: wakebit 配下に旧 root モジュールへの新規依存が追加された:\n"
         + "\n".join(f"  {m} -> {actual_importers[m]}" for m in sorted(unexpected))
     )
 
@@ -163,7 +163,7 @@ def test_d3_legacy_root_cluster_import_allowlist() -> None:
 
 def test_d4_no_unexpected_orphan_modules() -> None:
     """
-    D4: エントリポイント (agentknock, __main__, cli, mcp_server) から
+    D4: エントリポイント (wakebit, __main__, cli, mcp_server) から
     到達できないモジュールは ORPHAN_ALLOWLIST に列挙されたもののみ許可する。
     """
     modules = discover_modules(REPO_ROOT, include_tests=False)
@@ -239,29 +239,29 @@ def test_d5_full_ast_cycles_confined_to_allowlist() -> None:
 def test_d1_state_protocol_modules_isolation_and_direction() -> None:
     """状態プロトコル新モジュールはコアクライアント/アダプタから非 import かつ一方向依存。"""
     graph = build_import_graph(REPO_ROOT, include_tests=False, top_level_only=False)
-    isolated = {"agentknock.core.state_file", "agentknock.core.mailbox_ops"}
+    isolated = {"wakebit.core.state_file", "wakebit.core.mailbox_ops"}
 
     # コアのクライアント・ファサード・アダプタからは一切 import されない
     for mod, deps in sorted(graph.items()):
-        if mod == "agentknock.ops" or mod in isolated:
+        if mod == "wakebit.ops" or mod in isolated:
             continue
         bad = deps & isolated
         assert not bad, f"{mod} が運用境界専用モジュールを import している: {sorted(bad)}"
 
     # アダプタ / _win_console / コアのクライアントへ依存しない
     forbidden_targets = {
-        "agentknock.core.client",
-        "agentknock._adapter",
-        "agentknock._win_console",
+        "wakebit.core.client",
+        "wakebit._adapter",
+        "wakebit._win_console",
     }
     for mod in sorted(isolated):
         deps = graph.get(mod, set())
         assert not any(
-            _is_in_namespace(d, "agentknock.adapters") or d in forbidden_targets
+            _is_in_namespace(d, "wakebit.adapters") or d in forbidden_targets
             for d in deps
         ), f"{mod} に禁止依存あり: {sorted(deps)}"
 
     # mailbox_ops から state_file への逆方向依存は禁止
-    assert "agentknock.core.state_file" not in graph.get(
-        "agentknock.core.mailbox_ops", set()
+    assert "wakebit.core.state_file" not in graph.get(
+        "wakebit.core.mailbox_ops", set()
     )

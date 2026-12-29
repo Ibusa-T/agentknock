@@ -1,5 +1,5 @@
 """
-Unit tests for agentknock v0.3 Core & Lifecycle (T-A and T-B).
+Unit tests for wakebit v0.3 Core & Lifecycle (T-A and T-B).
 
 Verifies acceptance criteria:
 1. Pure Python core tests pass without _win_console.
@@ -21,29 +21,29 @@ import uuid
 
 import pytest
 
-from agentknock._contract import Capabilities, DeliveryAdapter
-from agentknock.core.mailbox import (
+from wakebit._contract import Capabilities, DeliveryAdapter
+from wakebit.core.mailbox import (
     FileSystemDeadLetterStore,
     Mailbox,
     attributed_title,
     sanitize_title,
     validate_sender,
 )
-from agentknock.core.notifier import (
+from wakebit.core.notifier import (
     PollingNotifier,
     create_notifier,
 )
-from agentknock.core.probe import (
+from wakebit.core.probe import (
     AlwaysAliveProbe,
     CallableLivenessProbe,
     FileLockLivenessProbe,
 )
-from agentknock.core.registry import (
+from wakebit.core.registry import (
     FileSystemAliasRegistry,
     InMemoryAliasRegistry,
     is_valid_alias,
 )
-from agentknock.core.watcher import ResidentWatcher
+from wakebit.core.watcher import ResidentWatcher
 
 
 # -----------------------------------------------------------------------------
@@ -257,10 +257,64 @@ def test_polling_notifier_detects_new_files(tmp_path: Path):
 
 
 def test_create_notifier_factory(monkeypatch):
-    # Auto mode should return PollingNotifier if watchdog is absent
-    monkeypatch.setenv("AGENTKNOCK_NOTIFIER", "polling")
+    monkeypatch.delenv("WAKEBIT_NOTIFIER", raising=False)
+    monkeypatch.delenv("AGENTKNOCK_NOTIFIER", raising=False)
+    monkeypatch.setenv("WAKEBIT_NOTIFIER", "polling")
     notifier = create_notifier()
     assert isinstance(notifier, PollingNotifier)
+
+
+def test_create_notifier_env_mode_new_legacy_and_precedence(monkeypatch):
+    import wakebit.core.notifier as notifier_mod
+
+    class _DummyWatchdog(PollingNotifier):
+        pass
+
+    monkeypatch.setattr(notifier_mod, "WatchdogNotifier", _DummyWatchdog)
+
+    # 1. 新名のみ設定
+    monkeypatch.delenv("AGENTKNOCK_NOTIFIER", raising=False)
+    monkeypatch.setenv("WAKEBIT_NOTIFIER", "polling")
+    assert type(create_notifier()) is PollingNotifier
+
+    # 2. 旧名のみ設定（フォールバック）
+    monkeypatch.delenv("WAKEBIT_NOTIFIER", raising=False)
+    monkeypatch.setenv("AGENTKNOCK_NOTIFIER", "polling")
+    assert type(create_notifier()) is PollingNotifier
+
+    # 3. 両方設定時は新名が優先
+    monkeypatch.setenv("WAKEBIT_NOTIFIER", "watchdog")
+    monkeypatch.setenv("AGENTKNOCK_NOTIFIER", "polling")
+    assert type(create_notifier()) is _DummyWatchdog
+
+    monkeypatch.setenv("WAKEBIT_NOTIFIER", "polling")
+    monkeypatch.setenv("AGENTKNOCK_NOTIFIER", "watchdog")
+    assert type(create_notifier()) is PollingNotifier
+
+
+def test_create_notifier_env_poll_interval_new_legacy_and_precedence(monkeypatch):
+    monkeypatch.setenv("WAKEBIT_NOTIFIER", "polling")
+
+    # 1. 新名のみ設定
+    monkeypatch.delenv("AGENTKNOCK_POLL_INTERVAL_SEC", raising=False)
+    monkeypatch.setenv("WAKEBIT_POLL_INTERVAL_SEC", "0.25")
+    n_new = create_notifier()
+    assert isinstance(n_new, PollingNotifier)
+    assert n_new.poll_interval_sec == pytest.approx(0.25)
+
+    # 2. 旧名のみ設定（フォールバック）
+    monkeypatch.delenv("WAKEBIT_POLL_INTERVAL_SEC", raising=False)
+    monkeypatch.setenv("AGENTKNOCK_POLL_INTERVAL_SEC", "0.75")
+    n_legacy = create_notifier()
+    assert isinstance(n_legacy, PollingNotifier)
+    assert n_legacy.poll_interval_sec == pytest.approx(0.75)
+
+    # 3. 両方設定時は新名が優先
+    monkeypatch.setenv("WAKEBIT_POLL_INTERVAL_SEC", "0.15")
+    monkeypatch.setenv("AGENTKNOCK_POLL_INTERVAL_SEC", "0.85")
+    n_both = create_notifier()
+    assert isinstance(n_both, PollingNotifier)
+    assert n_both.poll_interval_sec == pytest.approx(0.15)
 
 
 # -----------------------------------------------------------------------------

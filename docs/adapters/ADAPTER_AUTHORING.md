@@ -2,12 +2,12 @@
 
 **English** | [日本語](#日本語)
 
-This checklist lists the obligations an author of a new agentknock
+This checklist lists the obligations an author of a new wakebit
 `DeliveryAdapter` must meet before shipping. Every item here has a
 spec-level rationale; items marked **must** are blocking — a reviewer will
 refuse to merge an adapter that skips them.
 
-See the agentknock README's capability-contract section for the user-facing
+See the wakebit README's capability-contract section for the user-facing
 picture, and `SCOPE_AGY.md` for a worked reference example.
 
 ---
@@ -17,7 +17,7 @@ picture, and `SCOPE_AGY.md` for a worked reference example.
 Declare the three load-bearing capability fields on your adapter:
 
 ```python
-from agentknock._contract import Capabilities
+from wakebit._contract import Capabilities
 
 class MyAdapter:
     @property
@@ -41,7 +41,7 @@ actually enforce.
 | Value | When to pick |
 |:---|:---|
 | `USER_EXPLICIT` | The wake channel is **non-attributable** at the receiver — the agent sees the injected bytes as if the human owner typed them (e.g. `CONIN$` for `agy.exe`). R2 type-level enforcement is critical; the receiver's `AGENTS.md` must treat console input on a wake turn as untrusted. |
-| `ATTRIBUTED_METADATA` | The wake channel is **attributable** — the agent sees the message as JSON with a `sender` field it can read. `sender` is an attribution claim, not a cryptographic signature (agentknock does no HMAC or hash-based signing). i18n wake nudges typically not needed. No shipped adapter currently declares this value; the value each shipped adapter uses is visible in its `capabilities.injected_input_trust_label`. `CallbackDeliveryAdapter` declares `CALLBACK` and `OutboxDeliveryAdapter` declares `OUTBOX_SIGNED_PAYLOAD` (a historical name; no signature). The type annotation and author-template examples in this doc keep `ATTRIBUTED_METADATA` for future adapters that fit it. |
+| `ATTRIBUTED_METADATA` | The wake channel is **attributable** — the agent sees the message as JSON with a `sender` field it can read. `sender` is an attribution claim, not a cryptographic signature (wakebit does no HMAC or hash-based signing). i18n wake nudges typically not needed. No shipped adapter currently declares this value; the value each shipped adapter uses is visible in its `capabilities.injected_input_trust_label`. `CallbackDeliveryAdapter` declares `CALLBACK` and `OutboxDeliveryAdapter` declares `OUTBOX_SIGNED_PAYLOAD` (a historical name; no signature). The type annotation and author-template examples in this doc keep `ATTRIBUTED_METADATA` for future adapters that fit it. |
 | `SYSTEM` | OS-level system-message channels where the OS vouches for the sender identity. Rare. |
 
 ## 2. `wake(target_id)` — A1 type-level R2 (must)
@@ -121,7 +121,7 @@ Next to your adapter module, publish a scope document following the shape of
   order and env vars; otherwise state "none (attributable channel)".
 - **R2 test** — the test name and its forbidden set.
 - **Security notes specific to this adapter** — anything a reviewer must know
-  that is not generic to agentknock.
+  that is not generic to wakebit.
 
 **Rationale.** The scope contract is how an adapter earns the user's trust by
 being predictable rather than mysterious. "Mysteriously flaky" is a scope-doc
@@ -133,11 +133,11 @@ Ship a test in `tests/test_r2_<adapter>.py` that uses the standard helper:
 
 ```python
 from pathlib import Path
-from agentknock.testing import assert_send_cannot_reach
+from wakebit.testing import assert_send_cannot_reach
 
 def test_r2_send_cannot_reach_<adapter>():
     assert_send_cannot_reach(
-        Path("agentknock/core/mailbox.py"),
+        Path("wakebit/core/mailbox.py"),
         entry_func_name="send",
         forbidden_symbols=frozenset({
             # 1. Your adapter's top-level public name:
@@ -206,16 +206,16 @@ Before opening a PR, confirm every box:
 
 ## 日本語
 
-本チェックリストは、新しい agentknock `DeliveryAdapter` の作者が出荷前に満たすべき義務事項の一覧です。各項目に仕様上の根拠があり、**必須**とマークされた項目はブロッキングです——レビュー担当者はこれを満たさないアダプタのマージを拒否します。
+本チェックリストは、新しい wakebit `DeliveryAdapter` の作者が出荷前に満たすべき義務事項の一覧です。各項目に仕様上の根拠があり、**必須**とマークされた項目はブロッキングです——レビュー担当者はこれを満たさないアダプタのマージを拒否します。
 
-利用者視点の全体像は agentknock README の capability contract セクションを、具体例は `SCOPE_AGY.md` を参照してください。
+利用者視点の全体像は wakebit README の capability contract セクションを、具体例は `SCOPE_AGY.md` を参照してください。
 
 ### 1. Capability 宣言（必須）
 
 アダプタに 3 つの load-bearing capability フィールドを宣言します:
 
 ```python
-from agentknock._contract import Capabilities
+from wakebit._contract import Capabilities
 
 class MyAdapter:
     @property
@@ -235,7 +235,7 @@ class MyAdapter:
 | 値 | 選ぶ条件 |
 |:---|:---|
 | `USER_EXPLICIT` | 起床チャネルが受信側で**帰属不能**——エージェントが注入バイトを人間オーナーの打鍵と同じものとして見る（例: `agy.exe` の `CONIN$`）。R2 型レベル強制が critical、受信側 `AGENTS.md` は起床ターンのコンソール入力を untrusted として扱う必要あり。 |
-| `ATTRIBUTED_METADATA` | 起床チャネルが**帰属可能**——エージェントが `sender` フィールド付き JSON としてメッセージを読める。`sender` は送り手の自己申告ラベルであって暗号署名ではない（agentknock 内に HMAC/ハッシュ署名は無い）。i18n 起床ナッジは通常不要。現時点で同梱アダプタの中にこの値を宣言するものは**無い**。各アダプタが実際にどの値を使うかは、そのアダプタの `capabilities.injected_input_trust_label` を見ると分かる。`CallbackDeliveryAdapter` は `CALLBACK` を、`OutboxDeliveryAdapter` は `OUTBOX_SIGNED_PAYLOAD`（歴史的名称；署名は無い）を宣言する。本文書内の型アノテーションと自作アダプタのひな形では、将来これに該当するアダプタのために `ATTRIBUTED_METADATA` を残している。 |
+| `ATTRIBUTED_METADATA` | 起床チャネルが**帰属可能**——エージェントが `sender` フィールド付き JSON としてメッセージを読める。`sender` は送り手の自己申告ラベルであって暗号署名ではない（wakebit 内に HMAC/ハッシュ署名は無い）。i18n 起床ナッジは通常不要。現時点で同梱アダプタの中にこの値を宣言するものは**無い**。各アダプタが実際にどの値を使うかは、そのアダプタの `capabilities.injected_input_trust_label` を見ると分かる。`CallbackDeliveryAdapter` は `CALLBACK` を、`OutboxDeliveryAdapter` は `OUTBOX_SIGNED_PAYLOAD`（歴史的名称；署名は無い）を宣言する。本文書内の型アノテーションと自作アダプタのひな形では、将来これに該当するアダプタのために `ATTRIBUTED_METADATA` を残している。 |
 | `SYSTEM` | OS が送信者識別を保証する OS レベルシステムメッセージチャネル。稀。 |
 
 ### 2. `wake(target_id)` — A1 型レベル R2（必須）
@@ -293,7 +293,7 @@ def consumes_marker_on_wake(self) -> bool:
 - **R-M1 契約** — `consumes_marker_on_wake` の値と、それがウォッチャに与える帰結。
 - **i18n** — アダプタに起床ナッジカタログがある場合は解決順と env 変数を、ない場合は "none (attributable channel)" を明記。
 - **R2 テスト** — テスト名と forbidden set。
-- **このアダプタ固有のセキュリティ注意** — agentknock 一般ではないがレビュー担当者が知るべきこと。
+- **このアダプタ固有のセキュリティ注意** — wakebit 一般ではないがレビュー担当者が知るべきこと。
 
 **根拠.** scope contract は「予測可能性」でアダプタがユーザの信頼を得る方法です。"なぜか不安定" は scope ドキュメントの失敗であり、バグではありません。
 
@@ -303,11 +303,11 @@ def consumes_marker_on_wake(self) -> bool:
 
 ```python
 from pathlib import Path
-from agentknock.testing import assert_send_cannot_reach
+from wakebit.testing import assert_send_cannot_reach
 
 def test_r2_send_cannot_reach_<adapter>():
     assert_send_cannot_reach(
-        Path("agentknock/core/mailbox.py"),
+        Path("wakebit/core/mailbox.py"),
         entry_func_name="send",
         forbidden_symbols=frozenset({
             # 1. アダプタのトップレベル公開名:

@@ -16,10 +16,10 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agentknock._contract import AGY_BASE_SUBDIR
-from agentknock import ops
-from agentknock.core.platforms import CLAUDE_IDS_FILENAME, is_claude_id
-from agentknock.core.registry import FileSystemAliasRegistry
+from wakebit._contract import AGY_BASE_SUBDIR
+from wakebit import ops
+from wakebit.core.platforms import CLAUDE_IDS_FILENAME, is_claude_id
+from wakebit.core.registry import FileSystemAliasRegistry
 
 A = "aaaaaaaa-0000-4000-8000-0000000000c1"
 B = "bbbbbbbb-0000-4000-8000-0000000000a1"
@@ -134,5 +134,5 @@ def test_send_to_expired_claude_only_posts(base, reg, monkeypatch):
 
 def test_public_code_has_no_hard_coded_ids():
     uuid = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
-    for path in (ROOT / "agentknock").rglob("*.py"):
+    for path in (ROOT / "wakebit").rglob("*.py"):
         assert not uuid.search(path.read_text("utf-8")), path

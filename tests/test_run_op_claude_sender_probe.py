@@ -17,11 +17,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import run_op  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, LivenessProbe, REGISTRY_DIRNAME  # noqa: E402
-from agentknock.adapters import agy as agy_mod  # noqa: E402
-from agentknock.core.mailbox import Mailbox  # noqa: E402
-from agentknock.core.probe import AlwaysAliveProbe  # noqa: E402
-from agentknock.core.registry import FileSystemAliasRegistry  # noqa: E402
+from wakebit._contract import AGY_BASE_SUBDIR, LivenessProbe, REGISTRY_DIRNAME  # noqa: E402
+from wakebit.adapters import agy as agy_mod  # noqa: E402
+from wakebit.core.mailbox import Mailbox  # noqa: E402
+from wakebit.core.probe import AlwaysAliveProbe  # noqa: E402
+from wakebit.core.registry import FileSystemAliasRegistry  # noqa: E402
 
 _TEST_CLAUDE_ID = "00000000-0000-4000-8000-0000000000c1"
 _TEST_GEMINI_A_ID = "00000000-0000-4000-8000-0000000000a1"
@@ -326,7 +326,7 @@ def test_fg1_t5_unlisted_registered_sender_without_lock_still_rejected(
     short_tok = "unlst001"
     Mailbox(root_dir=dirs["brain"]).post(
         _TEST_GEMINI_A_ID,
-        f"[agentknock topic={short_tok} turn=0/10 id={msg_id}]\nunlisted body",
+        f"[topic={short_tok} turn=0/10 id={msg_id}]\nunlisted body",
         sender=_TEST_UNLISTED_ID,
         message_id=msg_id,
         chain={"topic": msg_id, "short": short_tok, "parent": None, "turn": 0, "max_turns": 10},
@@ -368,7 +368,7 @@ def test_fg1_t6_spoofed_unregistered_unlisted_sender_rejected(
     short_tok = "spoof001"
     Mailbox(root_dir=dirs["brain"]).post(
         _TEST_GEMINI_A_ID,
-        f"[agentknock topic={short_tok} turn=0/10 id={msg_id}]\nspoofed body",
+        f"[topic={short_tok} turn=0/10 id={msg_id}]\nspoofed body",
         sender=_TEST_SPOOFED_ID,
         message_id=msg_id,
         chain={"topic": msg_id, "short": short_tok, "parent": None, "turn": 0, "max_turns": 10},

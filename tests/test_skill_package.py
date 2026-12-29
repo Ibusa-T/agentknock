@@ -16,11 +16,11 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agentknock import ops
-from agentknock._contract import AGY_BASE_SUBDIR
-from agentknock.core.registry import FileSystemAliasRegistry
+from wakebit import ops
+from wakebit._contract import AGY_BASE_SUBDIR
+from wakebit.core.registry import FileSystemAliasRegistry
 
-SKILL_DIR = ROOT / "skills" / "agentknock"
+SKILL_DIR = ROOT / "skills" / "wakebit"
 REFERENCES = SKILL_DIR / "references"
 MANIFESTS = (
     ROOT / ".claude-plugin" / "plugin.json",
@@ -51,7 +51,7 @@ def test_every_version_matches_pyproject():
     claude, market, agy = (json.loads(_read(path)) for path in MANIFESTS)
     found = [claude["version"], market["plugins"][0]["version"], agy["version"]]
     for path in _skill_files():
-        found += re.findall(r"agentknock==([^\s`]+)", _read(path))
+        found += re.findall(r"wakebit==([^\s`]+)", _read(path))
     assert len(found) >= 4
     assert set(found) == {version}
 
@@ -59,7 +59,7 @@ def test_every_version_matches_pyproject():
 def test_manifests_name_the_same_plugin():
     claude, market, agy = (json.loads(_read(path)) for path in MANIFESTS)
     entry = market["plugins"][0]
-    assert {claude["name"], entry["name"], agy["name"], market["name"]} == {"agentknock"}
+    assert {claude["name"], entry["name"], agy["name"], market["name"]} == {"wakebit"}
     assert entry["source"] == "./"
     assert claude["description"] == entry["description"] == agy["description"]
 
@@ -68,7 +68,7 @@ def test_skill_frontmatter():
     text = _read(SKILL_DIR / "SKILL.md")
     head = re.match(r"---\n(.*?)\n---\n", text, re.S)[1]
     meta = dict(line.split(": ", 1) for line in head.splitlines())
-    assert meta["name"] == "agentknock"
+    assert meta["name"] == "wakebit"
     assert 0 < len(meta["description"]) <= 1024
     assert len(text.splitlines()) <= 60
 
@@ -89,11 +89,11 @@ def test_skill_has_no_private_strings():
 
 
 def test_guides_use_only_commands_that_exist(capsys):
-    from agentknock import cli
+    from wakebit import cli
 
     used = set()
     for path in _skill_files():
-        used |= set(re.findall(r"agentknock==\S+ agentknock ([a-z]+)", _read(path)))
+        used |= set(re.findall(r"wakebit==\S+ wakebit ([a-z]+)", _read(path)))
     assert "op" in used
     for command in used:
         with pytest.raises(SystemExit) as stop:
@@ -168,6 +168,31 @@ def test_readme_leads_with_the_skill(name, heading, mac):
     assert "claude plugin" in section and "agy plugin" in section
 
 
+@pytest.mark.parametrize("name", ["README.md", "README.ja.md"])
+def test_readme_says_how_to_remove_the_old_plugin(name):
+    text = _read(ROOT / name)
+    assert "claude plugin uninstall agentknock@agentknock" in text
+    assert "agy plugin uninstall agentknock" in text
+    assert "claude plugin install wakebit@wakebit" in text
+
+
+def test_guides_show_the_header_that_the_code_writes():
+    """Line 1 has no product name now; older senders still put theirs in it."""
+    from wakebit.topics import format_topic_header
+
+    assert format_topic_header("t", 1, 6, "m") == "[topic=t turn=1/6 id=m]"
+    for name in ("from-agy.md", "from-claude.md"):
+        text = _flat(name)
+        assert "[topic=... turn=... id=...]" in text
+        assert "[agentknock topic=...]" in text
+
+
+def test_the_old_name_is_gone_from_the_skill():
+    for path in [*_skill_files(), *MANIFESTS]:
+        rest = _read(path).replace("[agentknock topic=...]", "").replace("called agentknock", "")
+        assert "agentknock" not in rest, path
+
+
 def _flat(name: str) -> str:
     return " ".join(_read(REFERENCES / name).split())
 
@@ -180,12 +205,12 @@ def test_agy_guide_says_claude_may_not_notice():
 
 def test_claude_guide_waits_for_mail_in_the_background(home, capsys):
     """The guide's own `wait` line runs, and the exit codes it names are real."""
-    from agentknock import cli
+    from wakebit import cli
 
     text = _flat("from-claude.md")
     assert "run_in_background" in text
     assert "Do not start a background watcher" not in text
-    line = re.search(r"^uvx \S+ \S+ agentknock (wait .*)$", _read(REFERENCES / "from-claude.md"), re.M)
+    line = re.search(r"^uvx \S+ \S+ wakebit (wait .*)$", _read(REFERENCES / "from-claude.md"), re.M)
     argv = line[1].replace("<your-id>", ME).split()
     with pytest.raises(SystemExit) as stop:
         cli.main([*argv, "--timeout", "0.05"])

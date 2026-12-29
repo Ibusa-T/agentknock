@@ -1,11 +1,11 @@
-# agentknock ワークフロー & 単体テスト仕様書 (`WORK_FLOW.md`)
+# wakebit ワークフロー & 単体テスト仕様書 (`WORK_FLOW.md`)
 
-> 注: v0.4 作業ツリーでは旧 v0.2 ルートモジュール (`console_injector.py` / `_contract.py` / `_registry.py` / `_watcher.py`) および `agentknock/_adapter.py` / `agentknock/_locale.py` を削除し、`agentknock.*` パッケージ単独構成へ整理済みです（PyPI 現行公開版は `v0.3.6`、v0.4 は未公開・保留中）。
+> 注: v0.4 作業ツリーでは旧 v0.2 ルートモジュール (`console_injector.py` / `_contract.py` / `_registry.py` / `_watcher.py`) および `agentknock/_adapter.py` / `agentknock/_locale.py` を削除し、`wakebit.*` パッケージ単独構成へ整理済みです（PyPI 現行公開版は `v0.3.6`、v0.4 は未公開・保留中）。
 
-- **対象パッケージ**: [`agentknock`](../agentknock/__init__.py) (公開 L3) + [`agentknock/cli.py`](../agentknock/cli.py) (`python -m agentknock watch`) + [`agentknock/mcp_server.py`](../agentknock/mcp_server.py) (MCP stdio) + [`agentknock/core/`](../agentknock/core/) (`mailbox.py`, `registry.py`, `probe.py`, `notifier.py`, `watcher.py`, `pathsafe.py`) + [`agentknock/adapters/`](../agentknock/adapters/) (`agy.py`, `callback.py`, `outbox.py`, `_win_console_ctypes.py`) + [`_win_console.pyx`](../_win_console.pyx) (nogil L0)
-- **連携**: `agentknock.core.notifier` (`WatchdogNotifier` / `PollingNotifier`) および `agentknock.core.watcher.ResidentWatcher.enqueue`（または外部ウォッチャ連携）
+- **対象パッケージ**: [`wakebit`](../wakebit/__init__.py) (公開 L3) + [`wakebit/cli.py`](../wakebit/cli.py) (`python -m wakebit watch`) + [`wakebit/mcp_server.py`](../wakebit/mcp_server.py) (MCP stdio) + [`wakebit/core/`](../wakebit/core/) (`mailbox.py`, `registry.py`, `probe.py`, `notifier.py`, `watcher.py`, `pathsafe.py`) + [`wakebit/adapters/`](../wakebit/adapters/) (`agy.py`, `callback.py`, `outbox.py`, `_win_console_ctypes.py`) + [`_win_console.pyx`](../_win_console.pyx) (nogil L0)
+- **連携**: `wakebit.core.notifier` (`WatchdogNotifier` / `PollingNotifier`) および `wakebit.core.watcher.ResidentWatcher.enqueue`（または外部ウォッチャ連携）
 - **対象環境**: Windows 10/11 + Python ≥ 3.10 (`uv run --offline --no-project`)
-- **D0 契約**: [`agentknock/_contract.py`](../agentknock/_contract.py) が型と不変条件を保持する
+- **D0 契約**: [`wakebit/_contract.py`](../wakebit/_contract.py) が型と不変条件を保持する
 
 ---
 
@@ -17,14 +17,14 @@ Antigravity CLI (`agy.exe`) は、別プロセスからメッセージファイ�
 
 初期（v0.1）では「送信者が直接 `CONIN$` を叩く」ため、送信者は実質的に受信者オーナーのキー入力なりすまし権限を得ていた。DESIGN-0001 以降はこれを**二段分離**とし、v0.3 以降で 4 拡張点 DI と型レベル制約へ昇華させている:
 
-- **送信側 (L3 `agentknock.send` / `AgentKnock.send`)** — P1 入力検査・alias 解決のうえ mailbox (`<Message-ID>.json` + `undelivered/<Message-ID>`) に `sender` フィールド付き JSON を投函するのみ。`sender` は送り手の自己申告ラベルで、暗号署名ではない (agentknock 内に `hmac` も `hashlib` も使われていない)。`CONIN$`・PID・Win32 層へは**静的閉包検査上**到達しない (R2)。
-- **受信側 (`ResidentWatcher` + `DeliveryAdapter`)** — 受信者自身のローカル常駐ウォッチャ (`python -m agentknock watch` 等) が `undelivered/` 生成イベントを検知し、`Mailbox.validate_marker` 検証後に**ローカル定数カタログ由来の起床ナッジ**だけを `CONIN$` に書き込んで自分自身を叩き起こす (`wake, not command`)。
+- **送信側 (L3 `wakebit.send` / `Wakebit.send`)** — P1 入力検査・alias 解決のうえ mailbox (`<Message-ID>.json` + `undelivered/<Message-ID>`) に `sender` フィールド付き JSON を投函するのみ。`sender` は送り手の自己申告ラベルで、暗号署名ではない (wakebit 内に `hmac` も `hashlib` も使われていない)。`CONIN$`・PID・Win32 層へは**静的閉包検査上**到達しない (R2)。
+- **受信側 (`ResidentWatcher` + `DeliveryAdapter`)** — 受信者自身のローカル常駐ウォッチャ (`python -m wakebit watch` 等) が `undelivered/` 生成イベントを検知し、`Mailbox.validate_marker` 検証後に**ローカル定数カタログ由来の起床ナッジ**だけを `CONIN$` に書き込んで自分自身を叩き起こす (`wake, not command`)。
 
 この結果、`CONIN$` に乗る文字列は常に受信側ローカル定数となり、`source: USER_EXPLICIT` としてタグ付けされてもなりすまし問題が発生しない (R2)。送信者が指定した本文は常に `<SYSTEM_MESSAGE>` の帰属可能チャネル (`sender` ラベル付き JSON) 経由でのみ届く。
 
 ### 1.2 ディレクトリ構造とファイルライフサイクル
 
-既定の基準は `~/.gemini/antigravity-cli/` (`AGY_BASE_SUBDIR`、`agentknock/_contract.py`)。各ディレクトリの既定の在りかはコード側 (`core/registry.py` の `DEFAULT_AGY_REGISTRY_DIR`、`core/mailbox.py` の `Mailbox.root_dir` と `FileSystemDeadLetterStore`、`core/watcher.py` の `ResidentWatcher.audit_log_path`) に定義されている。
+既定の基準は `~/.gemini/antigravity-cli/` (`AGY_BASE_SUBDIR`、`wakebit/_contract.py`)。各ディレクトリの既定の在りかはコード側 (`core/registry.py` の `DEFAULT_AGY_REGISTRY_DIR`、`core/mailbox.py` の `Mailbox.root_dir` と `FileSystemDeadLetterStore`、`core/watcher.py` の `ResidentWatcher.audit_log_path`) に定義されている。
 
 ```text
 ~/.gemini/antigravity-cli/
@@ -47,18 +47,18 @@ Antigravity CLI (`agy.exe`) は、別プロセスからメッセージファイ�
                     └── <Message-ID>.json       #   recipient の target_id 特定済みの場合の第一選択
 ```
 
-**監査ログの性質**: `audit.jsonl` の既定は `~/.gemini/antigravity-cli/audit.jsonl` (`ResidentWatcher.audit_log_path`、`agentknock/core/watcher.py`)。`_append_audit` は `open(path, "a")` で JSON を 1 行追記するだけで、**ハッシュ連鎖・署名・書き込み保護は無く**、同じ OS ユーザーの別プログラムは編集も削除もできる。したがって「改ざんが分かる (tamper-evident)」ような性質は持たない。また書き込みが `OSError` で失敗した場合、記録は黙って捨てられる (失敗自体はログに残らない)。記録される出来事は `WOKEN` / `CONSUMED` / `RETRY` / `DEFERRED` / `DEAD_LETTER` / `REAPED` (いずれも `watcher.py` 内の `_append_audit` 呼び出しから確認)。
+**監査ログの性質**: `audit.jsonl` の既定は `~/.gemini/antigravity-cli/audit.jsonl` (`ResidentWatcher.audit_log_path`、`wakebit/core/watcher.py`)。`_append_audit` は `open(path, "a")` で JSON を 1 行追記するだけで、**ハッシュ連鎖・署名・書き込み保護は無く**、同じ OS ユーザーの別プログラムは編集も削除もできる。したがって「改ざんが分かる (tamper-evident)」ような性質は持たない。また書き込みが `OSError` で失敗した場合、記録は黙って捨てられる (失敗自体はログに残らない)。記録される出来事は `WOKEN` / `CONSUMED` / `RETRY` / `DEFERRED` / `DEAD_LETTER` / `REAPED` (いずれも `watcher.py` 内の `_append_audit` 呼び出しから確認)。
 
 ### 1.3 シーケンス（二段分離フロー）
 
 送信側シーケンスと受信側シーケンスを分離する。両者は mailbox ファイル (`<Message-ID>.json` + `undelivered/<Message-ID>`) のみを共有し、プロセス間の同期チャネルを持たない。
 
-#### 1.3.a 送信側: `agentknock.send()` (L3 → Core L2 まで)
+#### 1.3.a 送信側: `wakebit.send()` (L3 → Core L2 まで)
 
 ```mermaid
 sequenceDiagram
     participant Sender as 送信元 (別窓 Claude / 別窓 Antigravity)
-    participant L3 as AgentKnock.send() [L3]
+    participant L3 as Wakebit.send() [L3]
     participant Reg as FileSystemAliasRegistry.resolve [L2]
     participant Probe as FileLockLivenessProbe.is_alive [L2]
     participant Box as Mailbox.post() [L2]
@@ -79,7 +79,7 @@ sequenceDiagram
     L3-->>Sender: message_id (str)
 ```
 
-**R2 構造保証**: この送信シーケンスおよび `agentknock` から `import` で辿れるパッケージ内閉包全体は、`_adapter`/`_win_console`/`_win_console_ctypes`/`CONIN$`/`AttachConsole`/`OpenProcess`/`GetProcessTimes`/`find_process_by_lock_path`/`inject_console_input_verified`/`_find_process_identity`/`_default_adapter` に静的閉包上到達しない (`agentknock.testing.assert_send_closure_cannot_reach` により `tests/test_d4_r2_r1_invariants.py`、`tests/test_t_c_adapters.py`、`tests/test_v031_toctou_security.py` で強制。なお意図的に起床を行う `run_op.run_send` はこの閉包外)。送信側は mailbox 書込のみで即時完了し、受信者プロセスへは一切接触しない。
+**R2 構造保証**: この送信シーケンスおよび `wakebit` から `import` で辿れるパッケージ内閉包全体は、`_adapter`/`_win_console`/`_win_console_ctypes`/`CONIN$`/`AttachConsole`/`OpenProcess`/`GetProcessTimes`/`find_process_by_lock_path`/`inject_console_input_verified`/`_find_process_identity`/`_default_adapter` に静的閉包上到達しない (`wakebit.testing.assert_send_closure_cannot_reach` により `tests/test_d4_r2_r1_invariants.py`、`tests/test_t_c_adapters.py`、`tests/test_v031_toctou_security.py` で強制。なお意図的に起床を行う `run_op.run_send` はこの閉包外)。送信側は mailbox 書込のみで即時完了し、受信者プロセスへは一切接触しない。
 
 #### 1.3.b 受信側: `ResidentWatcher.on_undelivered` (`WatchDaemon` → L2 → L1 → L0)
 
@@ -135,7 +135,7 @@ sequenceDiagram
     end
 ```
 
-**R2 構造保証**: 受信側は `ResidentWatcher` / `WatchDaemon` → `AgyDeliveryAdapter.wake` → `_win_console.inject_console_input_verified`（Cython `.pyd` または `agentknock/adapters/_win_console_ctypes.py`）の経路で `CONIN$` に触れるが、注入する `text` は `resolve_wake_prompt()` で解決されるローカル定数カタログ (`WAKE_NUDGE_CATALOG` / `WAKE_BODY_CATALOG` / `OUTPUT_DIRECTIVE_CATALOG`) 由来のみ。`msg_data` から導出・連結・補間しない (`tests/test_t3_security.py::test_r2_wake_prompt_never_derives_from_msg_data` が強制)。また、失敗時は `adapter.last_wake_detail` に `reason` / `win32_error` が保持され、`ResidentWatcher` が `audit.jsonl` の `RETRY` / `DEAD_LETTER` イベントへ `wake_reason` と `win32_error` を記録する（本文や起床ナッジ等の秘匿情報は記録しない）。
+**R2 構造保証**: 受信側は `ResidentWatcher` / `WatchDaemon` → `AgyDeliveryAdapter.wake` → `_win_console.inject_console_input_verified`（Cython `.pyd` または `wakebit/adapters/_win_console_ctypes.py`）の経路で `CONIN$` に触れるが、注入する `text` は `resolve_wake_prompt()` で解決されるローカル定数カタログ (`WAKE_NUDGE_CATALOG` / `WAKE_BODY_CATALOG` / `OUTPUT_DIRECTIVE_CATALOG`) 由来のみ。`msg_data` から導出・連結・補間しない (`tests/test_t3_security.py::test_r2_wake_prompt_never_derives_from_msg_data` が強制)。また、失敗時は `adapter.last_wake_detail` に `reason` / `win32_error` が保持され、`ResidentWatcher` が `audit.jsonl` の `RETRY` / `DEAD_LETTER` イベントへ `wake_reason` と `win32_error` を記録する（本文や起床ナッジ等の秘匿情報は記録しない）。
 
 **R1 保証**: 送信側 `send()` は `registry/<alias>.json` に opt-in 登録された受信者にしか到達できない。`list_recipients()` は (TTL 未失効 ∧ `probe.is_alive(target_id)` 生存) で絞り込み、`conversation_id` を返さない (`tests/test_d4_r2_r1_invariants.py::test_r1_list_recipients_filters_unregistered`)。
 
@@ -143,19 +143,19 @@ sequenceDiagram
 
 ## 2. コンポーネント（関数・クラス）仕様一覧
 
-### 2.1 L3 — 公開 API 面 (`agentknock/__init__.py`)
+### 2.1 L3 — 公開 API 面 (`wakebit/__init__.py`)
 
-`agentknock/__init__.py` の `__all__` は 6 個の公開シンボル (`AgentKnock`, `send`, `list_recipients`, `register_self`, `unregister_self`, `configure_default`) を提供する (`test_r2_public_namespace_only_send_list_recipients`)。
+`wakebit/__init__.py` の `__all__` は 6 個の公開シンボル (`Wakebit`, `send`, `list_recipients`, `register_self`, `unregister_self`, `configure_default`) を提供する (`test_r2_public_namespace_only_send_list_recipients`)。
 
 | # | クラス / 関数名 | 引数 | 戻り値 | 責務 | 層 | R2 到達性 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `AgentKnock.send` / `agentknock.send` | `recipient: str` (alias, 生 UUID 不可), `content: str`, `*, sender: str` | `str` (message_id) | P1 (`validate_content`) → `is_valid_alias` → `registry.resolve` → `mailbox.post` で mailbox にペアを生成。CONIN$ には到達不能 | L3 | **不到達** |
-| 2 | `AgentKnock.list_recipients` / `agentknock.list_recipients` | — | `list[Recipient]` (`{alias, role, capabilities}` のみ) | opt-in 台帳から (TTL 未失効 ∧ `probe.is_alive` 生存) のみ返却。`conversation_id` は漏洩しない | L3 (Core L2) | **不到達** |
-| 3 | `AgentKnock.register_self` / `agentknock.register_self` | `alias: str, target_id: str, *, role="", capabilities=None, ttl_sec=DEFAULT_TTL_SEC` | `None` | 台帳へ opt-in 自己広告を書き込む (`FileSystemAliasRegistry.register`) | L3 (Core L2) | **不到達** |
-| 4 | `AgentKnock.unregister_self` / `agentknock.unregister_self` | `alias: str` | `bool` | 台帳から自身を削除する Kill Switch (`FileSystemAliasRegistry.unregister`) | L3 (Core L2) | **不到達** |
-| 5 | `agentknock.configure_default` | `*, mailbox=None, registry=None, probe=None` | `None` | 既定 `AgentKnock` インスタンスを DI 再構成 | L3 | **不到達** |
+| 1 | `Wakebit.send` / `wakebit.send` | `recipient: str` (alias, 生 UUID 不可), `content: str`, `*, sender: str` | `str` (message_id) | P1 (`validate_content`) → `is_valid_alias` → `registry.resolve` → `mailbox.post` で mailbox にペアを生成。CONIN$ には到達不能 | L3 | **不到達** |
+| 2 | `Wakebit.list_recipients` / `wakebit.list_recipients` | — | `list[Recipient]` (`{alias, role, capabilities}` のみ) | opt-in 台帳から (TTL 未失効 ∧ `probe.is_alive` 生存) のみ返却。`conversation_id` は漏洩しない | L3 (Core L2) | **不到達** |
+| 3 | `Wakebit.register_self` / `wakebit.register_self` | `alias: str, target_id: str, *, role="", capabilities=None, ttl_sec=DEFAULT_TTL_SEC` | `None` | 台帳へ opt-in 自己広告を書き込む (`FileSystemAliasRegistry.register`) | L3 (Core L2) | **不到達** |
+| 4 | `Wakebit.unregister_self` / `wakebit.unregister_self` | `alias: str` | `bool` | 台帳から自身を削除する Kill Switch (`FileSystemAliasRegistry.unregister`) | L3 (Core L2) | **不到達** |
+| 5 | `wakebit.configure_default` | `*, mailbox=None, registry=None, probe=None` | `None` | 既定 `Wakebit` インスタンスを DI 再構成 | L3 | **不到達** |
 
-### 2.2 L2 — Core 純ファイル I/O (`agentknock/core/`)
+### 2.2 L2 — Core 純ファイル I/O (`wakebit/core/`)
 
 | # | モジュール・シンボル名 | 主な引数 | 戻り値 | 責務 | 層 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -169,7 +169,7 @@ sequenceDiagram
 | 13 | `core.mailbox.Mailbox` (`post`, `get_messages_dir`, `read_message`, `validate_marker`) | `root_dir=None, *, dead_letter_store=None, direct_mode=False` | `(str, Path)` / `Path` / `Optional[MessagePayload]` | `post` は P1 (`validate_content`) + `validate_sender` + P2 (`get_messages_dir`) 適用後に temp→rename 書き込み。`get_messages_dir` / `read_message`（`message_id` も）は P2 違反時 `ValueError`。`validate_marker` は安全識別子でない場合 `None` を返す（`ResidentWatcher` による隔離設計） | L2 |
 | 14 | `core.mailbox.FileSystemDeadLetterStore` | `*, agy_base_dir=None, brain_dir=None` | `tuple[Path, str]` | `quarantine()` で 2 段隔離（UUID 形式かつ安全な ID なら `tier=local`、特定不能時は `tier=central`） | L2 |
 
-### 2.3 L2 — i18n 起床ナッジ解決 (`agentknock/adapters/agy.py` 内 R2 境界)
+### 2.3 L2 — i18n 起床ナッジ解決 (`wakebit/adapters/agy.py` 内 R2 境界)
 
 `msg_data` を引数に取らないローカル専権解決。CONIN$ に書く文字列は必ずアダプタ内のローカル定数カタログ由来となる。
 
@@ -179,7 +179,7 @@ sequenceDiagram
 | 16 | `_normalize_locale` | `raw: Optional[str]` | `Optional[str]` | 前後空白除去・小文字化・`_`→`-` 正規化後にプライマリタグ（例: `ja-JP` → `ja`）を照合し、`SUPPORTED_LOCALES` 外は `None` |
 | 17 | `resolve_wake_prompt` | `*, wake_locale=None, output_locale=None` | `str` | 優先順位: env `CONINJECT_WAKE_LOCALE` / `CONINJECT_OUTPUT_LOCALE` → `CONINJECT_LOCALE` → コンストラクタ引数 (`wake_locale` / `output_locale`) → `'en'`（`output_locale` は解決済み `w_loc` へフォールバック）。不正コードは fail-closed で `'en'`。戻り値は必ずカタログ由来 |
 
-### 2.4 Core L2 — 受信側常駐ウォッチャ & 通知 (`agentknock/core/watcher.py`, `notifier.py`)
+### 2.4 Core L2 — 受信側常駐ウォッチャ & 通知 (`wakebit/core/watcher.py`, `notifier.py`)
 
 `ResidentWatcher` は `Notifier` (`WatchdogNotifier` / `PollingNotifier`) から `enqueue()` を受け、`DeliveryAdapter.wake(target_id)` を呼ぶ本番実行パイプライン。
 
@@ -189,9 +189,9 @@ sequenceDiagram
 | 19 | `ResidentWatcher.on_undelivered` | `undelivered_path: str\|Path` | `bool` | 同期エントリ: marker 残存確認 → in-memory cooldown (`_woken_at`) 重複抑止 → `mailbox.validate_marker(marker)` → 失敗時 dead_letter 隔離 → 成功時 `adapter.wake(cid)`（リトライ間でも marker 残存再確認）→ `consumes_marker_on_wake == True` のみ消費（`False` の `AgyDeliveryAdapter` では不消費・R-M1）→ `audit.jsonl` 追記 → 指数リトライ枯渇で dead_letter。オーナー待ちの理由 (`OWNER_BUSY_WAKE_REASONS`) なら隔離せず、すぐ `DEFERRED` とし、ワーカーが間隔を延ばしながら (最大 `max_backoff_sec`) 再確認 |
 | 20 | `ResidentWatcher.enqueue` | `undelivered_path` | `None` | 非同期キュー投入。バックグラウンドワーカーへ受け渡すだけ |
 | 21 | `ResidentWatcher.start` / `stop` | `timeout=2.0` | `None` | ワーカー・Reaper スレッド起動/停止 |
-| 22 | `notifier.create_notifier` (`WatchdogNotifier` / `PollingNotifier`) | `mode="auto", poll_interval_sec=0.5` | `Notifier` | env `AGENTKNOCK_NOTIFIER` / `AGENTKNOCK_POLL_INTERVAL_SEC` 対応。`watchdog` 未導入時は `PollingNotifier` へ自動フォールバック |
+| 22 | `notifier.create_notifier` (`WatchdogNotifier` / `PollingNotifier`) | `mode="auto", poll_interval_sec=0.5` | `Notifier` | env `WAKEBIT_NOTIFIER` / `WAKEBIT_POLL_INTERVAL_SEC` 対応（旧名 `AGENTKNOCK_NOTIFIER` / `AGENTKNOCK_POLL_INTERVAL_SEC` もフォールバックとして有効）。`watchdog` 未導入時は `PollingNotifier` へ自動フォールバック |
 
-### 2.5 L1 — アダプタ層 (`agentknock/adapters/`)
+### 2.5 L1 — アダプタ層 (`wakebit/adapters/`)
 
 公開アダプタは `agy.py` (`AgyDeliveryAdapter`, `AgyLockLivenessProbe`)、`callback.py` (`CallbackDeliveryAdapter`)、`outbox.py` (`OutboxDeliveryAdapter`, `ClaudeSessionLivenessProbe`)。（旧 `agentknock/_adapter.py` は v0.4 作業ツリーで削除済み。）
 
@@ -203,9 +203,9 @@ sequenceDiagram
 | 26 | `AgyDeliveryAdapter.wake` | `target_id: str` | `bool` | UUID 厳格検証 → `_find_process_identity` → `_inject(pid, resolve_wake_prompt(...), expected_start_time=start_time)`。見つからない・曖昧な場合は `"lock_file_missing"` / `"lock_holder_not_found_or_ambiguous"` を `last_wake_detail` に記録し fail-closed。**A1/R2 不変条件**: 引数は `target_id` のみ | L1 |
 | 27 | `AgyLockLivenessProbe.is_alive` | `target_id: str` | `bool` | UUID 厳格一致 + `find_process_by_lock_path` によるプロセス生存・イメージ名検証（`_win_console` 不在時は fail-closed `False`） | L1 → L0 |
 
-### 2.6 L0 — ネイティブ Cython 拡張 (`_win_console.pyx`) / ctypes フォールバック (`agentknock/adapters/_win_console_ctypes.py`)
+### 2.6 L0 — ネイティブ Cython 拡張 (`_win_console.pyx`) / ctypes フォールバック (`wakebit/adapters/_win_console_ctypes.py`)
 
-Cython 拡張 `_win_console.pyx` (GIL 完全解放 `with nogil:`、`<windows.h>` / `<restartmanager.h>` 直叩き) を優先ロードし、未コンパイル環境では純 Python の `agentknock/adapters/_win_console_ctypes.py` に自動フォールバックする。v0.3.1 の TOCTOU (PID 再利用) 対策（4 点検証・HANDLE ピニング・fail-closed 設計）に加え、v0.3.4 では両バックエンドとも User-Typing Collision Guard (`respect_user_typing=True`) を実装する。
+Cython 拡張 `_win_console.pyx` (GIL 完全解放 `with nogil:`、`<windows.h>` / `<restartmanager.h>` 直叩き) を優先ロードし、未コンパイル環境では純 Python の `wakebit/adapters/_win_console_ctypes.py` に自動フォールバックする。v0.3.1 の TOCTOU (PID 再利用) 対策（4 点検証・HANDLE ピニング・fail-closed 設計）に加え、v0.3.4 では両バックエンドとも User-Typing Collision Guard (`respect_user_typing=True`) を実装する。
 
 | # | 関数名 | 引数 | 戻り値 | 責務 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -214,14 +214,14 @@ Cython 拡張 `_win_console.pyx` (GIL 完全解放 `with nogil:`、`<windows.h>`
 | 36 | `_win_console.find_pid_by_lock_path` | `lock_path: str, allowed_images=None` | `Optional[int]` | `find_process_by_lock_path` の互換ラッパ (PID のみ返却) |
 | 37 | `_win_console.inject_console_input` | `target_pid: int, text="進めて", send_enter=True, submit_delay_sec=0.08, *, expected_start_time=None, allowed_images=None, respect_user_typing=True` | `bool` | 互換 API (v0.3.1 以降は `expected_start_time` 必須。未指定または `<= 0` の場合は即時 `False` の fail-closed。`respect_user_typing=True` を `inject_console_input_verified` へ引き渡す) |
 
-### 2.7 MCP stdio サーバ (`agentknock/mcp_server.py`)
+### 2.7 MCP stdio サーバ (`wakebit/mcp_server.py`)
 
 | # | 関数名 | 引数 | 戻り値 | 責務 |
 | :--- | :--- | :--- | :--- | :--- |
 | 38 | `dispatch_mcp_tool` | `name: str, arguments: Optional[dict]` | `Any` | MCP ツール呼び出しディスパッチ (`send`, `list_recipients`, `register_self`, `unregister_self`)。**`additionalProperties: false`** を schema 層で強制し、未宣言フィールドを機械的に拒否する |
-| 39 | `run_stdio_server` | - | - | `python -m agentknock.mcp_server` で起動する stdio トランスポート。公開ツールは上記 4 ツール (`MCP_TOOLS_SCHEMA`) |
+| 39 | `run_stdio_server` | - | - | `python -m wakebit.mcp_server` で起動する stdio トランスポート。公開ツールは上記 4 ツール (`MCP_TOOLS_SCHEMA`) |
 
-### 2.8 契約・定数 (`agentknock/_contract.py`) & R2 静的検査ヘルパ (`agentknock/testing.py`)
+### 2.8 契約・定数 (`wakebit/_contract.py`) & R2 静的検査ヘルパ (`wakebit/testing.py`)
 
 D0 の正本契約および静的検証ユーティリティ。
 
@@ -233,7 +233,7 @@ D0 の正本契約および静的検証ユーティリティ。
 | 43 | `Capabilities` / `RegistryEntry` / `Recipient` / `MessagePayload` | `TypedDict` | 契約スキーマ（`Recipient` は `conversation_id` を含まない） |
 | 44 | `DeliveryAdapter` / `LivenessProbe` / `AliasRegistry` / `Notifier` / `DeadLetterStore` | `Protocol` | 4 拡張点 Protocol + Dead-Letter 隔離契約 |
 | 45 | `testing.assert_send_cannot_reach` | 関数 | 単一関数/クラスメソッド (`entry_class=...`) 本文の AST 検査＋`__import__`/`importlib` 動的 import 検査（浅い検査） |
-| 46 | `testing.assert_send_closure_cannot_reach` | 関数 | `agentknock.*` import 閉包のモジュールレベル実行文＋名前一致到達関数/メソッド本文を検査（禁止シンボル、動的 import、`CONIN$` 文字列定数。`run_op.run_send` は意図的 wake 経路のため閉包外） |
+| 46 | `testing.assert_send_closure_cannot_reach` | 関数 | `wakebit.*` import 閉包のモジュールレベル実行文＋名前一致到達関数/メソッド本文を検査（禁止シンボル、動的 import、`CONIN$` 文字列定数。`run_op.run_send` は意図的 wake 経路のため閉包外） |
 
 ---
 
@@ -259,9 +259,9 @@ D0 の正本契約および静的検証ユーティリティ。
 
 | テスト名 | 観点 | 期待 |
 | :--- | :--- | :--- |
-| `test_r2_send_callgraph_no_win_console_conin` | `assert_send_closure_cannot_reach` で `agentknock.send` / `AgentKnock.send` / `Mailbox.post` / `FileSystemAliasRegistry.resolve` / `FileLockLivenessProbe.is_alive` および `agentknock.*` import 閉包を解析。`DEFAULT_FORBIDDEN_SYMBOLS`（`_adapter`, `_default_adapter`, `_win_console` 等）や `CONIN$` 文字列、動的 import (`__import__` / `importlib` / `import_module`) に到達しないこと | 禁止集合・動的 import への到達なし |
-| `test_r2_send_with_win_console_unavailable` | `sys.modules` から `_win_console` を削除後に `from agentknock import send` が ImportError にならない | import 成功 (= L0 非依存) |
-| `test_r2_public_namespace_only_send_list_recipients` | `set(dir(agentknock)) - 内部名 == {"AgentKnock", "send", "list_recipients", "register_self", "unregister_self", "configure_default"}` | 公開ファサード 6 シンボルのみ |
+| `test_r2_send_callgraph_no_win_console_conin` | `assert_send_closure_cannot_reach` で `wakebit.send` / `Wakebit.send` / `Mailbox.post` / `FileSystemAliasRegistry.resolve` / `FileLockLivenessProbe.is_alive` および `wakebit.*` import 閉包を解析。`DEFAULT_FORBIDDEN_SYMBOLS`（`_adapter`, `_default_adapter`, `_win_console` 等）や `CONIN$` 文字列、動的 import (`__import__` / `importlib` / `import_module`) に到達しないこと | 禁止集合・動的 import への到達なし |
+| `test_r2_send_with_win_console_unavailable` | `sys.modules` から `_win_console` を削除後に `from wakebit import send` が ImportError にならない | import 成功 (= L0 非依存) |
+| `test_r2_public_namespace_only_send_list_recipients` | `set(dir(wakebit)) - 内部名 == {"Wakebit", "send", "list_recipients", "register_self", "unregister_self", "configure_default"}` | 公開ファサード 6 シンボルのみ |
 
 ### 3.3 【カテゴリ 2】R1 opt-in 台帳絞り込み (`tests/test_d4_r2_r1_invariants.py`)
 
@@ -292,15 +292,15 @@ D0 の正本契約および静的検証ユーティリティ。
 | `test_sender_format_only_default` / `test_sender_allowlist_enforced` | `Mailbox` の `validate_sender` 形式検査（`user` 拒否含む）・`CONINJECT_ALLOWED_SENDERS` 強制 | 不正/非所属 sender 拒否 |
 | `test_validate_and_load_rejects_bad_sender` / `test_create_rejects_bad_sender` | 不正 sender を含む JSON は `Mailbox.validate_marker` で `None` 返却、`Mailbox.post` は `ValueError` | 隔離 / 例外送出 |
 | `test_title_attributed_and_sanitized` | `messageTitle` が `"[sender-supplied] <sanitized>"` 形式で記録、制御文字除去・長さ 120 クリップ | 帰属明示＋サニタイズ済み |
-| P1 (`validate_content`) | `AgentKnock.send` / `Mailbox.post` で非 `str` または空白のみの `content` を拒否 | 宛先解決前に `ValueError`（`run_op.py` では `ok:false`, `error_type:"ValueError"`） |
+| P1 (`validate_content`) | `Wakebit.send` / `Mailbox.post` で非 `str` または空白のみの `content` を拒否 | 宛先解決前に `ValueError`（`run_op.py` では `ok:false`, `error_type:"ValueError"`） |
 | P2 (`core.pathsafe`) | `core` 層の単一パス識別子 `^[a-zA-Z0-9_-]{1,128}$` + `resolve().is_relative_to()` 境界検査 | `Mailbox.get_messages_dir`/`read_message`・`registry.register` は `ValueError`、`validate_marker` は `None`、`FileLockLivenessProbe.is_alive` は `False`（非 UUID ID は許容） |
 
 ### 3.7 【カテゴリ 6】実機 E2E テスト（`WatchDaemon` 経由）
 
 | テスト観点 | 手順 | 期待 |
 | :--- | :--- | :--- |
-| 送信側のみ: `send()` が mailbox を正しく生成 | `agentknock.register_self(alias, cid, role=...)` 後 `agentknock.send(alias, "hello", sender="claude-code")` | 戻り値は `<Message-ID>`、`messages/<Message-ID>.json` と `undelivered/<Message-ID>` が生成される |
-| 受信側常駐: `WatchDaemon` で自動起床 | `uv run --offline --no-project python -m agentknock watch --target <alias> --adapter agy` 起動中に `agentknock.send(...)` | 数秒以内に `AgyDeliveryAdapter.wake` 実行、`audit.jsonl` に `WOKEN` 記録、受信側が R-M1 に従い消費・`read.json` 更新 |
+| 送信側のみ: `send()` が mailbox を正しく生成 | `wakebit.register_self(alias, cid, role=...)` 後 `wakebit.send(alias, "hello", sender="claude-code")` | 戻り値は `<Message-ID>`、`messages/<Message-ID>.json` と `undelivered/<Message-ID>` が生成される |
+| 受信側常駐: `WatchDaemon` で自動起床 | `uv run --offline --no-project python -m wakebit watch --target <alias> --adapter agy` 起動中に `wakebit.send(...)` | 数秒以内に `AgyDeliveryAdapter.wake` 実行、`audit.jsonl` に `WOKEN` 記録、受信側が R-M1 に従い消費・`read.json` 更新 |
 | dead-letter 隔離 (指数バックオフ枯渇) | PID が見つからない状態で `undelivered/<Message-ID>` を処理 | `max_attempts=5` 後に tier=local の `dead_letter/<Message-ID>.json` に `os.replace` 隔離 + audit に `DEAD_LETTER` 記録 |
 | オーナー待ち (`tests/test_watch_owner_busy.py`) | 許可画面の表示中、または入力中に `undelivered/<Message-ID>` を処理 | `dead_letter` に移さず marker を残し、audit に `DEFERRED` を 1 回記録。用が済んだら `WOKEN`、受信側が先に読めば `CONSUMED` |
 
@@ -325,8 +325,8 @@ D0 の正本契約および静的検証ユーティリティ。
 自由文字列を CLI フラグで直接注入する方式は廃止済みです。送信者は Python API 経由で `sender` フィールド付きの JSON (暗号署名ではない) を投函します。
 
 ```python
-import agentknock
-msg_id = agentknock.send(
+import wakebit
+msg_id = wakebit.send(
     recipient="agent-a",                   # alias (生 UUID 不可)
     content="こんにちは、進捗を共有します。",
     sender="claude-code",                  # ALIAS_PATTERN 必須 (user 不可)
@@ -341,17 +341,17 @@ print(msg_id)
 MCP クライアント (agy.exe 等) から接続する場合:
 
 ```powershell
-uv run --offline --no-project python -m agentknock.mcp_server
+uv run --offline --no-project python -m wakebit.mcp_server
 ```
 
 公開ツール: `send`, `list_recipients`, `register_self`, `unregister_self` の 4 ツール。
 
-### 4.3 受信常駐デーモン起動 (`agentknock.cli`)
+### 4.3 受信常駐デーモン起動 (`wakebit.cli`)
 
 ※旧 `console_injector.py` CLI（`doctor` / `--undelivered-file` / `--mcp-stdio`）は v0.4 作業ツリーで廃止・削除されました。運用ステータス確認・送信・既読消費・読み取り専用診断は `run_op.py`（`status` / `send` / `ack` / `doctor`、`run_op.py doctor` が旧 `doctor` の後継）を使用します。
 
 ```powershell
-uv run --offline --no-project python -m agentknock watch `
+uv run --offline --no-project python -m wakebit watch `
   --target <alias-or-uuid> `
   --adapter agy `
   --wake-locale ja --output-locale ja
@@ -359,7 +359,7 @@ uv run --offline --no-project python -m agentknock watch `
 
 単発テスト用途で 1 件処理後に終了したい場合は `--once` を付与します（旧 `--undelivered-file` の代替用途）。
 
-### 4.4 i18n 環境変数 (優先順位 / `agentknock/adapters/agy.py`)
+### 4.4 i18n 環境変数 (優先順位 / `wakebit/adapters/agy.py`)
 
 | 変数 | 影響 | 優先度 (高→低) |
 | :--- | :--- | :--- |
@@ -376,7 +376,7 @@ uv run --offline --no-project python -m agentknock watch `
 受信者 (agy.exe 等) は自身を台帳に登録することで初めて `list_recipients()` に surface する:
 
 ```python
-from agentknock import register_self, unregister_self
+from wakebit import register_self, unregister_self
 register_self(
     alias="agent-a",
     target_id="123e4567-e89b-12d3-a456-426614174000",

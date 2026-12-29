@@ -3,7 +3,7 @@ T3 セキュリティテスト（S1 で旧 console_injector 依存から新経�
 
 - wake 系3件: ResidentWatcher + AgyDeliveryAdapter の組合せで検査する
   (旧: console_injector.on_undelivered_file_created -> _adapter._default_adapter)。
-- sender / title 系5件: agentknock.core.mailbox の validate_sender / Mailbox.post /
+- sender / title 系5件: wakebit.core.mailbox の validate_sender / Mailbox.post /
   Mailbox.validate_marker に対して検査する (旧: console_injector.create_external_message 等)。
 
 等価でない点（旧 create_external_message の UUID 厳格検証など）は
@@ -14,9 +14,9 @@ import uuid
 
 import pytest
 
-from agentknock.adapters.agy import WAKE_NUDGE_CATALOG, AgyDeliveryAdapter
-from agentknock.core.mailbox import Mailbox, validate_sender
-from agentknock.core.watcher import ResidentWatcher
+from wakebit.adapters.agy import WAKE_NUDGE_CATALOG, AgyDeliveryAdapter
+from wakebit.core.mailbox import Mailbox, validate_sender
+from wakebit.core.watcher import ResidentWatcher
 
 _VALID_START_TIME = 134391280290210460
 _PWN_SENTINELS = (

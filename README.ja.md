@@ -1,4 +1,4 @@
-# agentknock
+# wakebit_
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
 
@@ -7,7 +7,7 @@
 
 [English](./README.md) | **日本語**
 
-**agentknock** は、同じ PC の AI エージェント同士が連絡できるようにするスキルです。プラグインを入れて「coder にテストを頼んで」と言うと、別の画面で待っている Antigravity CLI（`agy`）にメッセージが届き、動き出します。すべて PC の中で完結し、クラウドもサーバーもアカウントも要りません。
+**wakebit_** は、同じ PC の AI エージェント同士が連絡できるようにするスキルです。プラグインを入れて「coder にテストを頼んで」と言うと、別の画面で待っている Antigravity CLI（`agy`）にメッセージが届き、動き出します。すべて PC の中で完結し、クラウドもサーバーもアカウントも要りません。
 
 ---
 
@@ -18,20 +18,22 @@
 **Claude Code**
 
 ```bash
-claude plugin marketplace add Ibusa-T/agentknock@skil-windows
-claude plugin install agentknock@agentknock
+claude plugin marketplace add Ibusa-T/wakebit@skil-windows
+claude plugin install wakebit@wakebit
 ```
 
 **Antigravity CLI（`agy`）**
 
 ```bash
-git clone -b skil-windows https://github.com/Ibusa-T/agentknock
-agy plugin install ./agentknock
+git clone -b skil-windows https://github.com/Ibusa-T/wakebit
+agy plugin install ./wakebit
 ```
+
+以前の名前は agentknock です。古いプラグインを入れている人は、先に外してください。Claude Code は `claude plugin uninstall agentknock@agentknock`、`agy` は `agy plugin uninstall agentknock` です。登録した名前とメッセージは、そのまま残ります。
 
 開いているエージェントは、起動し直してください。次に、連絡を受けたい画面ごとに、こう頼みます。
 
-> agentknock に「coder」という名前で登録して。
+> wakebit に「coder」という名前で登録して。
 
 別の画面では、こう頼みます。
 
@@ -40,12 +42,12 @@ agy plugin install ./agentknock
 | 送り手 → 受け手 | 動き |
 |---|---|
 | agy → agy、Claude Code → agy | 届けて、待っている `agy` を起こす |
-| agy → Claude Code | 届ける。Claude Code は、裏で到着を待っている間（`agentknock wait`）か、自分の受信箱を見たときに気づく |
+| agy → Claude Code | 届ける。Claude Code は、裏で到着を待っている間（`wakebit wait`）か、自分の受信箱を見たときに気づく |
 | Claude Code → Claude Code | 対象外。Claude Code の SendMessage を使う |
 
 **任意の設定:** 同じ Claude Code のセッションを使い続ける人は、その ID を `~/.gemini/antigravity-cli/claude_ids.json` に `["<セッション ID>"]` の形で書いておけます。登録した名前が消えても、相手が Claude Code だと必ずわかります。このファイルが無くても、名前を登録すれば使えます。
 
-agentknock は、送り手の文章を相手の画面に打ち込みません。入力欄が空のときだけ、決まった合図を1つ打ちます。名前の登録は本人確認ではありません。あなたの権限で動くプログラムなら、登録も、受信箱への書き込みもできます。詳しくは [Message format and trust limits](./docs/messages-and-trust.md)（英語）を見てください。
+wakebit は、送り手の文章を相手の画面に打ち込みません。入力欄が空のときだけ、決まった合図を1つ打ちます。名前の登録は本人確認ではありません。あなたの権限で動くプログラムなら、登録も、受信箱への書き込みもできます。詳しくは [Message format and trust limits](./docs/messages-and-trust.md)（英語）を見てください。
 
 ここから下は、自分のコードから使う人向けの説明です。
 
@@ -53,9 +55,9 @@ agentknock は、送り手の文章を相手の画面に打ち込みません。
 
 ## ライブラリとして使う
 
-ライブラリとしての **agentknock** は、**デスクトップ・マルチエージェント連携のための単体 OSS トランスポート層**です: *通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
+ライブラリとしての **wakebit_**（パッケージ・CLI 名: **`wakebit`**）は、**Windows 上ですでに動いている改変不能なコンソール AI エージェントを起こすための、デスクトップ・マルチエージェント連携用 OSS トランスポート層**です（Android の目覚ましアプリやスリープ防止ツールなど、同名の別ソフトウェアとは無関係です）。*通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
 
-core は**純 Python・外部依存なし**で動作します。`pip install agentknock` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントがメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。起こす操作自体は Windows 専用）は標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
+core は**純 Python・外部依存なし**で動作します。`pip install wakebit` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントがメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。起こす操作自体は Windows 専用）は標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
 
 これは**キー入力自動化ではありません**。(a) 改変できず、(b) `stdin` しか読まず、(c) アイドル／バックグラウンドにあり、(d) 人間の前面セッションを妨げずに到達しなければならない——そういうエージェントのための、**欠けていた配送チャネル**です。メッセージキューは*協調的な購読者*を前提とし、RPA/`pyautogui` は*前面ウィンドウ*を前提とします。本ツールはそのどちらも前提にしません。
 
@@ -63,8 +65,8 @@ core は**純 Python・外部依存なし**で動作します。`pip install age
 
 ## この README は誰のためか
 
-- **OSS 利用者** — コード・LLM function call・MCP ツールから agentknock で*送信する*人またはエージェント。まず **[Install & Quickstart](#install--quickstart-qs1)** を、次に **[公開 API](#公開-api利用者向け)** を読んでください。
-- **アダプタ作者** — `agy.exe` 以外の新しいターゲットエージェントへ agentknock を拡張する人。**[capability contract](#アダプタ作者向け-capability-contract)** と **[Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md)** を読んでください。
+- **OSS 利用者** — コード・LLM function call・MCP ツールから wakebit で*送信する*人またはエージェント。まず **[Install & Quickstart](#install--quickstart-qs1)** を、次に **[公開 API](#公開-api利用者向け)** を読んでください。
+- **アダプタ作者** — `agy.exe` 以外の新しいターゲットエージェントへ wakebit を拡張する人。**[capability contract](#アダプタ作者向け-capability-contract)** と **[Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md)** を読んでください。
 
 両読者は以下のセクション——セキュリティ不変条件、マーカー・ライフサイクル、運用ガイド、脅威モデル——を共通して読んでください。
 
@@ -76,9 +78,9 @@ core は**純 Python・外部依存なし**で動作します。`pip install age
 
 | インストール形態 | 外部依存 | 同梱されるもの |
 |:---|:---|:---|
-| `pip install agentknock` | **なし**（標準ライブラリのみ） | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe` に加え、pure-Python `ctypes` 実装の `AgyDeliveryAdapter`（`AttachConsole` + `WriteConsoleInputW` → `CONIN$` 注入）と `AgyLockLivenessProbe`（Restart Manager API）を標準同梱（コンパイラ不要。起こす操作・プローブは Windows 専用）。 |
-| `pip install "agentknock[watch]"` | `watchdog>=4.0` | ...＋ `WatchdogNotifier`（Windows: `ReadDirectoryChangesW`、Linux: `inotify`、macOS: `FSEvents`）。`watchdog` が import できない環境では自動で `PollingNotifier` にフォールバック。 |
-| `pip install "agentknock[win32]"` | **なし**（互換用空 extra） | `pip install agentknock` と同一（`win32 = []` は互換性のための空の extra。`AgyDeliveryAdapter` と `AgyLockLivenessProbe` はコンパイラ不要で標準同梱済み）。 |
+| `pip install wakebit` | **なし**（標準ライブラリのみ） | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe` に加え、pure-Python `ctypes` 実装の `AgyDeliveryAdapter`（`AttachConsole` + `WriteConsoleInputW` → `CONIN$` 注入）と `AgyLockLivenessProbe`（Restart Manager API）を標準同梱（コンパイラ不要。起こす操作・プローブは Windows 専用）。 |
+| `pip install "wakebit[watch]"` | `watchdog>=4.0` | ...＋ `WatchdogNotifier`（Windows: `ReadDirectoryChangesW`、Linux: `inotify`、macOS: `FSEvents`）。`watchdog` が import できない環境では自動で `PollingNotifier` にフォールバック。 |
+| `pip install "wakebit[win32]"` | **なし**（互換用空 extra） | `pip install wakebit` と同一（`win32 = []` は互換性のための空の extra。`AgyDeliveryAdapter` と `AgyLockLivenessProbe` はコンパイラ不要で標準同梱済み）。 |
 
 `[watch]` はオプションで、`[win32]` は互換性のための空 extra として残しています。**core 機能は extra なしで全て動き、C コンパイラも不要です**。
 
@@ -90,13 +92,13 @@ core は**純 Python・外部依存なし**で動作します。`pip install age
 
 ```python
 from pathlib import Path
-import agentknock
-from agentknock.adapters.callback import CallbackDeliveryAdapter
-from agentknock.cli import WatchDaemon
-from agentknock.core.mailbox import Mailbox
+import wakebit
+from wakebit.adapters.callback import CallbackDeliveryAdapter
+from wakebit.cli import WatchDaemon
+from wakebit.core.mailbox import Mailbox
 
 # 1. 自分自身を alias + 安定 target id で自己広告（opt-in R1）
-agentknock.register_self("hello-recv", target_id="recv-1", role="greeter")
+wakebit.register_self("hello-recv", target_id="recv-1", role="greeter")
 
 # 2. 起床コールバックを定義
 # 【A1 型レベル R2 保証】: wake は target_id のみを受け取ります（1ビットの呼び鈴原則）。
@@ -127,20 +129,20 @@ finally:
 **送信側** (`send.py`、別ターミナルで):
 
 ```python
-import agentknock
-from agentknock.core.probe import AlwaysAliveProbe
+import wakebit
+from wakebit.core.probe import AlwaysAliveProbe
 
 # 既定の LivenessProbe（FileLockLivenessProbe）は <presence_dir>/<target_id>.lock が
 # 存在する場合のみ生存と判定します。この単体例ではロックファイルを作らないため、
 # AlwaysAliveProbe に切り替えます（受信側の事前登録は引き続き必要です）。
-agentknock.configure_default(probe=AlwaysAliveProbe())
+wakebit.configure_default(probe=AlwaysAliveProbe())
 
 # 1. 到達可能な相手を発見する（R1: opt-in 台帳 ＋ 生存性）
-for r in agentknock.list_recipients():
+for r in wakebit.list_recipients():
     print(r["alias"], r["role"], r["capabilities"])
 
 # 2. その alias に JSON メッセージを送る
-msg_id = agentknock.send(
+msg_id = wakebit.send(
     recipient="hello-recv",
     content="hello from the OSS Quickstart",
     sender="quickstart-sender",
@@ -173,10 +175,10 @@ python send.py
 
 ```bash
 # Antigravity (agy.exe) ターゲットを監視し、フォーカスを奪わずに CONIN$ 起床:
-python -m agentknock watch --target <alias-or-uuid> --adapter agy
+python -m wakebit watch --target <alias-or-uuid> --adapter agy
 
 # カスタム配送アダプタとポーリング通知バックエンドで監視:
-python -m agentknock watch --target my-agent --adapter callback --notifier polling --poll-interval 0.5
+python -m wakebit watch --target my-agent --adapter callback --notifier polling --poll-interval 0.5
 ```
 
 | オプション | 説明 | 既定値 |
@@ -191,12 +193,12 @@ python -m agentknock watch --target my-agent --adapter callback --notifier polli
 | `--audit-log` | `audit.jsonl` のカスタムパス（ウォッチャが 1 イベント 1 行で追記） | `~/.gemini/antigravity-cli/audit.jsonl` |
 | `--once` | 最初のメッセージを起床処理した後に終了（テスト/CI用） | False |
 
-### 1回の操作を1つのコマンドで（`agentknock op`）
+### 1回の操作を1つのコマンドで（`wakebit op`）
 
-`agentknock op` は、JSON ファイルに書いた操作を1つ実行し、結果を1行の JSON で返します。`ok` が true なら終了コードは 0 です。
+`wakebit op` は、JSON ファイルに書いた操作を1つ実行し、結果を1行の JSON で返します。`ok` が true なら終了コードは 0 です。
 
 ```bash
-agentknock op --payload request.json
+wakebit op --payload request.json
 ```
 
 ```json
@@ -209,17 +211,29 @@ agentknock op --payload request.json
 
 ### スキルを使うエージェントの場合
 
-[スキル](#スキルを入れる)を使うエージェントには、この常駐ウォッチャは要りません。送り手が、投函と起こす操作を1つのコマンド（`agentknock op`）で行います。常駐ウォッチャは、自分のプログラムから使う場合と、起こさずに投函されたメッセージのためのものです。エージェント向けの細かい決まりは [`docs/AGENTS.ja.md`](./docs/AGENTS.ja.md) にあります。
+[スキル](#スキルを入れる)を使うエージェントには、この常駐ウォッチャは要りません。送り手が、投函と起こす操作を1つのコマンド（`wakebit op`）で行います。常駐ウォッチャは、自分のプログラムから使う場合と、起こさずに投函されたメッセージのためのものです。エージェント向けの細かい決まりは [`docs/AGENTS.ja.md`](./docs/AGENTS.ja.md) にあります。
 
 ---
 
-## ランチャー型オーケストレーターとの違い
+## ローカルで動く似たツールとの違い
 
-デスクトップ・マルチエージェント分野は活発です（例: [hcom]、CLI Agent Orchestrator、agentpipe）。それらは**ランチャー・ラッパー型**です: エージェントを*それら経由で*起動し（`hcom agy`）、ツールが作成した PTY を所有して最初からフックを仕込みます。それらが起こせるのは**自分自身が起動したエージェントだけ**で、Windows では*自前の* ConPTY に書き込む方式であり、自分が作っていないコンソールへ attach することはありません。
+自分の PC で動くコーディングエージェント同士をつなぐツールは、いくつもあります。以下は、各プロジェクトの README（agentchattr はソースコードも）を 2026-12-30 に読んで確認した内容です。どれも更新が速いので、最新の状態は各プロジェクトで確かめてください。
 
-agentknock はその**補完的な半分**、すなわち **attach-to-existing（既存プロセスへの後付け attach）**です。エージェントは**普通に**起動されており——ラッパー無し・フック無し・再起動無し——agentknock はその既に動いている改変不能なプロセスを opt-in `AliasRegistry` エントリから見つけ、内部 target id を解決し、差し替え可能な `DeliveryAdapter` を通じて到達します。すべてのエージェントをラッパー経由で再起動できるなら、ランチャーを使ってください。**既に動いていて、改変も再起動もできない**エージェントに到達する必要があるなら、そこが agentknock の埋めるギャップです。両者は競合ではなく補完です。
+- **[hcom]** は、wakebit よりずっと多機能です。15 種類のツールへの対応、端末上のダッシュボード、監視、イベントの購読、エージェントの起動、別のマシンとの連携があります。`hcom` を前に付けて起動したエージェント（`hcom agy`）には、フックがメッセージを自動で届け、待機中でも起こします。付けずに起動したツールも、中で `hcom start` を実行すれば参加でき、その場合の受け取りは `hcom listen` による手動です。
+- **[agmsg]** は、ローカルの SQLite ファイルでメッセージを受け渡します。各エージェントにスキルとフックを入れて使います。Antigravity での既定は、ターンの間にフックが受信箱を確認する方式で、メッセージは次にやり取りするまで待ちます。
+- **[agentchattr]** は、人とエージェントが @メンションで呼び合う、ローカルのチャットサーバーです。エージェントをラッパー経由で起動し、メンションされると、その端末にプロンプトを入力します。Windows では wakebit と同じくコンソール入力を使います。入力するのは、チャンネルを読んで対応するよう求める文です。
+
+wakebit ができることは、もっと少なめです。手紙を届けて、1 ビットの呼び鈴を鳴らします。
+
+- **Windows では、普通に起動した `agy` を起こせます。** ラッパーもフックも要らず、待機中でも起こせます。必要なのは、エージェントを別名で登録しておくことだけです。今のところ、起こせるのは Windows の `agy` だけです。Claude Code のセッションは、手紙を受け取れますが、起こせません。
+- **呼び鈴に指示は載りません。** `DeliveryAdapter.wake()` は文字列を受け取らないので、入力される文を送信者が選ぶことはできません。手紙は別に、`sender` ラベル（自己申告・検証なし）の付いた JSON ファイルで届きます。
+- **使っている人に割り込みません。** 既定では、人が入力している間は待ち、それでも続いていれば起こすのを見送ります。`agy` が許可の確認画面を出している間も鳴らしません。どちらの場合も、手紙は受信箱に残ります。
+
+多くのツールへの対応、ダッシュボード、別のマシンとの連携が欲しくて、ランチャー経由の起動で構わないなら、hcom のほうが向いています。Windows ですでに動いている `agy` に、起動のしかたを変えずに届けたいなら、wakebit を試してください。用途が重なる部分も、補い合う部分もあります。
 
 [hcom]: https://github.com/aannoo/hcom
+[agmsg]: https://github.com/fujibee/agmsg
+[agentchattr]: https://github.com/bcurts/agentchattr
 
 ---
 
@@ -249,32 +263,32 @@ v0.3 ではこの原則は**型レベル**でも強制されるようになり�
 
 | 拡張点 | 役割 | 既定実装 | 差し替えるのは... |
 |:---|:---|:---|:---|
-| **`Notifier`** | mailbox への新着マーカー検知 | `watchdog` が import 可能なら `WatchdogNotifier`、そうでなければ `PollingNotifier`（既定 500 ms、env `AGENTKNOCK_POLL_INTERVAL_SEC`）に自動フォールバック（B6） | カスタム FS イベント／Kafka 風トリガー／HTTP webhook 等をトリガー源にしたい時 |
+| **`Notifier`** | mailbox への新着マーカー検知 | `watchdog` が import 可能なら `WatchdogNotifier`、そうでなければ `PollingNotifier`（既定 500 ms、env `WAKEBIT_POLL_INTERVAL_SEC`、旧名 `AGENTKNOCK_POLL_INTERVAL_SEC` も有効；モード指定は `WAKEBIT_NOTIFIER`／旧名 `AGENTKNOCK_NOTIFIER`）に自動フォールバック（B6） | カスタム FS イベント／Kafka 風トリガー／HTTP webhook 等をトリガー源にしたい時 |
 | **`DeliveryAdapter`** | 検証済みメッセージ到着時にターゲットを起こす。**`wake(target_id: str) -> bool`** — text 引数なし（A1、型レベル R2） | `CallbackDeliveryAdapter`（インプロセス、Quickstart）／`OutboxDeliveryAdapter`（ファイルブリッジ配送、BR1: Gemini → Claude）／`AgyDeliveryAdapter`（標準同梱、pure-Python `ctypes`・Windows 専用の `CONIN$` 注入） | 新ターゲットエージェント対応時。[Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md) 参照 |
 | **`AliasRegistry`** | opt-in 自己広告台帳、**Mailbox から独立（A3）**。`register` / `unregister` / `resolve` / `list_active` を公開 | `FileSystemAliasRegistry`（`~/.gemini/antigravity-cli/registry/<alias>.json`）／`InMemoryAliasRegistry`（テスト用） | 複数マシン間で共有 SQLite やネットワーク台帳を使いたい時 |
 | **`LivenessProbe`** | ターゲットの生存判定（A2）。`is_alive(target_id) -> bool` | `FileLockLivenessProbe`（ライブラリの既定。`<presence_dir>/<target_id>.lock` が必要）／`AlwaysAliveProbe`（常に true。Quickstart の送信側が `configure_default` で選ぶ）／`AgyLockLivenessProbe`（標準同梱、pure-Python `ctypes`・Restart Manager 由来、Windows 専用） | HTTP ping・pidfile 式・クラスタ対応生存判定が必要な時 |
 
-`AgentKnock` クラスはこの 4 つを配線する DI コンテナです（下記 API セクション参照）。
+`Wakebit` クラスはこの 4 つを配線する DI コンテナです（下記 API セクション参照）。
 
 ---
 
 ## 公開 API（利用者向け）
 
-### 二層ファサード (B5): `AgentKnock` クラス＋トップレベル糖衣
+### 二層ファサード (B5): `Wakebit` クラス＋トップレベル糖衣
 
 明示配線したいときは DI クラスを、既定構成で一行で済ませたいときはトップレベル糖衣関数を使います。
 
 ```python
 from pathlib import Path
-from agentknock import AgentKnock
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.registry import FileSystemAliasRegistry
-from agentknock.core.probe import AlwaysAliveProbe
+from wakebit import Wakebit
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.registry import FileSystemAliasRegistry
+from wakebit.core.probe import AlwaysAliveProbe
 
 # DI コンテナ — 明示配線
 # 以下のパスはライブラリの既定値を明示的に書いたもの
 base = Path.home() / ".gemini" / "antigravity-cli"
-client = AgentKnock(
+client = Wakebit(
     mailbox=Mailbox(root_dir=base / "brain"),
     registry=FileSystemAliasRegistry(registry_dir=base / "registry"),
     probe=AlwaysAliveProbe(),
@@ -287,15 +301,15 @@ msg_id = client.send("peer-agent", "hello", sender="my-agent")
 ```
 
 ```python
-# トップレベル糖衣 — プロセス全体の既定 AgentKnock に委譲
-import agentknock
-agentknock.configure_default(mailbox=..., registry=..., probe=...)  # 任意
-agentknock.register_self("my-agent", target_id="agent-1", role="worker")
-msg_id = agentknock.send("peer-agent", "hello", sender="my-agent")
-agentknock.unregister_self("my-agent")  # キルスイッチ
+# トップレベル糖衣 — プロセス全体の既定 Wakebit に委譲
+import wakebit
+wakebit.configure_default(mailbox=..., registry=..., probe=...)  # 任意
+wakebit.register_self("my-agent", target_id="agent-1", role="worker")
+msg_id = wakebit.send("peer-agent", "hello", sender="my-agent")
+wakebit.unregister_self("my-agent")  # キルスイッチ
 ```
 
-公開トップレベル API（`agentknock/__init__.py`）:
+公開トップレベル API（`wakebit/__init__.py`）:
 
 ```python
 def send(recipient: str, content: str, *, sender: str) -> str: ...
@@ -329,7 +343,7 @@ class Recipient(TypedDict):
 
 ### MCP ツールスキーマ
 
-公開関数は MCP ツール（`python -m agentknock.mcp_server --stdio` で起動）としても露出されます。**スキーマに現れるものが送信者が送れるものであり、それ以外はアダプタに届きません。** ここで capability contract が機械的に強制されます——アダプタが honor 不能と宣言したフィールド（例: `surface_custom_json: No` 時のロケールヒント）はそもそもツールスキーマに入れません。
+公開関数は MCP ツール（`python -m wakebit.mcp_server --stdio` で起動）としても露出されます。**スキーマに現れるものが送信者が送れるものであり、それ以外はアダプタに届きません。** ここで capability contract が機械的に強制されます——アダプタが honor 不能と宣言したフィールド（例: `surface_custom_json: No` 時のロケールヒント）はそもそもツールスキーマに入れません。
 
 ```jsonc
 // MCP tool: send
@@ -364,7 +378,7 @@ class Recipient(TypedDict):
 
 ### R1 — ランデブー印の逆引き限定
 
-**対象は、対象自身が公開した成果物からのみ addressable である。** agentknock は **`AliasRegistry`**（opt-in 自己広告）と **`LivenessProbe`**（このターゲットはまだ生きているか？）の 2 つから受信者を解決します。agentknock は候補探索のために**決して**プロセス・ウィンドウ・ネットワークピアを列挙しません——`Process32First` も、`tasklist` の走査も、「lock を握っているプロセスならどれでも起こす」もありません。
+**対象は、対象自身が公開した成果物からのみ addressable である。** wakebit は **`AliasRegistry`**（opt-in 自己広告）と **`LivenessProbe`**（このターゲットはまだ生きているか？）の 2 つから受信者を解決します。wakebit は候補探索のために**決して**プロセス・ウィンドウ・ネットワークピアを列挙しません——`Process32First` も、`tasklist` の走査も、「lock を握っているプロセスならどれでも起こす」もありません。
 
 2 箇所で強制されます:
 
@@ -383,9 +397,9 @@ class Recipient(TypedDict):
 
 | 構成 | AliasRegistry | LivenessProbe |
 |:---|:---|:---|
-| `pip install agentknock` Quickstart | `FileSystemAliasRegistry`（`~/.gemini/antigravity-cli/registry/`） | ライブラリの既定は `FileLockLivenessProbe`（`<presence_dir>/<target_id>.lock` が無いと生存していない扱い）。Quickstart の送信側は `configure_default` で `AlwaysAliveProbe`（常に真）に切り替えている |
+| `pip install wakebit` Quickstart | `FileSystemAliasRegistry`（`~/.gemini/antigravity-cli/registry/`） | ライブラリの既定は `FileLockLivenessProbe`（`<presence_dir>/<target_id>.lock` が無いと生存していない扱い）。Quickstart の送信側は `configure_default` で `AlwaysAliveProbe`（常に真）に切り替えている |
 | ファイルロック付きピア | 同上 | `FileLockLivenessProbe`（`.lock` ファイル ＋ OS レベル生存判定） |
-| `pip install agentknock` ＋ `AgyDeliveryAdapter`（Windows 専用、`[win32]` は互換用空 extra） | 同上 | `AgyLockLivenessProbe`（Restart Manager による `presence/<cid>.lock` の逆引き） |
+| `pip install wakebit` ＋ `AgyDeliveryAdapter`（Windows 専用、`[win32]` は互換用空 extra） | 同上 | `AgyLockLivenessProbe`（Restart Manager による `presence/<cid>.lock` の逆引き） |
 
 ### 台帳エントリのスキーマ
 
@@ -395,7 +409,7 @@ class Recipient(TypedDict):
 ~/.gemini/antigravity-cli/registry/<alias>.json
 {
   "alias": "hello-recv",
-  "conversation_id": "recv-1",                // ターゲット ID。アダプタ内部用で agentknock 外へは出ない
+  "conversation_id": "recv-1",                // ターゲット ID。アダプタ内部用で wakebit 外へは出ない
   "role": "greeter",
   "capabilities": {                           // アダプタの capability contract を反映
     "surface_custom_json": true,
@@ -406,20 +420,20 @@ class Recipient(TypedDict):
 }
 ```
 
-登録は**自己広告**という設計です: エージェントは自分自身を登録します（agentknock は `register_self` の呼び出し元を本人確認しません——下の限界を参照）。`unregister_self(alias)` は**キルスイッチ**です——一度呼べばエントリは即座に外れ、以降の discovery と送信はどちらも止まります。失効エントリは自動的に外れます。
+登録は**自己広告**という設計です: エージェントは自分自身を登録します（wakebit は `register_self` の呼び出し元を本人確認しません——下の限界を参照）。`unregister_self(alias)` は**キルスイッチ**です——一度呼べばエントリは即座に外れ、以降の discovery と送信はどちらも止まります。失効エントリは自動的に外れます。
 
 ### 別名の衝突: 1 つの別名につき 1 つの会話
 
-別名は常に 1 つの会話（target id）に属します。`register_self` の振る舞いは次のとおり（`agentknock/core/registry.py` を読み、一時フォルダで実機確認したもの）:
+別名は常に 1 つの会話（target id）に属します。`register_self` の振る舞いは次のとおり（`wakebit/core/registry.py` を読み、一時フォルダで実機確認したもの）:
 
 - 別名が空き、または期限切れ（既定 24 時間）→ 登録される。
 - **同じ** target id が再登録 → 期限が延びる（エラーではない）。
-- **別の** target id が、期限内の別名を登録しようとする → `AliasConflictError` が送出される（`agentknock.core.registry` から import。トップレベル `__all__` には入れていない。**`ValueError` のサブクラスではない**）。MCP の `register_self` ツール経由では `isError: true` の結果で返る。
+- **別の** target id が、期限内の別名を登録しようとする → `AliasConflictError` が送出される（`wakebit.core.registry` から import。トップレベル `__all__` には入れていない。**`ValueError` のサブクラスではない**）。MCP の `register_self` ツール経由では `isError: true` の結果で返る。
 
 ```python
-from agentknock.core.registry import AliasConflictError
+from wakebit.core.registry import AliasConflictError
 try:
-    agentknock.register_self("alice", "agent-b-0002")
+    wakebit.register_self("alice", "agent-b-0002")
 except AliasConflictError as e:
     print(e.error_type)                  # alias_conflict
     print(e.extra["owner_id_prefix"])    # 持ち主の会話 ID の先頭 8 文字だけ
@@ -432,7 +446,7 @@ except AliasConflictError as e:
 1. 別の別名を使う。
 2. 今の持ち主が `unregister_self("alice")` を呼び、そのあとで登録する。
 3. `replace_from=<今の持ち主の会話 ID の全体>` を付けて登録する:
-   `agentknock.register_self("alice", "agent-b-0002", replace_from="agent-a-0001")`。
+   `wakebit.register_self("alice", "agent-b-0002", replace_from="agent-a-0001")`。
    エラーが出すのは先頭 8 文字だけなので、この方法が使えるのは全体の ID を既に知っているときだけ。`replace_from` が誤っていれば依然として衝突として扱われる。
 
 期限切れを待つ方法はあてにならない: 持ち主が再登録すれば期限が延びる。
@@ -478,7 +492,7 @@ alias は次の両方を満たさなければなりません:
 2. `wake(target_id) -> bool` を **text 引数なし**で実装する（A1）。
 3. `consumes_marker_on_wake` を選ぶ（`wake()` が同期的に配送完了するか、受信側が自分でマーカーを消費する out-of-process 型か？ R-M1）。
 4. アダプタの隣に `SCOPE_<ADAPTER>.md` を公開する（B4）。
-5. `agentknock.testing.assert_send_closure_cannot_reach(...)`（または `assert_send_cannot_reach(...)`）を用いて自アダプタの forbidden set で R2 構造テストを同梱する（B1）。
+5. `wakebit.testing.assert_send_closure_cannot_reach(...)`（または `assert_send_cannot_reach(...)`）を用いて自アダプタの forbidden set で R2 構造テストを同梱する（B1）。
 
 ---
 
@@ -501,18 +515,18 @@ class DeliveryAdapter(Protocol):
 
 さらに、`send()` の静的コールグラフは `DeliveryAdapter` には一切到達しません。AST テスト
 [`tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`](./tests/test_d4_r2_r1_invariants.py)
-が `send()` を根に `agentknock.*` の import 閉包（`AgentKnock.send` / `Mailbox.post` / `FileSystemAliasRegistry.resolve` / `FileLockLivenessProbe.is_alive` 等）と名前一致で到達しうる関数・メソッドを走査し、禁止シンボル・`"CONIN$"` 文字列・動的 import が現れた時点で fail-closed します。**新規アダプタ**向けの推奨閉包検査ヘルパは次のとおりです:
+が `send()` を根に `wakebit.*` の import 閉包（`Wakebit.send` / `Mailbox.post` / `FileSystemAliasRegistry.resolve` / `FileLockLivenessProbe.is_alive` 等）と名前一致で到達しうる関数・メソッドを走査し、禁止シンボル・`"CONIN$"` 文字列・動的 import が現れた時点で fail-closed します。**新規アダプタ**向けの推奨閉包検査ヘルパは次のとおりです:
 
 ```python
 from pathlib import Path
-from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
+from wakebit.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
 
 def test_r2_for_my_adapter():
     assert_send_closure_cannot_reach(
-        Path("agentknock/__init__.py"),
+        Path("wakebit/__init__.py"),
         entry_func_name="send",
         package_root=Path("."),
-        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+        extra_roots=(("send", "Wakebit"), ("post", "Mailbox")),
         forbidden_symbols=DEFAULT_FORBIDDEN_SYMBOLS | frozenset({"my_adapter", "my_wake_api"}),
     )
 ```
@@ -552,7 +566,7 @@ core 側の実行時裏付け 2 本: `test_r2_send_with_win_console_unavailable`
 
 ### R-M3 / R-M4 — 孤児マーカー Reaper と `audit.jsonl` 観測性
 
-バックグラウンド Reaper は、`stale_marker_ttl_sec`（既定 **300 秒**）経過後、または受信側が既に消費済みと記録した場合にのみ、孤児マーカーを清掃します。ウォッチャが `audit.jsonl` に書くイベントは次のとおり（`agentknock/core/watcher.py` を読んだもの。`send()` はログに触れないので `CREATED` イベントは存在しない）:
+バックグラウンド Reaper は、`stale_marker_ttl_sec`（既定 **300 秒**）経過後、または受信側が既に消費済みと記録した場合にのみ、孤児マーカーを清掃します。ウォッチャが `audit.jsonl` に書くイベントは次のとおり（`wakebit/core/watcher.py` を読んだもの。`send()` はログに触れないので `CREATED` イベントは存在しない）:
 
 | `event` | 書かれるとき | `reason` の値 |
 | :--- | :--- | :--- |
@@ -571,7 +585,7 @@ core 側の実行時裏付け 2 本: `test_r2_send_with_win_console_unavailable`
 
 ## Scope contract — アダプタ毎
 
-agentknock の core は cross-platform（純 Python、Win32 非依存）です。各 delivery adapter が自分の scope contract を公開します:
+wakebit の core は cross-platform（純 Python、Win32 非依存）です。各 delivery adapter が自分の scope contract を公開します:
 
 - **[`docs/adapters/SCOPE_AGY.md`](./docs/adapters/SCOPE_AGY.md)** — `AgyDeliveryAdapter` の scope（Windows 限定・実コンソール同一セッション同一インテグリティ・昇格/WSL/リモート/パイプ stdin 非対応）。
 - `CallbackDeliveryAdapter` — cross-platform、インプロセスのみ（他プロセスには届かない）。
@@ -585,7 +599,7 @@ agentknock の core は cross-platform（純 Python、Win32 非依存）です�
 
 v0.3 では i18n 起床ナッジカタログは**アダプタ内部**の関心事であり、core レベルの設定ではありません。起床チャネルが*帰属不能*（ゆえに language mirroring 頼みで出力言語を誘導せざるを得ない）アダプタでのみ意味を持ちます——`AgyDeliveryAdapter` が典型例です。帰属可能アダプタ（callback、outbox、HTTP）にはカタログは不要です: 出力ロケールは帰属可能チャネルを通じて JSON メタデータに乗り、R2 に抵触せずにエージェントが読めます。
 
-`AgyDeliveryAdapter` の場合、カタログと解決規則は `agentknock/adapters/agy.py` に存在します:
+`AgyDeliveryAdapter` の場合、カタログと解決規則は `wakebit/adapters/agy.py` に存在します:
 
 ```python
 # ローカル上書きのみ — 送信者入力は決して参照しない:
@@ -669,9 +683,9 @@ v0.3 では i18n 起床ナッジカタログは**アダプタ内部**の関心�
 
 ## ライセンス (License)
 
-`agentknock` は **[GNU Affero General Public License v3.0 (AGPL-3.0-or-later)](./LICENSE)** の下で公開されています。
+`wakebit` は **[GNU Affero General Public License v3.0 (AGPL-3.0-or-later)](./LICENSE)** の下で公開されています。
 
 - **個人・ローカル環境での利用**: ご自身のローカル環境や個人の開発ワークフローにおける利用・検証・カスタマイズは完全に自由です。
 - **改変物の再配布・クラウド／ネットワークサービスへの組み込み**: 本ソフトウェアを改変して配布する場合や、ネットワーク越しに提供するクラウドサービス・ホスティングサービスの一部として組み込んで提供する場合は、適切な著作権表示（Attribution）を行った上で、同じく **AGPL-3.0** の下でソースコードを公開する必要があります。
 
-もし `agentknock` を試してみて役に立ったり面白いと感じていただけたら、ぜひ GitHub の ⭐ **Star** や **Issue / Discussion** で感想・フィードバックをいただけると開発の大きな励みになります！
+もし `wakebit` を試してみて役に立ったり面白いと感じていただけたら、ぜひ GitHub の ⭐ **Star** や **Issue / Discussion** で感想・フィードバックをいただけると開発の大きな励みになります！

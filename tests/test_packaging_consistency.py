@@ -30,8 +30,8 @@ import pytest
 
 
 # ---------------------------------------------------------------------------
-# Repo layout: resolve to the agentknock submodule root (the dir that holds
-# pyproject.toml + agentknock/ + root py-modules).
+# Repo layout: resolve to the wakebit submodule root (the dir that holds
+# pyproject.toml + wakebit/ + root py-modules).
 # ---------------------------------------------------------------------------
 _AGY_ROOT: Path = Path(__file__).resolve().parent.parent
 _PYPROJECT: Path = _AGY_ROOT / "pyproject.toml"
@@ -73,13 +73,13 @@ def _load_setuptools_config() -> dict[str, list[str]]:
 
 
 def _package_dir(pkg_dotted: str) -> Path:
-    """Repo path for a dotted package name (e.g. `agentknock.core` → …/agentknock/core)."""
+    """Repo path for a dotted package name (e.g. `wakebit.core` → …/wakebit/core)."""
     return _AGY_ROOT / pkg_dotted.replace(".", "/")
 
 
 def _module_source_path(dotted: str) -> Optional[Path]:
     """
-    Resolve a dotted module name to its source file path within the agentknock
+    Resolve a dotted module name to its source file path within the wakebit
     repo, returning None for anything that lives outside the repo (stdlib,
     third-party installs). Prefers `<path>.py`; falls back to `<path>/__init__.py`.
     """
@@ -113,7 +113,7 @@ def _enumerate_distributed_modules() -> set[str]:
 
 
 def _root_py_stems() -> set[str]:
-    """Stems of top-level `.py` files directly under the agentknock root."""
+    """Stems of top-level `.py` files directly under the wakebit root."""
     return {p.stem for p in _AGY_ROOT.glob("*.py") if p.is_file()}
 
 
@@ -197,13 +197,13 @@ def _format_sorted(items: Iterable[str]) -> str:
 def test_pyproject_has_setuptools_packages_and_py_modules():
     """
     Baseline: `[tool.setuptools]` exists in `pyproject.toml`, declares `packages`
-    (for `agentknock/`), and configures `py-modules` as a list (empty after v0.4
+    (for `wakebit/`), and configures `py-modules` as a list (empty after v0.4
     legacy root module removal).
     """
     cfg = _load_setuptools_config()
     assert cfg["packages"], (
         "pyproject.toml [tool.setuptools] must declare `packages` "
-        "for the agentknock package tree."
+        "for the wakebit package tree."
     )
     assert isinstance(cfg["py-modules"], list), (
         "pyproject.toml [tool.setuptools] `py-modules` must be a list "
@@ -214,7 +214,7 @@ def test_pyproject_has_setuptools_packages_and_py_modules():
 def test_packages_listed_in_pyproject_actually_exist():
     """
     D6 (a): every dotted name in `[tool.setuptools] packages` points to an
-    actual directory + `__init__.py` under the agentknock repo root.
+    actual directory + `__init__.py` under the wakebit repo root.
     """
     cfg = _load_setuptools_config()
     missing: list[str] = []
@@ -231,7 +231,7 @@ def test_packages_listed_in_pyproject_actually_exist():
 def test_py_modules_listed_in_pyproject_actually_exist():
     """
     D6 (a): every bare module in `[tool.setuptools] py-modules` has a
-    corresponding `.py` file at the agentknock repo root.
+    corresponding `.py` file at the wakebit repo root.
     """
     cfg = _load_setuptools_config()
     missing: list[str] = []
@@ -288,7 +288,7 @@ def test_distributed_modules_do_not_import_non_distributed_root_modules():
     D6 (b): for every module that ships (packages/*.py + py-modules), none of
     its static AST imports resolve to a root `.py` file that is NOT shipped.
 
-    Catches: wheel install succeeds, user does `import agentknock`, and it
+    Catches: wheel install succeeds, user does `import wakebit`, and it
     blows up at runtime because some internal module imports `run_op` or
     `live_typing_guard_demo` which were never bundled.
     """
@@ -338,20 +338,20 @@ def test_specific_non_shipped_root_modules_have_no_inbound_dependency(orphan):
     )
 
 
-def test_packages_declaration_covers_every_init_py_under_agentknock():
+def test_packages_declaration_covers_every_init_py_under_wakebit():
     """
-    D6 (a) extension: every `agentknock/**/__init__.py` must have its dotted
+    D6 (a) extension: every `wakebit/**/__init__.py` must have its dotted
     package name present in `[tool.setuptools] packages`. Without this,
-    adding a new sub-package (e.g. `agentknock/transport/`) would silently
+    adding a new sub-package (e.g. `wakebit/transport/`) would silently
     fall off the wheel and users would hit ImportError.
     """
     cfg = _load_setuptools_config()
     declared = set(cfg["packages"])
-    agentknock_dir = _AGY_ROOT / "agentknock"
+    wakebit_dir = _AGY_ROOT / "wakebit"
     missing: list[str] = []
-    for init_py in agentknock_dir.rglob("__init__.py"):
+    for init_py in wakebit_dir.rglob("__init__.py"):
         # Skip anything under build caches / vendor dirs (defense-in-depth —
-        # `rglob` already restricts to inside agentknock/, so this just drops
+        # `rglob` already restricts to inside wakebit/, so this just drops
         # __pycache__/ leftovers if any slipped through).
         if any(part == "__pycache__" for part in init_py.parts):
             continue

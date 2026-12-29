@@ -20,9 +20,9 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import run_op  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
-from agentknock.adapters import agy as agy_mod  # noqa: E402
-from agentknock.core.registry import FileSystemAliasRegistry  # noqa: E402
+from wakebit._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
+from wakebit.adapters import agy as agy_mod  # noqa: E402
+from wakebit.core.registry import FileSystemAliasRegistry  # noqa: E402
 
 
 _UUID_RE = re.compile(UUID_REGEX)
@@ -482,7 +482,7 @@ def test_doctor_is_strictly_read_only_and_never_calls_wake_or_injection(
         raise AssertionError("forbidden wake/injection API called during doctor")
 
     poisoned_native = SimpleNamespace(
-        __name__="agentknock.adapters._win_console_ctypes",
+        __name__="wakebit.adapters._win_console_ctypes",
         find_process_by_lock_path=lambda *_a, **_kw: (77777, 1700000000001),
         inject_console_input=_forbid,
         inject_console_input_verified=_forbid,
@@ -505,7 +505,7 @@ def test_doctor_is_strictly_read_only_and_never_calls_wake_or_injection(
 
 
 def test_doctor_ast_contains_no_injection_or_wake_symbols() -> None:
-    source = (REPO_ROOT / "agentknock" / "ops.py").read_text(encoding="utf-8")
+    source = (REPO_ROOT / "wakebit" / "ops.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     forbidden = {
         "inject_console_input",
@@ -873,8 +873,8 @@ def test_unknown_action_and_core_isolation(
     assert out["action"] == "unknown_action"
     assert out["error_type"] == "ValueError"
 
-    # R2 / core isolation: package files under agentknock/ never import run_op
-    pkg_dir = REPO_ROOT / "agentknock"
+    # R2 / core isolation: package files under wakebit/ never import run_op
+    pkg_dir = REPO_ROOT / "wakebit"
     for py_file in pkg_dir.rglob("*.py"):
         tree = ast.parse(py_file.read_text(encoding="utf-8"))
         for node in ast.walk(tree):

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-N1-N5 tests ensuring agentknock installs and runs without native/Cython builds.
+N1-N5 tests ensuring wakebit installs and runs without native/Cython builds.
 """
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def test_n3_importing_adapters_does_not_mutate_sys_path() -> None:
         f"_root = str(pathlib.Path({str(REPO_ROOT)!r}).resolve())\n"
         "sys.path.insert(0, _root)\n"
         "before = list(sys.path)\n"
-        "import agentknock.adapters.agy\n"
+        "import wakebit.adapters.agy\n"
         "after = list(sys.path)\n"
         "assert after == before, f'sys.path mutated: before={before!r}, after={after!r}'\n"
     )
@@ -106,10 +106,10 @@ def test_n4_shadow_win_console_on_pythonpath_does_not_hijack_adapters(tmp_path: 
     probe = (
         "import _win_console as shadow\n"
         "assert shadow._BACKEND == 'cython'\n"
-        "import agentknock.adapters.agy as agy_mod\n"
+        "import wakebit.adapters.agy as agy_mod\n"
         "assert agy_mod._win_console is not None\n"
         "assert agy_mod._win_console._BACKEND == 'ctypes'\n"
-        "assert agy_mod._win_console.__name__ == 'agentknock.adapters._win_console_ctypes'\n"
+        "assert agy_mod._win_console.__name__ == 'wakebit.adapters._win_console_ctypes'\n"
     )
     proc = subprocess.run(
         [sys.executable, "-c", probe],
@@ -132,10 +132,10 @@ def test_n5_adapter_imports_when_win_console_blocked() -> None:
         f"_root = str(pathlib.Path({str(REPO_ROOT)!r}).resolve())\n"
         "sys.path.insert(0, _root)\n"
         "sys.modules['_win_console'] = None\n"
-        "import agentknock.adapters.agy as agy_mod\n"
+        "import wakebit.adapters.agy as agy_mod\n"
         "assert agy_mod._win_console is not None\n"
         "assert agy_mod._win_console._BACKEND == 'ctypes'\n"
-        "assert agy_mod._win_console.__name__ == 'agentknock.adapters._win_console_ctypes'\n"
+        "assert agy_mod._win_console.__name__ == 'wakebit.adapters._win_console_ctypes'\n"
     )
     proc = subprocess.run(
         [sys.executable, "-I", "-c", probe],

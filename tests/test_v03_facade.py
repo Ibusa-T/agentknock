@@ -1,27 +1,27 @@
 """
-agentknock v0.3.0 Facade & Namespace Verification Tests (BR1-SPEC B5 & QS1).
+wakebit v0.3.0 Facade & Namespace Verification Tests (BR1-SPEC B5 & QS1).
 """
 from pathlib import Path
 import sys
 import uuid
 import pytest
 
-_AGENTKNOCK_DIR = Path(__file__).resolve().parent.parent
-if str(_AGENTKNOCK_DIR) not in sys.path:
-    sys.path.insert(0, str(_AGENTKNOCK_DIR))
+_WAKEBIT_DIR = Path(__file__).resolve().parent.parent
+if str(_WAKEBIT_DIR) not in sys.path:
+    sys.path.insert(0, str(_WAKEBIT_DIR))
 
-import agentknock
-from agentknock import AgentKnock, configure_default, list_recipients, register_self, send, unregister_self
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.registry import FileSystemAliasRegistry, InMemoryAliasRegistry
-from agentknock.core.probe import AlwaysAliveProbe, FileLockLivenessProbe
-from agentknock.testing import assert_send_cannot_reach
-from agentknock.mcp_server import dispatch_mcp_tool
+import wakebit
+from wakebit import Wakebit, configure_default, list_recipients, register_self, send, unregister_self
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.registry import FileSystemAliasRegistry, InMemoryAliasRegistry
+from wakebit.core.probe import AlwaysAliveProbe, FileLockLivenessProbe
+from wakebit.testing import assert_send_cannot_reach
+from wakebit.mcp_server import dispatch_mcp_tool
 
 
 def test_facade_di_container(tmp_path):
     """
-    AgentKnock DI クラスのテスト:
+    Wakebit DI クラスのテスト:
     Mailbox / Registry / Probe を差し替えて独立稼働できること。
     """
     brain_dir = tmp_path / "brain"
@@ -31,7 +31,7 @@ def test_facade_di_container(tmp_path):
     registry = FileSystemAliasRegistry(registry_dir=reg_dir)
     probe = AlwaysAliveProbe()
 
-    client = AgentKnock(mailbox=mailbox, registry=registry, probe=probe)
+    client = Wakebit(mailbox=mailbox, registry=registry, probe=probe)
 
     cid = str(uuid.uuid4())
     alias = "worker-agent"
@@ -96,10 +96,10 @@ def test_facade_toplevel_convenience_functions(tmp_path):
 def test_facade_r2_callgraph_isolation():
     """
     R2 Namespace 不変条件:
-    agentknock/__init__.py の send() の AST コールグラフが
+    wakebit/__init__.py の send() の AST コールグラフが
     DeliveryAdapter / _win_console / CONIN$ / _adapter 等に到達不能であること。
     """
-    init_file = _AGENTKNOCK_DIR / "agentknock" / "__init__.py"
+    init_file = _WAKEBIT_DIR / "wakebit" / "__init__.py"
     assert_send_cannot_reach(init_file, entry_func_name="send")
 
 

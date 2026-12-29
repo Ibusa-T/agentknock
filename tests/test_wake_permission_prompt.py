@@ -17,7 +17,7 @@ from ctypes import wintypes
 
 import pytest
 
-from agentknock.adapters import _win_console_ctypes as wc
+from wakebit.adapters import _win_console_ctypes as wc
 from tests.test_v034_user_typing_guard_and_runner import (
     _FakeKernel32Typing,
     _FakeUser32,

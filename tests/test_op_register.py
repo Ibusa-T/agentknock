@@ -16,9 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agentknock import ops
-from agentknock._contract import AGY_BASE_SUBDIR
-from agentknock.core.registry import FileSystemAliasRegistry
+from wakebit import ops
+from wakebit._contract import AGY_BASE_SUBDIR
+from wakebit.core.registry import FileSystemAliasRegistry
 
 A = "aaaaaaaa-0000-4000-8000-0000000000c1"
 B = "bbbbbbbb-0000-4000-8000-0000000000a1"

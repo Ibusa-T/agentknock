@@ -5,7 +5,7 @@ Covers:
 1. (3) Kernel HANDLE pinning + exact ProcessStartTime (64-bit FILETIME) check +
    fail-closed `expected_start_time` requirement + `audit.jsonl` structured reason propagation.
 2. (3-Adjacent #1) `AgyLockLivenessProbe.is_alive()` fail-closed when `_win_console is None`.
-3. (3-Adjacent #2) `agentknock.adapters._win_console_ctypes` genuine ctypes backend (no fake `return True` stub).
+3. (3-Adjacent #2) `wakebit.adapters._win_console_ctypes` genuine ctypes backend (no fake `return True` stub).
 4. (3-Adjacent #3) `RmGetList` multi-holder verified selection (`QueryFullProcessImageNameW` allowlist +
    `TSSessionId` check + fail-closed on ambiguity + `ERROR_MORE_DATA` bounded retry).
 5. Live Windows subprocess verification of `RM_UNIQUE_PROCESS.ProcessStartTime == GetProcessTimes.lpCreationTime`.
@@ -23,18 +23,18 @@ import uuid
 
 import pytest
 
-from agentknock.adapters import _win_console_ctypes as wc
-import agentknock.adapters.agy as agy_mod
-from agentknock.adapters.agy import (
+from wakebit.adapters import _win_console_ctypes as wc
+import wakebit.adapters.agy as agy_mod
+from wakebit.adapters.agy import (
     OUTPUT_DIRECTIVE_CATALOG,
     WAKE_BODY_CATALOG,
     WAKE_NUDGE_CATALOG,
     AgyDeliveryAdapter,
     AgyLockLivenessProbe,
 )
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.watcher import ResidentWatcher
-from agentknock.testing import (
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.watcher import ResidentWatcher
+from wakebit.testing import (
     DEFAULT_FORBIDDEN_SYMBOLS,
     assert_send_cannot_reach,
     assert_send_closure_cannot_reach,
@@ -47,7 +47,7 @@ from agentknock.testing import (
 
 def test_agy_liveness_probe_fail_closed_when_win_console_none(tmp_path: Path, monkeypatch):
     """(3-Adjacent #1): _win_console is None must return False even if .lock exists."""
-    import agentknock.adapters.agy as agy_mod
+    import wakebit.adapters.agy as agy_mod
 
     cid = str(uuid.uuid4())
     lock_file = tmp_path / f"{cid}.lock"
@@ -467,7 +467,7 @@ def test_watcher_audit_records_pid_reuse_wake_reason(tmp_path: Path, monkeypatch
     def fake_verified(pid, exp_st, text, send_enter, delay, *, allowed_images=None):
         return (False, "pid_reused_start_time_mismatch", 0)
 
-    import agentknock.adapters.agy as agy_mod
+    import wakebit.adapters.agy as agy_mod
     monkeypatch.setattr(agy_mod._win_console, "inject_console_input_verified", fake_verified)
 
     audit_path = tmp_path / "audit.jsonl"
@@ -1178,9 +1178,9 @@ def test_win_console_ctypes_packaging_and_no_root_stub():
     """TC-3-02: Verify root _win_console.py is gone, pyximport is unused, and fallback resolves to ctypes."""
     repo_root = Path(__file__).resolve().parent.parent
     assert not (repo_root / "_win_console.py").exists()
-    assert not (repo_root / "agentknock" / "_adapter.py").exists()
+    assert not (repo_root / "wakebit" / "_adapter.py").exists()
 
-    for rel in ("agentknock/adapters/agy.py",):
+    for rel in ("wakebit/adapters/agy.py",):
         src = (repo_root / rel).read_text(encoding="utf-8")
         assert "pyximport" not in src
         assert "_win_console_ctypes" in src
@@ -1192,7 +1192,7 @@ def test_win_console_ctypes_packaging_and_no_root_stub():
     probe_code = (
         "import sys\n"
         "sys.modules['_win_console'] = None\n"
-        "import agentknock.adapters.agy as agy_mod\n"
+        "import wakebit.adapters.agy as agy_mod\n"
         "assert agy_mod._win_console._BACKEND == 'ctypes'\n"
         "assert 'pyximport' not in sys.modules\n"
     )
@@ -1283,20 +1283,20 @@ def test_r2_forbidden_symbols_include_v031_toctou_symbols():
     assert not missing, f"Missing R2 forbidden symbols: {sorted(missing)}"
 
     repo_root = Path(__file__).resolve().parent.parent
-    # S1: 旧 console_injector.send ではなく、実装系（AgentKnock.send / Mailbox.post 等）と
+    # S1: 旧 console_injector.send ではなく、実装系（Wakebit.send / Mailbox.post 等）と
     # その import 閉包を推移的に検査する。薄い委譲ラッパーだけを検査して空振りしないこと。
     closure = assert_send_closure_cannot_reach(
-        repo_root / "agentknock" / "__init__.py",
+        repo_root / "wakebit" / "__init__.py",
         "send",
         package_root=repo_root,
         extra_roots=(
-            ("send", "AgentKnock"),
+            ("send", "Wakebit"),
             ("post", "Mailbox"),
             ("resolve", "FileSystemAliasRegistry"),
             ("is_alive", "FileLockLivenessProbe"),
         ),
     )
-    assert {"agentknock.core.mailbox", "agentknock.core.registry", "agentknock.core.probe"} <= closure
+    assert {"wakebit.core.mailbox", "wakebit.core.registry", "wakebit.core.probe"} <= closure
     assert_send_cannot_reach(
-        repo_root / "agentknock" / "__init__.py", entry_func_name="send", entry_class="AgentKnock"
+        repo_root / "wakebit" / "__init__.py", entry_func_name="send", entry_class="Wakebit"
     )

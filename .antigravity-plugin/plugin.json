@@ -1,14 +1,14 @@
 {
-  "name": "agentknock",
-  "displayName": "agentknock",
-  "version": "0.6.0",
+  "name": "wakebit",
+  "displayName": "wakebit_",
+  "version": "0.7.0",
   "description": "Let AI agents on the same PC message each other and wake a waiting Antigravity CLI (agy).",
   "category": "Developer Tools",
   "author": {
     "name": "Ibusa-T"
   },
-  "homepage": "https://github.com/Ibusa-T/agentknock",
-  "repository": "https://github.com/Ibusa-T/agentknock",
+  "homepage": "https://github.com/Ibusa-T/wakebit",
+  "repository": "https://github.com/Ibusa-T/wakebit",
   "license": "AGPL-3.0-or-later",
   "keywords": ["multi-agent", "messaging", "antigravity", "agy", "wake"]
 }
