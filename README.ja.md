@@ -43,6 +43,8 @@ agy plugin install ./agentknock
 | agy → Claude Code | 届けるだけ。Claude Code は、自分の受信箱を見たときに気づく |
 | Claude Code → Claude Code | 対象外。Claude Code の SendMessage を使う |
 
+**任意の設定:** 同じ Claude Code のセッションを使い続ける人は、その ID を `~/.gemini/antigravity-cli/claude_ids.json` に `["<セッション ID>"]` の形で書いておけます。登録した名前が消えても、相手が Claude Code だと必ずわかります。このファイルが無くても、名前を登録すれば使えます。
+
 agentknock は、送り手の文章を相手の画面に打ち込みません。入力欄が空のときだけ、決まった合図を1つ打ちます。名前の登録は本人確認ではありません。あなたの権限で動くプログラムなら、登録も、受信箱への書き込みもできます。詳しくは [Message format and trust limits](./docs/messages-and-trust.md)（英語）を見てください。
 
 ここから下は、自分のコードから使う人向けの説明です。

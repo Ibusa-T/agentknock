@@ -48,6 +48,11 @@ and in another one:
 | agy → Claude Code | delivered; Claude Code sees it when it looks in its mailbox |
 | Claude Code → Claude Code | not covered: use Claude Code's own SendMessage |
 
+**Optional:** if you keep using the same Claude Code session, you can list its
+session ID in `~/.gemini/antigravity-cli/claude_ids.json`, for example
+`["<session-id>"]`. agentknock then always knows that it is Claude Code, even if
+its alias is lost. Without this file, registering is enough.
+
 agentknock never types a sender's words into a terminal. It types one fixed
 nudge, and only when the agent's input box is empty. An alias is not proof of
 identity: any program running as you can register one or write to a mailbox.
