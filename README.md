@@ -7,17 +7,17 @@
 
 **English** | [日本語](./README.ja.md)
 
-**agentknock** is a **standalone, orochi-independent OSS transport layer for
+**agentknock** is a **standalone OSS transport layer for
 desktop multi-agent orchestration**: a *notified mailbox* — `send()` writes a
-signed JSON message to a directory, the receiver's local watcher fires a
+JSON message file to a directory, the receiver's local watcher fires a
 callback (or a pluggable adapter) on arrival — plus four small DI extension
 points (`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`) for
 environment-specific concerns.
 
 The core is **pure Python with no external dependencies**. `pip install
 agentknock` + a shared directory is enough for two agents on the same machine
-to exchange signed messages with a wake callback — no `watchdog`, no
-`agy.exe`, no `orochi`. `AgyDeliveryAdapter` (Windows-only `CONIN$` injection
+to exchange messages with a wake callback — no `watchdog`, no
+`agy.exe`. `AgyDeliveryAdapter` (Windows-only `CONIN$` injection
 using pure-Python `ctypes`, no compiler required) is included in the standard
 install; FS-native notification (`[watch]`) is an **opt-in extra**, and
 `[win32]` is kept as an empty compatibility extra.
@@ -61,7 +61,7 @@ extra. **All core features work without any extra** — no C compiler is require
 ### Quickstart: round-trip with zero external deps
 
 Two Python processes on the same machine, using nothing but `pip install
-agentknock`. No `agy.exe`, no `orochi`, no Windows kernel calls.
+agentknock`. No `agy.exe`, no Windows kernel calls.
 
 **Receiver** (`recv.py`):
 
@@ -77,7 +77,7 @@ agentknock.register_self("hello-recv", target_id="recv-1", role="greeter")
 
 # 2. Define the wake callback.
 # A1 type-level R2 invariant: wake receives ONLY target_id (a 1-bit doorbell).
-# Instructions are fetched deliberately from the signed mailbox channel.
+# Instructions are fetched deliberately from the mailbox (the JSON message file).
 mailbox = Mailbox()
 
 def on_wake(target_id: str) -> bool:
@@ -116,7 +116,7 @@ agentknock.configure_default(probe=AlwaysAliveProbe())
 for r in agentknock.list_recipients():
     print(r["alias"], r["role"], r["capabilities"])
 
-# 2. Send a signed JSON message to that alias.
+# 2. Send a JSON message to that alias.
 msg_id = agentknock.send(
     recipient="hello-recv",
     content="hello from the OSS Quickstart",
@@ -167,8 +167,31 @@ python -m agentknock watch --target my-agent --adapter callback --notifier polli
 | `--poll-interval` | Polling interval in seconds when using `polling`. | `0.5` |
 | `--wake-locale` | Wake nudge locale for `AgyDeliveryAdapter` (`en`, `ja`). | Local default |
 | `--output-locale`| Output language directive for `AgyDeliveryAdapter`. | Local default |
-| `--audit-log` | Custom append-only `audit.jsonl` log path. | `audit.jsonl` |
+| `--audit-log` | Custom `audit.jsonl` log path (the watcher appends one JSON line per event). | `~/.gemini/antigravity-cli/audit.jsonl` |
 | `--once` | Exit after waking the first detected message (for testing/CI). | False |
+
+### One operation per command (`agentknock op`)
+
+`agentknock op` runs one operation from a JSON file and prints one line of JSON.
+It exits with 0 when `ok` is true.
+
+```bash
+agentknock op --payload request.json
+```
+
+```json
+{"action": "register", "alias": "coder", "self_id": "<conversation-id>", "platform": "agy"}
+```
+
+The actions are `register`, `send`, `start`, `reply`, `ack`, `status`, `state`,
+`control`, `quarantine` and `doctor`; [`docs/AGENTS.md`](./docs/AGENTS.md)
+describes them. From a source checkout, `python run_op.py --payload request.json`
+does the same.
+
+`platform` is `agy` or `claude`. Claude Code cannot be woken, so messages to it
+are only posted. **Optional:** a Claude Code session that you keep using can also
+be listed in `~/.gemini/antigravity-cli/claude_ids.json`, for example
+`["<session-id>"]`; it is then recognised even if its alias is lost.
 
 ### Agent Skill & Multi-Agent Autonomous Lifecycle
 
@@ -176,7 +199,7 @@ When used as an **Agent Skill** (e.g. via `SKILL.md` in Antigravity or Claude Co
 
 1. **Discovery & Dispatch**: The sender agent inspects peers with `agentknock.list_recipients()` and posts requests using `agentknock.send(recipient=..., content=..., sender=...)`.
 2. **Focus-Free, Typing-Safe Wake (User-Typing Collision Guard)**: The background `WatchDaemon` detects the incoming marker in `undelivered/` and invokes `adapter.wake(target_id)` (e.g. injecting a benign wake nudge into `CONIN$` without stealing desktop focus). In `AgyDeliveryAdapter` (`v0.3.4`, `respect_user_typing=True` by default), if the human owner is typing in the console, the wake nudge automatically waits or is skipped (`deferred_user_typing`) so in-progress prompts are never corrupted.
-3. **Autonomous Ingestion ([`docs/AGENTS.md`](./docs/AGENTS.md))**: The woken agent acknowledges the wake doorbell, actively loads the instruction from the signed `<SYSTEM_MESSAGE>` payload, deletes the marker from `undelivered/`, and records the message ID in `read.json` (R-M1).
+3. **Autonomous Ingestion ([`docs/AGENTS.md`](./docs/AGENTS.md))**: The woken agent acknowledges the wake doorbell, actively loads the instruction from the `<SYSTEM_MESSAGE>` payload (the JSON message file), deletes the marker from `undelivered/`, and records the message ID in `read.json` (R-M1).
 
 ---
 
@@ -215,7 +238,7 @@ the agents being injected:
 
 | Arrival path | Provenance tag seen by the receiving agent | Trust |
 | :--- | :--- | :--- |
-| JSON message file (`<Message-ID>.json`) | `<SYSTEM_MESSAGE>` — `not sent by the user`, carries `sender` | **Signed / attributable** |
+| JSON message file (`<Message-ID>.json`) | `<SYSTEM_MESSAGE>` — `not sent by the user`, carries `sender` | **Attributable**: carries a `sender` label that the sender chose (not verified) |
 | `CONIN$` injection (non-attributable wake channel) | `source: USER_EXPLICIT` / `<USER_REQUEST>` — indistinguishable from the human owner's own keystrokes | **Zero** |
 
 Because a `CONIN$`-injected string arrives as if the **human owner typed it**,
@@ -223,8 +246,10 @@ letting a remote sender control that string is a form of **owner impersonation
 = de-facto privilege escalation**. Therefore:
 
 - The doorbell (`CONIN$`) carries only a **benign, locally-defined wake nudge**.
-- The letter (the actual instruction) travels the **signed JSON channel**,
-  which the agent reads *deliberately* and *attributably*.
+- The letter (the actual instruction) travels the **JSON message file**,
+  which the agent reads *deliberately* and which carries a `sender` label
+  (self-reported, not verified; see
+  [`docs/messages-and-trust.md`](./docs/messages-and-trust.md)).
 
 In v0.3 this is now enforced **at the type level**: `DeliveryAdapter.wake()`
 takes no text argument at all (see § R2 below).
@@ -234,14 +259,14 @@ takes no text argument at all (see § R2 below).
 ## Four extension points (DI)
 
 Everything environment-specific is a plug-in. The core (Message + Mailbox +
-Watcher) is stdlib-only and orochi-independent; the four extension points let
+Watcher) is stdlib-only; the four extension points let
 you drop into any target without forking the core.
 
 | Extension point | What it does | Default implementation | Swap it when you ... |
 |:---|:---|:---|:---|
 | **`Notifier`** | Detects new markers appearing in the mailbox. | `WatchdogNotifier` when `watchdog` is importable; automatic fallback to `PollingNotifier` (default 500 ms, env `AGENTKNOCK_POLL_INTERVAL_SEC`) otherwise (B6). | ... need custom FS events, a Kafka-style trigger, or an HTTP webhook as the trigger. |
 | **`DeliveryAdapter`** | Wakes the target when a validated message arrives. **`wake(target_id: str) -> bool`** — no text argument (A1, type-level R2). | `CallbackDeliveryAdapter` for in-process consumers (Quickstart); `OutboxDeliveryAdapter` for file-bridge delivery (BR1: Gemini → Claude); `AgyDeliveryAdapter` (included; Windows-only `CONIN$` injection via pure-Python `ctypes`). | ... add a new target agent. See the [Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md). |
-| **`AliasRegistry`** | opt-in self-advertisement directory, **independent of the Mailbox** (A3). Exposes `register` / `unregister` / `resolve` / `list_active`. | `FileSystemAliasRegistry` under `~/.agentknock/registry/<alias>.json`; `InMemoryAliasRegistry` for tests. | ... want to use a shared SQLite or network-backed registry across machines. |
+| **`AliasRegistry`** | opt-in self-advertisement directory, **independent of the Mailbox** (A3). Exposes `register` / `unregister` / `resolve` / `list_active`. | `FileSystemAliasRegistry` under `~/.gemini/antigravity-cli/registry/<alias>.json`; `InMemoryAliasRegistry` for tests. | ... want to use a shared SQLite or network-backed registry across machines. |
 | **`LivenessProbe`** | Decides whether a target is alive (A2). `is_alive(target_id) -> bool`. | `FileLockLivenessProbe` (library default: a `<presence_dir>/<target_id>.lock` file must exist); `AlwaysAliveProbe` (trivial pass-through; the Quickstart sender selects it via `configure_default`); `AgyLockLivenessProbe` (included; Windows-only pure-Python `ctypes` Restart Manager-backed). | ... need HTTP ping, pidfile-based, or cluster-aware liveness. |
 
 The `AgentKnock` class is the DI container that wires these four together.
@@ -263,13 +288,16 @@ from agentknock.core.mailbox import Mailbox
 from agentknock.core.registry import FileSystemAliasRegistry
 from agentknock.core.probe import AlwaysAliveProbe
 
-# DI container — explicit wiring
+# DI container — explicit wiring.
+# These paths are the library defaults, written out for clarity.
+base = Path.home() / ".gemini" / "antigravity-cli"
 client = AgentKnock(
-    mailbox=Mailbox(root=Path.home() / ".agentknock" / "mailbox"),
-    registry=FileSystemAliasRegistry(root=Path.home() / ".agentknock" / "registry"),
+    mailbox=Mailbox(root_dir=base / "brain"),
+    registry=FileSystemAliasRegistry(registry_dir=base / "registry"),
     probe=AlwaysAliveProbe(),
 )
 client.register_self("my-agent", target_id="agent-1", role="worker")
+client.register_self("peer-agent", target_id="agent-2", role="worker")  # the recipient must be registered
 for r in client.list_recipients():
     print(r)
 msg_id = client.send("peer-agent", "hello", sender="my-agent")
@@ -292,7 +320,8 @@ def list_recipients() -> list[Recipient]: ...
 def register_self(alias: str, target_id: str, *,
                   role: str = "",
                   capabilities: Capabilities | None = None,
-                  ttl_sec: float = 86400.0) -> None: ...
+                  ttl_sec: float = 86400.0,
+                  replace_from: str | None = None) -> None: ...
 def unregister_self(alias: str) -> bool: ...   # kill switch
 def configure_default(*, mailbox=None, registry=None, probe=None) -> None: ...
 
@@ -307,7 +336,7 @@ class Recipient(TypedDict):
 | Field | Sender-controlled? | Notes |
 | :--- | :--- | :--- |
 | `recipient` | yes | Must be an alias returned by `list_recipients`: matches `ALIAS_PATTERN` AND does **not** match `UUID_REGEX`. Raw target ids are rejected both by `is_valid_alias()` and by the MCP schema. |
-| `content` | yes | Free-form string. The message body. Travels in the signed JSON channel. |
+| `content` | yes | Free-form string. The message body. Travels in the JSON message file. |
 | `sender` | yes | Self-reported identity (format: `^[a-zA-Z0-9_-]{1,64}$`). An attribution claim, not an authentication. |
 | wake nudge bytes | **no** | Resolved inside each DeliveryAdapter from local constants. **Type-level: `wake()` has no `text` argument** (A1). Senders cannot influence the bytes delivered to the receiver's wake channel. |
 | target `target_id` | **no** | Resolved inside `AliasRegistry` / `LivenessProbe`. Hidden from the public API entirely. |
@@ -390,7 +419,7 @@ Default configurations:
 
 | Config | AliasRegistry | LivenessProbe |
 |:---|:---|:---|
-| `pip install agentknock` Quickstart | `FileSystemAliasRegistry` at `~/.agentknock/registry/` | Library default is `FileLockLivenessProbe` (requires `<presence_dir>/<target_id>.lock` to treat a target as alive); Quickstart sender switches to `AlwaysAliveProbe` (always true) via `configure_default` |
+| `pip install agentknock` Quickstart | `FileSystemAliasRegistry` at `~/.gemini/antigravity-cli/registry/` | Library default is `FileLockLivenessProbe` (requires `<presence_dir>/<target_id>.lock` to treat a target as alive); Quickstart sender switches to `AlwaysAliveProbe` (always true) via `configure_default` |
 | File-locked peer agents | same | `FileLockLivenessProbe` (an `.lock` file + OS-level liveness check) |
 | `pip install agentknock` with `AgyDeliveryAdapter` (Windows-only, `[win32]` compat extra) | same | `AgyLockLivenessProbe` (Restart Manager reverse lookup of `presence/<cid>.lock`) |
 
@@ -399,10 +428,10 @@ Default configurations:
 An agent that wishes to be reachable publishes:
 
 ```
-~/.agentknock/registry/<alias>.json
+~/.gemini/antigravity-cli/registry/<alias>.json
 {
   "alias": "hello-recv",
-  "target_id": "recv-1",                      // adapter-internal; never leaves agentknock
+  "conversation_id": "recv-1",                // the target id; adapter-internal, never leaves agentknock
   "role": "greeter",
   "capabilities": {                           // mirrors adapter capability contract
     "surface_custom_json": true,
@@ -413,10 +442,53 @@ An agent that wishes to be reachable publishes:
 }
 ```
 
-Registration is **self-advertisement only**: an agent registers itself; one
-agent cannot register another. `unregister_self(alias)` is the **kill
-switch** — one call drops the entry, and discovery / sending both stop
-immediately. Expired entries also drop off automatically.
+Registration is **self-advertisement by design**: an agent registers itself.
+(agentknock does not check who calls `register_self`; see the limits below.)
+`unregister_self(alias)` is the **kill switch** — one call drops the entry, and
+discovery / sending both stop immediately. Expired entries also drop off
+automatically.
+
+### Alias conflicts: one alias, one conversation
+
+An alias belongs to one conversation (target id) at a time. `register_self`
+behaves like this (read from `agentknock/core/registry.py` and run in a
+temporary directory):
+
+- The alias is free or expired (24 hours by default): it is registered.
+- The same target id registers again: the expiry is extended; no error.
+- A **different** target id registers while the entry is still valid: it raises
+  `AliasConflictError` (import it from `agentknock.core.registry`; it is not in
+  the top-level `__all__`, and it is **not** a `ValueError`). Through the MCP `register_self` tool it comes back as a result with `isError: true`.
+
+```python
+from agentknock.core.registry import AliasConflictError
+try:
+    agentknock.register_self("alice", "agent-b-0002")
+except AliasConflictError as e:
+    print(e.error_type)                  # alias_conflict
+    print(e.extra["owner_id_prefix"])    # first 8 characters of the owner's id only
+    print(e.extra["expires_at"])         # when the current entry expires
+    print(e.extra["hint"])               # how to proceed
+```
+
+Three ways forward:
+
+1. Use a different alias.
+2. The current owner calls `unregister_self("alice")`, then you register.
+3. Pass `replace_from=<the current owner's full target id>`:
+   `agentknock.register_self("alice", "agent-b-0002", replace_from="agent-a-0001")`.
+   The error shows only the first 8 characters, so you can use this only if you
+   already know the full id. A wrong `replace_from` is still a conflict.
+
+Waiting for the entry to expire is unreliable: the owner can re-register at any
+time, which extends it.
+
+**Limits.** There is no locking: two registrations of a free alias that arrive
+within a few milliseconds can both pass the check, and the later write wins. There
+is no identity check either: a target id is a string the caller supplies,
+`unregister_self` does not check who calls it, and any program running as the same
+OS user can edit or delete the registry files directly. The check prevents
+accidents (two agents grabbing the same alias), not impersonation.
 
 ### Alias format
 
@@ -440,14 +512,14 @@ An alias must:
 | :--- | :--- |
 | `surface_custom_json` | Does this agent surface custom JSON fields into its working context? If **No**, sender-supplied metadata (e.g. a locale hint) never reaches the agent and cannot be honored — regardless of what the sender sends. |
 | `honor_sender_locale` | Does this agent honor a sender-supplied output-locale preference? Only meaningful when `surface_custom_json: Yes`. **Default: No.** |
-| `injected_input_trust_label` | What trust label does the target assign to wake-channel-injected input (`USER_EXPLICIT` for `CONIN$`-style keystroke-equivalent delivery, `ATTRIBUTED_METADATA` for signed in-process callbacks / signed outbox JSON, `SYSTEM` for OS-level system message channels, …)? Determines how strict the agent-side convention (`AGENTS.md`) must be for this target. |
+| `injected_input_trust_label` | What trust label does the target assign to wake-channel-injected input (`USER_EXPLICIT` for `CONIN$`-style keystroke-equivalent delivery, `ATTRIBUTED_METADATA` for a channel where the agent sees a `sender` label (self-reported, not cryptographically verified), `SYSTEM` for OS-level system message channels, …)? The value is a free-form string. The bundled adapters declare `USER_EXPLICIT` (`AgyDeliveryAdapter`), `CALLBACK` (`CallbackDeliveryAdapter`) and `OUTBOX_SIGNED_PAYLOAD` (`OutboxDeliveryAdapter`; a historical name, not a signature). None of them declares `ATTRIBUTED_METADATA`. Determines how strict the agent-side convention (`AGENTS.md`) must be for this target. |
 
 ### Reference adapters shipped in-tree
 
 | Adapter | Install form | `surface_custom_json` | `honor_sender_locale` | `injected_input_trust_label` |
 |:---|:---|:---|:---|:---|
-| `CallbackDeliveryAdapter` (`adapters/callback.py`) | base | Yes | Yes | `ATTRIBUTED_METADATA` |
-| `OutboxDeliveryAdapter` (`adapters/outbox.py`, BR1) | base | Yes | Yes | `ATTRIBUTED_METADATA` |
+| `CallbackDeliveryAdapter` (`adapters/callback.py`) | base | Yes | Yes | `CALLBACK` |
+| `OutboxDeliveryAdapter` (`adapters/outbox.py`, BR1) | base | Yes | Yes | `OUTBOX_SIGNED_PAYLOAD` (a historical name; there is no cryptographic signature) |
 | `AgyDeliveryAdapter` (`adapters/agy.py`) | base (Windows-only; `[win32]` compat) | No | No | `USER_EXPLICIT` |
 
 For the full scope contract of `AgyDeliveryAdapter`, see
@@ -539,8 +611,9 @@ module's public names.
 ### Wake-signal / payload separation
 
 The wake channel delivers only the wake signal. Sender-controlled content —
-the task, the title, any metadata — lives in the signed JSON file and is
-consumed through the attributable `<SYSTEM_MESSAGE>` channel.
+the task, the title, any metadata — lives in the JSON message file and is
+consumed through the `<SYSTEM_MESSAGE>` channel, which carries a `sender`
+label (self-reported, not verified).
 
 ### Governance / mechanism two-layer model
 
@@ -591,14 +664,22 @@ prevents.
 
 A background reaper cleans orphan markers only after `stale_marker_ttl_sec`
 (default **300 s**) or on evidence that the receiver already recorded the
-message as consumed. The `audit.jsonl` event sequence:
+message as consumed. The watcher writes these `audit.jsonl` events (read from
+`agentknock/core/watcher.py`; there is no `CREATED` event, because `send()`
+does not touch the log):
 
-```
-CREATED → WOKEN → CONSUMED            # happy path
-CREATED → WOKEN → RETRY → … → CONSUMED
-CREATED → WOKEN → RETRY → … → DEAD_LETTER
-CREATED → … → REAPED                  # orphan cleanup
-```
+| `event` | Written when | `reason` values |
+| :--- | :--- | :--- |
+| `WOKEN` | `adapter.wake()` returned true | `ok` |
+| `CONSUMED` | the adapter removed the marker right after waking (`consumed_by_adapter`), or the marker had already been removed before a wake attempt, e.g. by the receiver (`consumed_externally`) | `consumed_by_adapter`, `consumed_externally` |
+| `RETRY` | a wake failed and another attempt follows | `wake_failed_backoff_<seconds>s` |
+| `DEFERRED` | the wake was held back because the owner is busy (once per message) | `waiting_for_owner` |
+| `DEAD_LETTER` | the message was quarantined | `validation_failed`, `max_attempts_exhausted` |
+| `REAPED` | a stale marker was deleted by the reaper | `stale_marker_ttl_exceeded` |
+
+A message that was woken but whose receiver deletes the marker itself (the
+`consumes_marker_on_wake == False` case) leaves only a `WOKEN` line. A wake
+that is suppressed by the in-memory re-wake cooldown writes nothing.
 
 For sequence-level detail see [`docs/WORK_FLOW.md`](./docs/WORK_FLOW.md).
 
@@ -661,16 +742,29 @@ human owner is typing at the exact moment a wake fires. These three human-oversi
 controls are **operational requirements**, not optional extras, paired with the
 default collision guard on `AgyDeliveryAdapter`:
 
-### 1. Audit log (append-only)
+### 1. Audit log (appended to, but not tamper-proof)
 
-Every wake records `who → whom · when · message-id · result` to an
-**append-only**, tamper-evident log (`~/.agentknock/audit.jsonl` by default).
-This is the non-repudiation record for an action that may leave no visible
-trace in the target window. The log is written by the receiver-side watcher.
+The receiver-side watcher appends one JSON line per event (`who → whom · when ·
+message-id · result`) to `~/.gemini/antigravity-cli/audit.jsonl` by default. It
+only ever opens the file in append mode; it never rewrites or deletes lines.
+The events are listed under "R-M3 / R-M4" above.
 
-```
-2026-11-12T12:14:07Z  event=WOKEN   sender=claude-code  recipient=gemini-ipc  msg=4b1e…  result=OK
-2026-11-12T12:14:09Z  event=CONSUMED  msg=4b1e…
+This is a **log, not tamper-evident evidence, and not a non-repudiation record**:
+
+- There is no hash chain, no signature and no write protection. Any program
+  running as the same OS user can edit or delete the file, and nothing detects it.
+- `sender` in a line is the self-reported label from the message file.
+- If a line cannot be written (for example the path is not writable), the
+  watcher ignores the error and carries on. The event is then not recorded.
+- Only the watcher writes it. If no watcher runs, or a wake is suppressed by the
+  cooldown, there is no line.
+
+A real log from a run in a temporary directory (one message, `sender` is the
+label that the sender chose):
+
+```json
+{"timestamp": "2026-12-29T07:38:01.390396Z", "event": "WOKEN", "message_id": "123e4567-e89b-12d3-a456-426614174000", "sender": "quickstart-sender", "recipient": "recv-1", "attempts": 1, "reason": "ok"}
+{"timestamp": "2026-12-29T07:38:01.396394Z", "event": "CONSUMED", "message_id": "123e4567-e89b-12d3-a456-426614174000", "sender": "quickstart-sender", "recipient": "recv-1", "attempts": 1, "reason": "consumed_by_adapter"}
 ```
 
 ### 2. Visible indicator
@@ -688,7 +782,10 @@ drops the entry and discovery / send targeting both stop immediately. Combined
 with existing loop guards (`sender == "user"` is skipped to prevent infinite
 loops, plus rate-limiting / loop detection) and `rewake_cooldown_sec`, this
 bounds any wake storm. Failed messages exceeding retry limits are quarantined
-to `dead_letter/<id>.json` rather than retried indefinitely.
+to `dead_letter/<id>.json` rather than retried indefinitely. The exception is a
+wake withheld because the owner is typing or has not answered a question on
+screen: the message stays in the inbox and `watch` keeps checking, at first
+after 0.5 s and then at growing intervals of up to 8 s.
 
 ### 4. User-Typing Collision Guard (`AgyDeliveryAdapter`)
 
@@ -706,9 +803,16 @@ If typing is detected, the guard retries up to 2 times (0.4 s apart) and, if
 still active, skips the `CONIN$` injection cleanly with
 `(False, "deferred_user_typing", 0)` (failing closed with
 `(False, "user_typing_check_failed", win32_err)` on console inspection API
-errors, while injecting normally on a bare idle `> ` prompt). Because the signed
-JSON message and its `undelivered/` marker are already safely queued in the
+errors, while injecting normally on a bare idle `> ` prompt). Because the JSON
+message file and its `undelivered/` marker are already safely queued in the
 mailbox, deferred messages still reach the target when the active turn ends.
+
+The wake also requires `agy`'s own input box to be on screen with nothing typed
+in it. The nudge ends with Enter, so injecting while `agy` asks its owner "Run
+this command?" would approve the command. On that screen, or any screen the
+guard does not recognise, it returns `(False, "not_at_input_prompt", 0)`, and
+`agy` picks the message up after the owner answers. `respect_user_typing=False`
+skips the typing check but never this one.
 
 ### Read-only environment diagnostics (`run_op.py` `doctor`)
 
@@ -727,7 +831,7 @@ Agents may self-publish lifecycle states (`Idle`, `Reception`, `Elaboration`, `R
 > **constraints**: resolve recipients only from self-published artifacts
 > (R1 — never enumerate), the wake channel can carry only a local, benign,
 > single-bit wake signal (R2 — type-level: `wake()` has no text argument),
-> route every instruction through the signed channel, and keep the human
+> route every instruction through the JSON message file, and keep the human
 > able to see it and stop it.
 
 ---

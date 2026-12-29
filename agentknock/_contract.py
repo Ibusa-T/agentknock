@@ -68,7 +68,11 @@ class MessagePayload(TypedDict):
 信頼性の証明
 通信の有効期限
 """
-class RegistryEntry(TypedDict):
+class _RegistryEntryOptional(TypedDict, total=False):
+    platform: Literal["agy", "claude"]       # self-declared; absent when unknown
+
+
+class RegistryEntry(_RegistryEntryOptional):
     """registry/<alias>.json — opt-in self-advertisement record."""
     alias: str
     conversation_id: str                     # internal only; NEVER surfaced to callers
@@ -128,7 +132,9 @@ class AliasRegistry(Protocol):
         role: str = "",
         capabilities: Optional[Capabilities] = None,
         ttl_sec: float = 86400.0,
-    ) -> None: ...
+    ) -> None:
+        """Register `alias` -> `target_id`. Built-in implementations also accept optional `replace_from`."""
+        ...
 
     def unregister(self, alias: str) -> bool:
         """Kill switch: 台帳から即時削除し、以降の discovery / 送信対象から外す。"""

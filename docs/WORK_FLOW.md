@@ -6,7 +6,6 @@
 - **連携**: `agentknock.core.notifier` (`WatchdogNotifier` / `PollingNotifier`) および `agentknock.core.watcher.ResidentWatcher.enqueue`（または外部ウォッチャ連携）
 - **対象環境**: Windows 10/11 + Python ≥ 3.10 (`uv run --offline --no-project`)
 - **D0 契約**: [`agentknock/_contract.py`](../agentknock/_contract.py) が型と不変条件を保持する
-- **関連 ADR**: `Antigravity/tools/orochi/DESIGN-0001-agentknock-positioning.md`
 
 ---
 
@@ -18,33 +17,37 @@ Antigravity CLI (`agy.exe`) は、別プロセスからメッセージファイ�
 
 初期（v0.1）では「送信者が直接 `CONIN$` を叩く」ため、送信者は実質的に受信者オーナーのキー入力なりすまし権限を得ていた。DESIGN-0001 以降はこれを**二段分離**とし、v0.3 以降で 4 拡張点 DI と型レベル制約へ昇華させている:
 
-- **送信側 (L3 `agentknock.send` / `AgentKnock.send`)** — P1 入力検査・alias 解決のうえ mailbox (`<Message-ID>.json` + `undelivered/<Message-ID>`) に署名付き JSON を投函するのみ。`CONIN$`・PID・Win32 層へは**静的閉包検査上**到達しない (R2)。
+- **送信側 (L3 `agentknock.send` / `AgentKnock.send`)** — P1 入力検査・alias 解決のうえ mailbox (`<Message-ID>.json` + `undelivered/<Message-ID>`) に `sender` フィールド付き JSON を投函するのみ。`sender` は送り手の自己申告ラベルで、暗号署名ではない (agentknock 内に `hmac` も `hashlib` も使われていない)。`CONIN$`・PID・Win32 層へは**静的閉包検査上**到達しない (R2)。
 - **受信側 (`ResidentWatcher` + `DeliveryAdapter`)** — 受信者自身のローカル常駐ウォッチャ (`python -m agentknock watch` 等) が `undelivered/` 生成イベントを検知し、`Mailbox.validate_marker` 検証後に**ローカル定数カタログ由来の起床ナッジ**だけを `CONIN$` に書き込んで自分自身を叩き起こす (`wake, not command`)。
 
-この結果、`CONIN$` に乗る文字列は常に受信側ローカル定数となり、`source: USER_EXPLICIT` としてタグ付けされてもなりすまし問題が発生しない (R2)。送信者が指定した本文は常に `<SYSTEM_MESSAGE>` 署名付きチャネルからのみ届く (帰属可能)。
+この結果、`CONIN$` に乗る文字列は常に受信側ローカル定数となり、`source: USER_EXPLICIT` としてタグ付けされてもなりすまし問題が発生しない (R2)。送信者が指定した本文は常に `<SYSTEM_MESSAGE>` の帰属可能チャネル (`sender` ラベル付き JSON) 経由でのみ届く。
 
 ### 1.2 ディレクトリ構造とファイルライフサイクル
 
+既定の基準は `~/.gemini/antigravity-cli/` (`AGY_BASE_SUBDIR`、`agentknock/_contract.py`)。各ディレクトリの既定の在りかはコード側 (`core/registry.py` の `DEFAULT_AGY_REGISTRY_DIR`、`core/mailbox.py` の `Mailbox.root_dir` と `FileSystemDeadLetterStore`、`core/watcher.py` の `ResidentWatcher.audit_log_path`) に定義されている。
+
 ```text
-C:\Users\User\.gemini\antigravity-cli\
-├── registry\                                   # opt-in 自己広告台帳 (R1)
+~/.gemini/antigravity-cli/
+├── registry/                                   # opt-in 自己広告台帳 (R1)
 │   └── <alias>.json                            #   {alias, conversation_id, role, capabilities, ttl (ISO-8601 UTC)}
-├── presence\
+├── presence/
 │   └── <会話ID>.lock                            # 起動中の agy.exe が排他ロックを保持 (Restart Manager API で PID 逆引き)
-├── dead_letter\                                # 中央 dead-letter 層 (tier=central)
+├── dead_letter/                                # 中央 dead-letter 層 (tier=central)
 │   └── <Message-ID>.json                       #   target_id 特定不能時 / 非安全なマーカー名時の fallback
-├── audit.jsonl                                 # 追記専用監査ログ (WOKEN / CONSUMED / RETRY / DEAD_LETTER / REAPED)
-└── brain\
-    └── <会話ID>\
-        └── .system_generated\
-            └── messages\
+├── audit.jsonl                                 # 追記のみの監査ログ (既定の在りか。CLI `--audit-log` で別の場所を指定可)
+└── brain/
+    └── <会話ID>/
+        └── .system_generated/
+            └── messages/
                 ├── <Message-ID>.json           # ① 本文 (sender, recipient, renderDetails, content)
                 ├── read.json                   # ③ 既読管理 (agy.exe / 受信エージェントが <Message-ID>: true を追記)
-                ├── undelivered\
+                ├── undelivered/
                 │   └── <Message-ID>            # ② 0バイト未読マーカー (AgyDeliveryAdapter は R-M1 により受信側が消費)
-                └── dead_letter\                # ローカル dead-letter 層 (tier=local)
+                └── dead_letter/                # ローカル dead-letter 層 (tier=local)
                     └── <Message-ID>.json       #   recipient の target_id 特定済みの場合の第一選択
 ```
+
+**監査ログの性質**: `audit.jsonl` の既定は `~/.gemini/antigravity-cli/audit.jsonl` (`ResidentWatcher.audit_log_path`、`agentknock/core/watcher.py`)。`_append_audit` は `open(path, "a")` で JSON を 1 行追記するだけで、**ハッシュ連鎖・署名・書き込み保護は無く**、同じ OS ユーザーの別プログラムは編集も削除もできる。したがって「改ざんが分かる (tamper-evident)」ような性質は持たない。また書き込みが `OSError` で失敗した場合、記録は黙って捨てられる (失敗自体はログに残らない)。記録される出来事は `WOKEN` / `CONSUMED` / `RETRY` / `DEFERRED` / `DEAD_LETTER` / `REAPED` (いずれも `watcher.py` 内の `_append_audit` 呼び出しから確認)。
 
 ### 1.3 シーケンス（二段分離フロー）
 
@@ -110,10 +113,10 @@ sequenceDiagram
             Adapter->>Win: inject_console_input_verified(PID, start_time_u64, wake_text, Enter, respect_user_typing=True)
             Note over Win: OpenProcess ピン留め + WaitForSingleObject(0) + GetProcessTimes<br/>+ QueryFullProcessImageNameW("agy.exe") + User-Typing Collision Guard<br/>(CONIN$ 未処理 KEY_EVENT / CONOUT$ 行入力文字を最大 2 回・0.4s 間隔で検査)
             alt ユーザー入力中を検知 (または検査 API 失敗)
-                Win-->>Adapter: (False, "deferred_user_typing" | "user_typing_check_failed", err)
-                Note over Win,Target: WriteConsoleInputW を呼ばず安全中止。署名付きメッセージは投函済みのため<br/>進行中の人間ターン終了時に <SYSTEM_MESSAGE> 経由で受信側へ届く
+                Win-->>Adapter: (False, "deferred_user_typing" | "not_at_input_prompt" | "user_typing_check_failed", err)
+                Note over Win,Target: WriteConsoleInputW を呼ばず安全中止。メッセージ自体は投函済みのため<br/>進行中の人間ターン終了時に <SYSTEM_MESSAGE> 経由で受信側へ届く
                 Adapter-->>Watcher: False (last_wake_detail["reason"] 記録 → 指数バックオフ RETRY & audit 記録)
-            else 真アイドル状態 (X==0 / 空白のみ / agy の "> " プロンプトのみ)
+            else agy の空の入力欄が表示されている ("> " プロンプトのみ)
                 Win->>Target: AttachConsole + WriteConsoleInputW → CONIN$ 直接書込 (フォーカス非奪取)
                 Win-->>Adapter: (ok, wake_reason, win32_error) → adapter.last_wake_detail 更新
                 Adapter-->>Watcher: True (失敗時は False → 指数バックオフ RETRY & audit 記録)
@@ -124,7 +127,10 @@ sequenceDiagram
             end
         end
     end
-    opt max_attempts 枯渇
+    opt 理由が deferred_user_typing / not_at_input_prompt
+        Watcher->>Audit: audit DEFERRED (初回のみ)。marker は残し、ワーカーを止めずに再確認 (0.5s から最大 max_backoff_sec の間隔)
+    end
+    opt max_attempts 枯渇 (それ以外の理由)
         Watcher->>Audit: dead_letter 隔離 (tier=local|central) + audit DEAD_LETTER (wake_reason, win32_error)
     end
 ```
@@ -180,7 +186,7 @@ sequenceDiagram
 | # | クラス/メソッド | 引数 | 戻り値 | 責務 |
 | :--- | :--- | :--- | :--- | :--- |
 | 18 | `ResidentWatcher.__init__` | `mailbox: Mailbox, adapter: DeliveryAdapter, notifier: Optional[Notifier] = None, *, audit_log_path=None, rewake_cooldown_sec=60.0, base_backoff_sec=0.5, backoff_factor=2.0, max_backoff_sec=8.0, max_attempts=5, clock=time.monotonic, sleep_fn=time.sleep` | - | 常駐ウォッチャ構築。clock/sleep は差し込み可能 (テスト seam) |
-| 19 | `ResidentWatcher.on_undelivered` | `undelivered_path: str\|Path` | `bool` | 同期エントリ: marker 残存確認 → in-memory cooldown (`_woken_at`) 重複抑止 → `mailbox.validate_marker(marker)` → 失敗時 dead_letter 隔離 → 成功時 `adapter.wake(cid)`（リトライ間でも marker 残存再確認）→ `consumes_marker_on_wake == True` のみ消費（`False` の `AgyDeliveryAdapter` では不消費・R-M1）→ `audit.jsonl` 追記 → 指数リトライ枯渇で dead_letter |
+| 19 | `ResidentWatcher.on_undelivered` | `undelivered_path: str\|Path` | `bool` | 同期エントリ: marker 残存確認 → in-memory cooldown (`_woken_at`) 重複抑止 → `mailbox.validate_marker(marker)` → 失敗時 dead_letter 隔離 → 成功時 `adapter.wake(cid)`（リトライ間でも marker 残存再確認）→ `consumes_marker_on_wake == True` のみ消費（`False` の `AgyDeliveryAdapter` では不消費・R-M1）→ `audit.jsonl` 追記 → 指数リトライ枯渇で dead_letter。オーナー待ちの理由 (`OWNER_BUSY_WAKE_REASONS`) なら隔離せず、すぐ `DEFERRED` とし、ワーカーが間隔を延ばしながら (最大 `max_backoff_sec`) 再確認 |
 | 20 | `ResidentWatcher.enqueue` | `undelivered_path` | `None` | 非同期キュー投入。バックグラウンドワーカーへ受け渡すだけ |
 | 21 | `ResidentWatcher.start` / `stop` | `timeout=2.0` | `None` | ワーカー・Reaper スレッド起動/停止 |
 | 22 | `notifier.create_notifier` (`WatchdogNotifier` / `PollingNotifier`) | `mode="auto", poll_interval_sec=0.5` | `Notifier` | env `AGENTKNOCK_NOTIFIER` / `AGENTKNOCK_POLL_INTERVAL_SEC` 対応。`watchdog` 未導入時は `PollingNotifier` へ自動フォールバック |
@@ -234,11 +240,11 @@ D0 の正本契約および静的検証ユーティリティ。
 ## 3. 単体テスト仕様書 (Unit Test Specification)
 
 ### 3.1 テスト実行環境・前提条件
-- **作業ディレクトリ**: `C:\Users\User\myapp\my_prompt\agent_docs\tools\agentknock`
+- **作業ディレクトリ**: リポジトリのルート (`pyproject.toml` のある場所)
 - **Python 実行コマンド**: `uv run --offline --no-project --with pytest python -m pytest -q`
-- **実機疎通テスト用の起動中会話ID例**:
-  - 窓1（依頼・検証側）: `11111111-1111-1111-1111-111111111111`
-  - 窓2（テストターゲット側）: `22222222-2222-2222-2222-222222222222`
+- **実機疎通テスト用の起動中会話ID例** (いずれも架空):
+  - 窓1（依頼・検証側）: `123e4567-e89b-12d3-a456-426614174000`
+  - 窓2（テストターゲット側）: `987f6543-21ab-45cd-8ef0-123456789abc`
 
 主なテストモジュール:
 - [`tests/test_d4_r2_r1_invariants.py`](../tests/test_d4_r2_r1_invariants.py) — R2 閉包検査 (`assert_send_closure_cannot_reach`) + 動的/名前空間 + R1 台帳絞り込み + L1 seam 粒度 (`AgyDeliveryAdapter`)
@@ -296,6 +302,7 @@ D0 の正本契約および静的検証ユーティリティ。
 | 送信側のみ: `send()` が mailbox を正しく生成 | `agentknock.register_self(alias, cid, role=...)` 後 `agentknock.send(alias, "hello", sender="claude-code")` | 戻り値は `<Message-ID>`、`messages/<Message-ID>.json` と `undelivered/<Message-ID>` が生成される |
 | 受信側常駐: `WatchDaemon` で自動起床 | `uv run --offline --no-project python -m agentknock watch --target <alias> --adapter agy` 起動中に `agentknock.send(...)` | 数秒以内に `AgyDeliveryAdapter.wake` 実行、`audit.jsonl` に `WOKEN` 記録、受信側が R-M1 に従い消費・`read.json` 更新 |
 | dead-letter 隔離 (指数バックオフ枯渇) | PID が見つからない状態で `undelivered/<Message-ID>` を処理 | `max_attempts=5` 後に tier=local の `dead_letter/<Message-ID>.json` に `os.replace` 隔離 + audit に `DEAD_LETTER` 記録 |
+| オーナー待ち (`tests/test_watch_owner_busy.py`) | 許可画面の表示中、または入力中に `undelivered/<Message-ID>` を処理 | `dead_letter` に移さず marker を残し、audit に `DEFERRED` を 1 回記録。用が済んだら `WOKEN`、受信側が先に読めば `CONSUMED` |
 
 ### 3.8 【カテゴリ 7】User-Typing Collision Guard & CLI ランナー (`tests/test_v034_user_typing_guard_and_runner.py`)
 
@@ -303,8 +310,9 @@ D0 の正本契約および静的検証ユーティリティ。
 | :--- | :--- | :--- |
 | `CONIN$` 未処理キー検知 (`PeekConsoleInputW`) | `KEY_EVENT` (`bKeyDown=True`) がキューにある状態での注入要求 | 最大 2 回（0.4 s 間隔）再確認後に `WriteConsoleInputW` を呼ばず `(False, "deferred_user_typing", 0)` を返却 |
 | `CONOUT$` 入力行可視文字検知 (`ReadConsoleOutputCharacterW`) | `0..X-1` 列に ASCII 可視文字（`0x21..0x7E`）または日本語・全角等の非 ASCII 文字（`>= 0x80`）が存在（カーソル静止中の停止を含む） | 入力中と判定し `(False, "deferred_user_typing", 0)` で抑止（文字入力・Enter を送信しない） |
-| 静的プロンプト / 真アイドル許容 | 先頭列 `>`＋スペースのみの空プロンプト（`> `）、`X == 0`、空白／制御文字のみ | 入力中と誤判定せず通常どおり `WriteConsoleInputW` を実行し `(True, "ok", 0)` を返却 |
-| Fail-Closed / リトライ中終了 / オプトアウト | 検査 Win32 API 失敗・リトライ中のプロセス終了・`respect_user_typing=False` 指定 | API 失敗時は `(False, "user_typing_check_failed", win32_err)`、終了時は `"process_already_exited"`、`respect_user_typing=False` では検査 API 未呼出 |
+| 真アイドル許容 | 上下を `─` の罫線で挟まれた空の入力欄で、カーソルが先頭行の `X == 2`（`> ` の直後） | 入力中と誤判定せず通常どおり `WriteConsoleInputW` を実行し `(True, "ok", 0)` を返却 |
+| 入力欄以外の画面 (`tests/test_wake_permission_prompt.py` を含む) | 許可画面、罫線か先頭の `>` が欠けた画面、`X == 0`、空白のみの入力（`X != 2`） | 何も送信せず `(False, "not_at_input_prompt", 0)` を返却。文字の送信後に画面が変わった場合は Enter を送信しない |
+| Fail-Closed / リトライ中終了 / オプトアウト | 検査 Win32 API 失敗・リトライ中のプロセス終了・`respect_user_typing=False` 指定 | API 失敗時は `(False, "user_typing_check_failed", win32_err)`、終了時は `"process_already_exited"`、`respect_user_typing=False` では入力中の検査だけを省き、入力欄の検査は残す |
 | アダプタ `last_wake_detail` 伝搬 | `AgyDeliveryAdapter(respect_user_typing=...)` 経由での `wake()` 実行 | `last_wake_detail["reason"]` に L0 理由コード（`"deferred_user_typing"` 等）を記録 |
 | CLI ランナー (`run_op.py`) | `status` / `send` / `ack` / `--wake-locale`・`--output-locale` / `main()` 単行 JSON 出力・終了コード | ロケール未指定時は `None` を渡してアダプタ既定 `"en"` を維持、CLI 引数で payload 値を上書き、未知 `action` は `{"ok": false, ...}` + 終了コード `1` |
 
@@ -314,12 +322,12 @@ D0 の正本契約および静的検証ユーティリティ。
 
 ### 4.1 送信: Python API 経由 (推奨)
 
-自由文字列を CLI フラグで直接注入する方式は廃止済みです。送信者は Python API または固定ランナー `run_op.py` 経由で署名付き JSON を投函します。
+自由文字列を CLI フラグで直接注入する方式は廃止済みです。送信者は Python API 経由で `sender` フィールド付きの JSON (暗号署名ではない) を投函します。
 
 ```python
 import agentknock
 msg_id = agentknock.send(
-    recipient="orochi-member-6d",         # alias (生 UUID 不可)
+    recipient="agent-a",                   # alias (生 UUID 不可)
     content="こんにちは、進捗を共有します。",
     sender="claude-code",                  # ALIAS_PATTERN 必須 (user 不可)
 )
@@ -370,13 +378,13 @@ uv run --offline --no-project python -m agentknock watch `
 ```python
 from agentknock import register_self, unregister_self
 register_self(
-    alias="orochi-member-6d",
-    target_id="36e46c8a-59ad-4e5b-9df3-9eec25ad352b",
+    alias="agent-a",
+    target_id="123e4567-e89b-12d3-a456-426614174000",
     role="documentation / spec design",
     ttl_sec=3600.0,  # 1 時間で自動失効
 )
 # ... session 終了時 ...
-unregister_self("orochi-member-6d")
+unregister_self("agent-a")
 ```
 
 **R1**: 未登録 / TTL 失効 / `probe.is_alive(target_id)` 失敗（`FileLockLivenessProbe` は P2 不正識別子時も `False`）のいずれかで `list_recipients()` から除外される。

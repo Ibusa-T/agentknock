@@ -96,7 +96,7 @@ class AgentKnock:
 
     def send(self, recipient: str, content: str, *, sender: str) -> str:
         """
-        recipient (alias) 宛てに署名付き JSON メッセージをアトミック投函する。
+        recipient (alias) 宛てに JSON メッセージファイルをアトミック投函する (暗号署名は無い。sender は自己申告のラベル)。
         R2 保証: コールグラフはファイル書き込みのみで完結し、CONIN$ / アダプタには到達しない。
         """
         if not is_valid_alias(recipient):
@@ -120,14 +120,35 @@ class AgentKnock:
         role: str = "",
         capabilities: Optional[Capabilities] = None,
         ttl_sec: float = DEFAULT_TTL_SEC,
+        replace_from: Optional[str] = None,
     ) -> None:
         """自身のセッションを opt-in 公開台帳に登録する (QS1)。"""
-        self.registry.register(
+        if replace_from is None:
+            self.registry.register(
+                alias,
+                target_id,
+                role=role,
+                capabilities=capabilities,
+                ttl_sec=ttl_sec,
+            )
+            return
+        import inspect
+
+        sig = inspect.signature(self.registry.register)
+        accepts_rf = "replace_from" in sig.parameters or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+        )
+        if not accepts_rf:
+            raise TypeError(
+                "Configured AliasRegistry implementation does not support 'replace_from'"
+            )
+        self.registry.register(  # type: ignore[call-arg]
             alias,
             target_id,
             role=role,
             capabilities=capabilities,
             ttl_sec=ttl_sec,
+            replace_from=replace_from,
         )
 
     def unregister_self(self, alias: str) -> bool:
@@ -159,6 +180,7 @@ def register_self(
     role: str = "",
     capabilities: Optional[Capabilities] = None,
     ttl_sec: float = DEFAULT_TTL_SEC,
+    replace_from: Optional[str] = None,
 ) -> None:
     """トップレベル糖衣: 既定 AgentKnock インスタンスへ委譲して自身を登録。"""
     _default_client.register_self(
@@ -167,6 +189,7 @@ def register_self(
         role=role,
         capabilities=capabilities,
         ttl_sec=ttl_sec,
+        replace_from=replace_from,
     )
 
 

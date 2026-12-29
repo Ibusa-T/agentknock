@@ -7,9 +7,9 @@
 
 [English](./README.md) | **日本語**
 
-**agentknock** は、**orochi 非依存の単体 OSS として動く、デスクトップ・マルチエージェント連携のためのトランスポート層**です: *通知付き mailbox*（`send()` は署名付き JSON をディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
+**agentknock** は、**デスクトップ・マルチエージェント連携のための単体 OSS トランスポート層**です: *通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
 
-core は**純 Python・外部依存なし**で動作します。`pip install agentknock` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントが署名付きメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要、`orochi` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。起こす操作自体は Windows 専用）は標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
+core は**純 Python・外部依存なし**で動作します。`pip install agentknock` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントがメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。起こす操作自体は Windows 専用）は標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
 
 これは**キー入力自動化ではありません**。(a) 改変できず、(b) `stdin` しか読まず、(c) アイドル／バックグラウンドにあり、(d) 人間の前面セッションを妨げずに到達しなければならない——そういうエージェントのための、**欠けていた配送チャネル**です。メッセージキューは*協調的な購読者*を前提とし、RPA/`pyautogui` は*前面ウィンドウ*を前提とします。本ツールはそのどちらも前提にしません。
 
@@ -38,7 +38,7 @@ core は**純 Python・外部依存なし**で動作します。`pip install age
 
 ### Quickstart: 外部依存ゼロの往復
 
-同一マシン上の 2 つの Python プロセスだけで動きます。`agy.exe` も `orochi` も Windows カーネル呼び出しも不要。
+同一マシン上の 2 つの Python プロセスだけで動きます。`agy.exe` も Windows カーネル呼び出しも不要。
 
 **受信側** (`recv.py`):
 
@@ -54,7 +54,7 @@ agentknock.register_self("hello-recv", target_id="recv-1", role="greeter")
 
 # 2. 起床コールバックを定義
 # 【A1 型レベル R2 保証】: wake は target_id のみを受け取ります（1ビットの呼び鈴原則）。
-# 実際の指示本文は、署名付き mailbox チャネルから能動的に安全に取得します。
+# 実際の指示本文は、mailbox 側の JSON メッセージファイルから能動的に取得します。
 mailbox = Mailbox()
 
 def on_wake(target_id: str) -> bool:
@@ -93,7 +93,7 @@ agentknock.configure_default(probe=AlwaysAliveProbe())
 for r in agentknock.list_recipients():
     print(r["alias"], r["role"], r["capabilities"])
 
-# 2. その alias に署名付き JSON メッセージを送る
+# 2. その alias に JSON メッセージを送る
 msg_id = agentknock.send(
     recipient="hello-recv",
     content="hello from the OSS Quickstart",
@@ -142,16 +142,32 @@ python -m agentknock watch --target my-agent --adapter callback --notifier polli
 | `--poll-interval` | `polling` 使用時のポーリング間隔（秒） | `0.5` |
 | `--wake-locale` | `AgyDeliveryAdapter` の起床ナッジ言語（`en`, `ja`） | ローカル既定 |
 | `--output-locale`| `AgyDeliveryAdapter` の出力指示言語（`en`, `ja`） | ローカル既定 |
-| `--audit-log` | 追記専用監査ログ `audit.jsonl` のカスタムパス | `audit.jsonl` |
+| `--audit-log` | `audit.jsonl` のカスタムパス（ウォッチャが 1 イベント 1 行で追記） | `~/.gemini/antigravity-cli/audit.jsonl` |
 | `--once` | 最初のメッセージを起床処理した後に終了（テスト/CI用） | False |
+
+### 1回の操作を1つのコマンドで（`agentknock op`）
+
+`agentknock op` は、JSON ファイルに書いた操作を1つ実行し、結果を1行の JSON で返します。`ok` が true なら終了コードは 0 です。
+
+```bash
+agentknock op --payload request.json
+```
+
+```json
+{"action": "register", "alias": "coder", "self_id": "<会話 ID>", "platform": "agy"}
+```
+
+使える操作は `register`、`send`、`start`、`reply`、`ack`、`status`、`state`、`control`、`quarantine`、`doctor` です。説明は [`docs/AGENTS.ja.md`](./docs/AGENTS.ja.md) にあります。ソースから動かす場合は、`python run_op.py --payload request.json` でも同じです。
+
+`platform` は `agy` か `claude` です。Claude Code は起こせないので、届けるだけになります。**任意の設定:** 使い続ける Claude Code のセッションは、`~/.gemini/antigravity-cli/claude_ids.json` に `["<セッション ID>"]` の形で書いておけます。登録した名前が消えても、相手が Claude Code だとわかります。
 
 ### Agent Skill による自律マルチエージェント連携サイクル
 
 本ツールを **Agent Skill**（Antigravity や Claude Code 向けの `SKILL.md` など）としてエージェントが利用する場合、3 つのステップで自律連携します:
 
-1. **発見と送信**: 送信側エージェントは `agentknock.list_recipients()` で到達可能な協調相手を確認し、`agentknock.send(recipient=..., content=..., sender=...)` で署名付きタスクを投函します。
+1. **発見と送信**: 送信側エージェントは `agentknock.list_recipients()` で到達可能な協調相手を確認し、`agentknock.send(recipient=..., content=..., sender=...)` でタスクを投函します。
 2. **フォーカス非強奪の起床（User-Typing Collision Guard）**: 受信側マシンで動作する `WatchDaemon` が `undelivered/` へのマーカー着信を検知し、`adapter.wake(target_id)` により作業中の人間オーナーの前面ウィンドウを奪わずに `CONIN$` へ起床ノックを送ります。また、`AgyDeliveryAdapter`（v0.3.4、既定で `respect_user_typing=True`）は人間のコンソールタイピング中を検知すると起床ナッジ注入を自動的に待機／スキップ（`deferred_user_typing`）し、入力途中のプロンプトを破壊しません。
-3. **エージェント規約に基づく自律処理 ([`docs/AGENTS.ja.md`](./docs/AGENTS.ja.md))**: 起床したエージェントは呼び鈴を認識し、能動的に `<SYSTEM_MESSAGE>` ペイロードから指示をロードします。処理完了後に `undelivered/` マーカーを削除して `read.json` に記録します（R-M1 マーカー所有権）。
+3. **エージェント規約に基づく自律処理 ([`docs/AGENTS.ja.md`](./docs/AGENTS.ja.md))**: 起床したエージェントは呼び鈴を認識し、能動的に `<SYSTEM_MESSAGE>` ペイロード（JSON メッセージファイル）から指示をロードします。処理完了後に `undelivered/` マーカーを削除して `read.json` に記録します（R-M1 マーカー所有権）。
 
 ---
 
@@ -173,13 +189,13 @@ agentknock はその**補完的な半分**、すなわち **attach-to-existing�
 
 | 到達経路 | 受信側エージェントが見る出所タグ | 信頼度 |
 | :--- | :--- | :--- |
-| JSON メッセージファイル（`<Message-ID>.json`） | `<SYSTEM_MESSAGE>` — `not sent by the user`、`sender` を持つ | **署名付き／帰属可能** |
+| JSON メッセージファイル（`<Message-ID>.json`） | `<SYSTEM_MESSAGE>` — `not sent by the user`、`sender` を持つ | **帰属可能**: 送信者が選んだ `sender` ラベルが載る（検証はしていない） |
 | `CONIN$` 注入（帰属不能な起床チャネル） | `source: USER_EXPLICIT` / `<USER_REQUEST>` — 人間オーナー自身のキー入力と区別不能 | **ゼロ** |
 
 `CONIN$` へ注入された文字列は**人間オーナーが打ったかのように**届くため、リモート送信者にその文字列を制御させることは**オーナーへのなりすまし＝事実上の権限昇格**にあたります。したがって:
 
 - 呼び鈴（`CONIN$`）が運ぶのは**無害でローカル定義された起床ナッジのみ**。
-- 手紙（実際の指示）は**署名付き JSON チャネル**を通り、エージェントが*能動的に・帰属付きで*読みます。
+- 手紙（実際の指示）は **JSON メッセージファイル**を通り、エージェントが*能動的に*読みます。ファイルには `sender` ラベル（送信者の自己申告・検証なし）が載ります（[`docs/messages-and-trust.md`](./docs/messages-and-trust.md) 参照）。
 
 v0.3 ではこの原則は**型レベル**でも強制されるようになりました: `DeliveryAdapter.wake()` は text 引数をそもそも持ちません（下記 § R2 参照）。
 
@@ -187,13 +203,13 @@ v0.3 ではこの原則は**型レベル**でも強制されるようになり�
 
 ## 4 つの拡張点 (DI)
 
-環境差分はすべてプラグインです。core（Message + Mailbox + Watcher）は標準ライブラリのみ・orochi 非依存で、4 つの拡張点によって core をフォークせずにあらゆるターゲットに適合できます。
+環境差分はすべてプラグインです。core（Message + Mailbox + Watcher）は標準ライブラリのみで、4 つの拡張点によって core をフォークせずにあらゆるターゲットに適合できます。
 
 | 拡張点 | 役割 | 既定実装 | 差し替えるのは... |
 |:---|:---|:---|:---|
 | **`Notifier`** | mailbox への新着マーカー検知 | `watchdog` が import 可能なら `WatchdogNotifier`、そうでなければ `PollingNotifier`（既定 500 ms、env `AGENTKNOCK_POLL_INTERVAL_SEC`）に自動フォールバック（B6） | カスタム FS イベント／Kafka 風トリガー／HTTP webhook 等をトリガー源にしたい時 |
 | **`DeliveryAdapter`** | 検証済みメッセージ到着時にターゲットを起こす。**`wake(target_id: str) -> bool`** — text 引数なし（A1、型レベル R2） | `CallbackDeliveryAdapter`（インプロセス、Quickstart）／`OutboxDeliveryAdapter`（ファイルブリッジ配送、BR1: Gemini → Claude）／`AgyDeliveryAdapter`（標準同梱、pure-Python `ctypes`・Windows 専用の `CONIN$` 注入） | 新ターゲットエージェント対応時。[Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md) 参照 |
-| **`AliasRegistry`** | opt-in 自己広告台帳、**Mailbox から独立（A3）**。`register` / `unregister` / `resolve` / `list_active` を公開 | `FileSystemAliasRegistry`（`~/.agentknock/registry/<alias>.json`）／`InMemoryAliasRegistry`（テスト用） | 複数マシン間で共有 SQLite やネットワーク台帳を使いたい時 |
+| **`AliasRegistry`** | opt-in 自己広告台帳、**Mailbox から独立（A3）**。`register` / `unregister` / `resolve` / `list_active` を公開 | `FileSystemAliasRegistry`（`~/.gemini/antigravity-cli/registry/<alias>.json`）／`InMemoryAliasRegistry`（テスト用） | 複数マシン間で共有 SQLite やネットワーク台帳を使いたい時 |
 | **`LivenessProbe`** | ターゲットの生存判定（A2）。`is_alive(target_id) -> bool` | `FileLockLivenessProbe`（ライブラリの既定。`<presence_dir>/<target_id>.lock` が必要）／`AlwaysAliveProbe`（常に true。Quickstart の送信側が `configure_default` で選ぶ）／`AgyLockLivenessProbe`（標準同梱、pure-Python `ctypes`・Restart Manager 由来、Windows 専用） | HTTP ping・pidfile 式・クラスタ対応生存判定が必要な時 |
 
 `AgentKnock` クラスはこの 4 つを配線する DI コンテナです（下記 API セクション参照）。
@@ -214,12 +230,15 @@ from agentknock.core.registry import FileSystemAliasRegistry
 from agentknock.core.probe import AlwaysAliveProbe
 
 # DI コンテナ — 明示配線
+# 以下のパスはライブラリの既定値を明示的に書いたもの
+base = Path.home() / ".gemini" / "antigravity-cli"
 client = AgentKnock(
-    mailbox=Mailbox(root=Path.home() / ".agentknock" / "mailbox"),
-    registry=FileSystemAliasRegistry(root=Path.home() / ".agentknock" / "registry"),
+    mailbox=Mailbox(root_dir=base / "brain"),
+    registry=FileSystemAliasRegistry(registry_dir=base / "registry"),
     probe=AlwaysAliveProbe(),
 )
 client.register_self("my-agent", target_id="agent-1", role="worker")
+client.register_self("peer-agent", target_id="agent-2", role="worker")  # 送信先も登録済みである必要がある
 for r in client.list_recipients():
     print(r)
 msg_id = client.send("peer-agent", "hello", sender="my-agent")
@@ -242,7 +261,8 @@ def list_recipients() -> list[Recipient]: ...
 def register_self(alias: str, target_id: str, *,
                   role: str = "",
                   capabilities: Capabilities | None = None,
-                  ttl_sec: float = 86400.0) -> None: ...
+                  ttl_sec: float = 86400.0,
+                  replace_from: str | None = None) -> None: ...
 def unregister_self(alias: str) -> bool: ...   # キルスイッチ
 def configure_default(*, mailbox=None, registry=None, probe=None) -> None: ...
 
@@ -257,7 +277,7 @@ class Recipient(TypedDict):
 | フィールド | 送信者制御？ | 注記 |
 | :--- | :--- | :--- |
 | `recipient` | はい | `list_recipients` が返した alias のみ: `ALIAS_PATTERN` に合致し、かつ `UUID_REGEX` に**合致しない**こと。生 target id は `is_valid_alias()` および MCP スキーマ両方で拒否されます。 |
-| `content` | はい | 自由記述。メッセージ本体。署名付き JSON チャネルを通ります。 |
+| `content` | はい | 自由記述。メッセージ本体。JSON メッセージファイルに載ります。 |
 | `sender` | はい | 自己申告の識別子（書式: `^[a-zA-Z0-9_-]{1,64}$`）。帰属の**主張**であって認証ではありません。 |
 | 起床ナッジのバイト列 | **いいえ** | 各 DeliveryAdapter 内部でローカル定数から解決。**型レベル: `wake()` は text 引数を持ちません**（A1）。受信側の起床チャネルに届くバイトを送信者は左右できません。 |
 | target `target_id` | **いいえ** | `AliasRegistry` ／ `LivenessProbe` 内部で解決。公開 API からは完全に隠蔽。 |
@@ -321,7 +341,7 @@ class Recipient(TypedDict):
 
 | 構成 | AliasRegistry | LivenessProbe |
 |:---|:---|:---|
-| `pip install agentknock` Quickstart | `FileSystemAliasRegistry`（`~/.agentknock/registry/`） | ライブラリの既定は `FileLockLivenessProbe`（`<presence_dir>/<target_id>.lock` が無いと生存していない扱い）。Quickstart の送信側は `configure_default` で `AlwaysAliveProbe`（常に真）に切り替えている |
+| `pip install agentknock` Quickstart | `FileSystemAliasRegistry`（`~/.gemini/antigravity-cli/registry/`） | ライブラリの既定は `FileLockLivenessProbe`（`<presence_dir>/<target_id>.lock` が無いと生存していない扱い）。Quickstart の送信側は `configure_default` で `AlwaysAliveProbe`（常に真）に切り替えている |
 | ファイルロック付きピア | 同上 | `FileLockLivenessProbe`（`.lock` ファイル ＋ OS レベル生存判定） |
 | `pip install agentknock` ＋ `AgyDeliveryAdapter`（Windows 専用、`[win32]` は互換用空 extra） | 同上 | `AgyLockLivenessProbe`（Restart Manager による `presence/<cid>.lock` の逆引き） |
 
@@ -330,10 +350,10 @@ class Recipient(TypedDict):
 到達可能になりたいエージェントは次を公開します:
 
 ```
-~/.agentknock/registry/<alias>.json
+~/.gemini/antigravity-cli/registry/<alias>.json
 {
   "alias": "hello-recv",
-  "target_id": "recv-1",                      // アダプタ内部用; agentknock 外へは出ない
+  "conversation_id": "recv-1",                // ターゲット ID。アダプタ内部用で agentknock 外へは出ない
   "role": "greeter",
   "capabilities": {                           // アダプタの capability contract を反映
     "surface_custom_json": true,
@@ -344,7 +364,38 @@ class Recipient(TypedDict):
 }
 ```
 
-登録は**自己広告のみ**です: エージェントは自分自身を登録し、あるエージェントが他を登録することはできません。`unregister_self(alias)` は**キルスイッチ**です——一度呼べばエントリは即座に外れ、以降の discovery と送信はどちらも止まります。失効エントリは自動的に外れます。
+登録は**自己広告**という設計です: エージェントは自分自身を登録します（agentknock は `register_self` の呼び出し元を本人確認しません——下の限界を参照）。`unregister_self(alias)` は**キルスイッチ**です——一度呼べばエントリは即座に外れ、以降の discovery と送信はどちらも止まります。失効エントリは自動的に外れます。
+
+### 別名の衝突: 1 つの別名につき 1 つの会話
+
+別名は常に 1 つの会話（target id）に属します。`register_self` の振る舞いは次のとおり（`agentknock/core/registry.py` を読み、一時フォルダで実機確認したもの）:
+
+- 別名が空き、または期限切れ（既定 24 時間）→ 登録される。
+- **同じ** target id が再登録 → 期限が延びる（エラーではない）。
+- **別の** target id が、期限内の別名を登録しようとする → `AliasConflictError` が送出される（`agentknock.core.registry` から import。トップレベル `__all__` には入れていない。**`ValueError` のサブクラスではない**）。MCP の `register_self` ツール経由では `isError: true` の結果で返る。
+
+```python
+from agentknock.core.registry import AliasConflictError
+try:
+    agentknock.register_self("alice", "agent-b-0002")
+except AliasConflictError as e:
+    print(e.error_type)                  # alias_conflict
+    print(e.extra["owner_id_prefix"])    # 持ち主の会話 ID の先頭 8 文字だけ
+    print(e.extra["expires_at"])         # 現在のエントリの期限
+    print(e.extra["hint"])               # どう進めるか
+```
+
+引き継ぎは 3 通り:
+
+1. 別の別名を使う。
+2. 今の持ち主が `unregister_self("alice")` を呼び、そのあとで登録する。
+3. `replace_from=<今の持ち主の会話 ID の全体>` を付けて登録する:
+   `agentknock.register_self("alice", "agent-b-0002", replace_from="agent-a-0001")`。
+   エラーが出すのは先頭 8 文字だけなので、この方法が使えるのは全体の ID を既に知っているときだけ。`replace_from` が誤っていれば依然として衝突として扱われる。
+
+期限切れを待つ方法はあてにならない: 持ち主が再登録すれば期限が延びる。
+
+**限界.** ロックは無い: 空き別名への 2 つの登録が数ミリ秒内に届くと両方ともチェックを通過しうる（後の書き込みが勝つ）。本人確認も無い: target id は呼び出し元が自己申告した文字列であり、`unregister_self` は呼び出し元を確認せず、同じ OS ユーザーのプログラムは登録簿ファイルを直接編集・削除できる。守るのは「事故」（別名の取り合い）であって、なりすましではない。
 
 ### alias の書式
 
@@ -363,14 +414,14 @@ alias は次の両方を満たさなければなりません:
 | :--- | :--- |
 | `surface_custom_json` | このエージェントはカスタム JSON フィールドを作業文脈に surface するか。**No** なら、送信者提供のメタデータ（例: ロケールヒント）はエージェントに届かず honor 不能——送信者が何を送っても。 |
 | `honor_sender_locale` | 送信者提供の出力ロケール選好を honor するか。`surface_custom_json: Yes` の時のみ意味を持つ。**既定: No。** |
-| `injected_input_trust_label` | ターゲットが起床チャネル経由の入力に付ける信頼ラベル（`CONIN$` 相当のキーストローク配送なら `USER_EXPLICIT`、署名付きインプロセス callback や署名付き outbox JSON なら `ATTRIBUTED_METADATA`、OS レベルシステムメッセージなら `SYSTEM`、...）。このターゲット向けの `AGENTS.md` 規約の厳格度を決める。 |
+| `injected_input_trust_label` | ターゲットが起床チャネル経由の入力に付ける信頼ラベル（`CONIN$` 相当のキーストローク配送なら `USER_EXPLICIT`、エージェントが `sender` ラベル（送信者が選ぶラベルであり、暗号的な検証はされない）を見るチャネルなら `ATTRIBUTED_METADATA`、OS レベルシステムメッセージなら `SYSTEM`、...）。値は自由形式の文字列である。同梱アダプタが宣言するのは `USER_EXPLICIT`（`AgyDeliveryAdapter`）、`CALLBACK`（`CallbackDeliveryAdapter`）、`OUTBOX_SIGNED_PAYLOAD`（`OutboxDeliveryAdapter`；歴史的名称で署名ではない）であり、`ATTRIBUTED_METADATA` を宣言するものは無い。このターゲット向けの `AGENTS.md` 規約の厳格度を決める。 |
 
 ### 同梱リファレンスアダプタ
 
 | アダプタ | インストール形態 | `surface_custom_json` | `honor_sender_locale` | `injected_input_trust_label` |
 |:---|:---|:---|:---|:---|
-| `CallbackDeliveryAdapter`（`adapters/callback.py`） | base | Yes | Yes | `ATTRIBUTED_METADATA` |
-| `OutboxDeliveryAdapter`（`adapters/outbox.py`、BR1） | base | Yes | Yes | `ATTRIBUTED_METADATA` |
+| `CallbackDeliveryAdapter`（`adapters/callback.py`） | base | Yes | Yes | `CALLBACK` |
+| `OutboxDeliveryAdapter`（`adapters/outbox.py`、BR1） | base | Yes | Yes | `OUTBOX_SIGNED_PAYLOAD`（歴史的名称；暗号署名ではない） |
 | `AgyDeliveryAdapter`（`adapters/agy.py`） | base（Windows 専用、`[win32]` 互換） | No | No | `USER_EXPLICIT` |
 
 `AgyDeliveryAdapter` の完全な scope contract は **[`docs/adapters/SCOPE_AGY.md`](./docs/adapters/SCOPE_AGY.md)** を参照してください。
@@ -430,7 +481,7 @@ core 側の実行時裏付け 2 本: `test_r2_send_with_win_console_unavailable`
 
 ### 起床シグナルとペイロードの分離
 
-起床チャネルが配送するのは起床シグナルのみ。送信者制御のコンテンツ（タスク・タイトル・メタデータ）は署名付き JSON ファイルに置かれ、帰属可能な `<SYSTEM_MESSAGE>` チャネル経由でエージェントが読みます。
+起床チャネルが配送するのは起床シグナルのみ。送信者制御のコンテンツ（タスク・タイトル・メタデータ）は JSON メッセージファイルに置かれ、`<SYSTEM_MESSAGE>` チャネル経由でエージェントが読みます。このチャネルには `sender` ラベル（自己申告、検証なし）が載ります。
 
 ### ガバナンス／機構の二層モデル
 
@@ -459,14 +510,18 @@ core 側の実行時裏付け 2 本: `test_r2_send_with_win_console_unavailable`
 
 ### R-M3 / R-M4 — 孤児マーカー Reaper と `audit.jsonl` 観測性
 
-バックグラウンド Reaper は、`stale_marker_ttl_sec`（既定 **300 秒**）経過後、または受信側が既に消費済みと記録した場合にのみ、孤児マーカーを清掃します。`audit.jsonl` のイベント遷移:
+バックグラウンド Reaper は、`stale_marker_ttl_sec`（既定 **300 秒**）経過後、または受信側が既に消費済みと記録した場合にのみ、孤児マーカーを清掃します。ウォッチャが `audit.jsonl` に書くイベントは次のとおり（`agentknock/core/watcher.py` を読んだもの。`send()` はログに触れないので `CREATED` イベントは存在しない）:
 
-```
-CREATED → WOKEN → CONSUMED            # happy path
-CREATED → WOKEN → RETRY → … → CONSUMED
-CREATED → WOKEN → RETRY → … → DEAD_LETTER
-CREATED → … → REAPED                  # 孤児清掃
-```
+| `event` | 書かれるとき | `reason` の値 |
+| :--- | :--- | :--- |
+| `WOKEN` | `adapter.wake()` が true を返した | `ok` |
+| `CONSUMED` | 起床直後にアダプタがマーカーを消した（`consumed_by_adapter`）、または起床試行前に既にマーカーが消えていた（受信側が自分で消した場合など、`consumed_externally`） | `consumed_by_adapter`, `consumed_externally` |
+| `RETRY` | 起床に失敗し次回の試行が続く | `wake_failed_backoff_<秒>s` |
+| `DEFERRED` | オーナーが使用中のため起床を見送った（メッセージごとに 1 回だけ） | `waiting_for_owner` |
+| `DEAD_LETTER` | メッセージが隔離された | `validation_failed`, `max_attempts_exhausted` |
+| `REAPED` | 古いマーカーを Reaper が削除した | `stale_marker_ttl_exceeded` |
+
+起きた後に受信側が自分でマーカーを消す（`consumes_marker_on_wake == False` のとき）メッセージは、`WOKEN` 1 行だけが残る。メモリ上の再起床クールダウンで抑制された起床は、1 行も書かれない。
 
 シーケンスレベルの詳細は [`docs/WORK_FLOW.md`](./docs/WORK_FLOW.md) を参照。
 
@@ -507,13 +562,22 @@ v0.3 では i18n 起床ナッジカタログは**アダプタ内部**の関心�
 
 フォーカスを奪わない特性は、機能であると同時にリスクです——帰属不能な起床チャネルへの注入は設計上、人間に不可視です。また、人間オーナーがちょうど入力中のタイミングで注入が走ると入力内容と衝突するリスクもあります。以下の統制（1〜3 の必須監督要件）および衝突防止保護（4）により、人間の監督性と対話入力の安全性を取り戻します。
 
-### 1. 監査ログ（追記専用）
+### 1. 監査ログ（追記するが、改ざん防止はしない）
 
-各起床は `who → whom · when · message-id · result` を**追記専用**・改ざん検知可能なログ（既定 `~/.agentknock/audit.jsonl`）に記録します。これは対象ウィンドウに可視の痕跡を残さない可能性のある行為の、否認防止記録です。ログは受信側ウォッチャが書き出します。
+受信側ウォッチャは、1 イベント 1 行の JSON（`who → whom · when · message-id · result`）を既定で `~/.gemini/antigravity-cli/audit.jsonl` に追記します。開くときは常に追記モードで、既存行の書き換え・削除はしません。イベントの一覧は上の「R-M3 / R-M4」の表を参照。
 
-```
-2026-11-12T12:14:07Z  event=WOKEN   sender=claude-code  recipient=gemini-ipc  msg=4b1e…  result=OK
-2026-11-12T12:14:09Z  event=CONSUMED  msg=4b1e…
+これは **ログであって、改ざんが分かる証拠でもなければ否認防止の記録でもありません**:
+
+- ハッシュ連鎖・署名・書き込み保護は無く、同じ OS ユーザーのプログラムはファイルを編集・削除でき、それを検出する仕組みも無い。
+- 行の `sender` は、メッセージファイルに書かれた送信者の自己申告ラベル。
+- 行が書き込めなかった場合（例: パスに書き込み権限が無い）、ウォッチャはエラーを握りつぶして処理を続ける。そのイベントは記録に残らない。
+- 書くのはウォッチャだけ。ウォッチャが動いていないとき、または起床がクールダウンで抑制されたときは、行は書かれない。
+
+実際のログ（一時フォルダで 1 メッセージ流したもの。`sender` は送信者が選んだラベル）:
+
+```json
+{"timestamp": "2026-12-29T07:38:01.390396Z", "event": "WOKEN", "message_id": "123e4567-e89b-12d3-a456-426614174000", "sender": "quickstart-sender", "recipient": "recv-1", "attempts": 1, "reason": "ok"}
+{"timestamp": "2026-12-29T07:38:01.396394Z", "event": "CONSUMED", "message_id": "123e4567-e89b-12d3-a456-426614174000", "sender": "quickstart-sender", "recipient": "recv-1", "attempts": 1, "reason": "consumed_by_adapter"}
 ```
 
 ### 2. 可視インジケータ
@@ -531,7 +595,11 @@ v0.3 では i18n 起床ナッジカタログは**アダプタ内部**の関心�
 1. `CONIN$` 上に未処理キーイベント（`KEY_EVENT` かつ `bKeyDown=True`）が存在しないか
 2. `CONOUT$` の現在入力行（カーソル位置 `0..X-1`、行頭の静的プロンプト `> ` 自体は除外）に、ASCII または日本語・全角などの非 ASCII 可視文字（`ord(ch) > 0x20 and ord(ch) != 0x7F`）が入力中でないか（カーソル静止中の思考停止状態も含む）
 
-入力中を検知した場合は最大 2 回（0.4 秒間隔）待機し、なおタイピング中であれば `WriteConsoleInputW` を呼ばずに `CONIN$` 注入を自動スキップして `(False, "deferred_user_typing", 0)` を返します（検査 API 取得エラー時は `(False, "user_typing_check_failed", win32_err)` に fail-closed、`> ` プロンプトのみの真アイドル状態では従来どおり注入）。起床ナッジが見送られても、署名付きメッセージ本体と `undelivered/` マーカーはすでに mailbox へ投函済みのため、現在進行中の人間ターン完了時にハーネス経由で安全に配送されます。
+入力中を検知した場合は最大 2 回（0.4 秒間隔）待機し、なおタイピング中であれば `WriteConsoleInputW` を呼ばずに `CONIN$` 注入を自動スキップして `(False, "deferred_user_typing", 0)` を返します（検査 API 取得エラー時は `(False, "user_typing_check_failed", win32_err)` に fail-closed、`> ` プロンプトのみの真アイドル状態では従来どおり注入）。起床ナッジが見送られても、JSON メッセージファイル本体と `undelivered/` マーカーはすでに mailbox へ投函済みのため、現在進行中の人間ターン完了時にハーネス経由で安全に配送されます。
+
+さらに、`agy` 自身の入力欄が表示され、何も入力されていないときだけ起床ナッジを送ります。ナッジは Enter で終わるため、`agy` が「Run this command?」とオーナーに確認している画面へ送ると、コマンドを承認してしまうからです。その画面や、判別できない画面では送らずに `(False, "not_at_input_prompt", 0)` を返し、オーナーが答えたあとに `agy` がメッセージを受け取ります。`respect_user_typing=False` で外れるのは入力中の検査だけで、この検査は外れません。
+
+常駐の `watch` は、この 2 つの理由（`deferred_user_typing`、`not_at_input_prompt`）で起こせないメッセージを `dead_letter` に移しません。受信箱に残したまま、0.5 秒後から間隔を延ばしながら（最大 8 秒）確かめ直します。
 
 ### 読み取り専用診断（`run_op.py` `doctor`）
 
@@ -545,7 +613,7 @@ v0.3 では i18n 起床ナッジカタログは**アダプタ内部**の関心�
 
 ## 脅威モデル（一行）
 
-> 正当性は*何を注入できるか*では証明されません——機構はキーロガー型マルウェアと同一です。正当性は**制約**で証明されます: 対象自身が公開した成果物からのみ受信者を解決（R1 — 決して列挙しない）、起床チャネルはローカルで無害な 1 ビットの起床シグナルしか運べない（R2 — 型レベル: `wake()` に text 引数そのものが無い）、あらゆる指示は署名付きチャネルを通す、そして人間が見て止められる状態を保つ。
+> 正当性は*何を注入できるか*では証明されません——機構はキーロガー型マルウェアと同一です。正当性は**制約**で証明されます: 対象自身が公開した成果物からのみ受信者を解決（R1 — 決して列挙しない）、起床チャネルはローカルで無害な 1 ビットの起床シグナルしか運べない（R2 — 型レベル: `wake()` に text 引数そのものが無い）、あらゆる指示は JSON メッセージファイル経由で届ける、そして人間が見て止められる状態を保つ。
 
 ---
 

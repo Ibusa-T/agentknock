@@ -20,7 +20,7 @@ L0 `agentknock.adapters._win_console_ctypes`:
         `PeekConsoleInputW` observes any `EventType == KEY_EVENT` with
         `bKeyDown == True`.
       Check 2 (B-ONLY trigger as of the 2026-11-19 long-pause revision — see
-      `agent_docs/think/agentknock_v034_typing_guard_longpause_spec.md` §9):
+      the v0.3.4 typing-guard long-pause spec §9):
         `ReadConsoleOutputCharacterW` over the current cursor-line from column
         0 to current X contains at least one "visible" character, where visible
         means `ord(ch) > 0x20 and ord(ch) != 0x7F`. This covers both ASCII
@@ -30,8 +30,10 @@ L0 `agentknock.adapters._win_console_ctypes`:
         Cursor movement across the 150ms sample window is NOT required — a
         user pausing mid-sentence (stationary cursor, non-empty buffer) now
         defers too, and this works equally for ASCII and non-ASCII buffers.
-        True idle (X==0, or whitespace/control-only line contents) must still
-        inject normally; otherwise wakes would be permanently locked out.
+        True idle (agy's `> ` input box with nothing typed) must still inject
+        normally; otherwise wakes would be permanently locked out. Any other
+        screen returns `(False, "not_at_input_prompt", 0)`; see
+        `test_wake_permission_prompt.py`.
 
     Guard outcomes:
       - typing/pausing detected → retry up to 2× (0.4s interval); if still
@@ -39,8 +41,8 @@ L0 `agentknock.adapters._win_console_ctypes`:
         `WriteConsoleInputW` (handles & console attach released cleanly).
       - detection API returns Win32 failure → return
         `(False, "user_typing_check_failed", GetLastError())`.
-      - `respect_user_typing=False` → guard disabled; NONE of the detection
-        APIs are called; v0.3.3 behavior preserved.
+      - `respect_user_typing=False` → the owner's typing is not inspected; the
+        nudge is still withheld unless agy's input box is showing.
 
 Adapter `agentknock.adapters.agy.AgyDeliveryAdapter`:
     `__init__(..., respect_user_typing: bool = True)` is wired to L0 through
@@ -151,6 +153,7 @@ class _FakeKernel32Typing:
         self._line_contents = line_contents or [""]
         self._gcsbi_fail_on_probe = gcsbi_fail_on_probe
         self._gcsbi_fail_err = gcsbi_fail_err
+        self._cursor_row = 0
 
         self.write_calls = 0
         # Probe counters are 1-indexed to match human-readable "the 2nd probe".
@@ -268,6 +271,7 @@ class _FakeKernel32Typing:
 
         pair = self._cursor_pairs[min(probe - 1, len(self._cursor_pairs) - 1)]
         pos = pair[self._csbi_reads_in_probe]
+        self._cursor_row = pos[1]
         csbi = ctypes.cast(csbi_ptr, ctypes.POINTER(_CONSOLE_SCREEN_BUFFER_INFO)).contents
         csbi.dwSize.X = 120
         csbi.dwSize.Y = 30
@@ -285,6 +289,11 @@ class _FakeKernel32Typing:
         return 1
 
     def ReadConsoleOutputCharacterW(self, h: int, buf, n: int, coord, read_ptr) -> int:
+        if abs(coord.Y - self._cursor_row) == 1:  # rules of agy's input box
+            for i in range(n):
+                buf[i] = "─"
+            ctypes.cast(read_ptr, ctypes.POINTER(wintypes.DWORD)).contents.value = n
+            return 1
         self._probe_check2b += 1
         probe = self._probe_check2b
         # `coord` arrives either as a struct or as a tuple depending on how the
@@ -351,11 +360,12 @@ def test_agy_delivery_adapter_accepts_respect_user_typing_ctor_kwarg():
 
 def test_respect_user_typing_false_never_calls_detection_apis(monkeypatch, no_sleep):
     """
-    When `respect_user_typing=False`, the guard is OFF and NONE of the four
-    detection APIs may appear in the event trace. v0.3.3 call pattern must be
-    byte-identical to today.
+    When `respect_user_typing=False`, the owner's typing is not inspected. The
+    input box itself is still required (`test_wake_permission_prompt.py`).
     """
-    fake = _FakeKernel32Typing()
+    fake = _FakeKernel32Typing(
+        cursor_pairs=[((2, 5), (2, 5))], line_contents=["> "]
+    )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
 
@@ -370,12 +380,7 @@ def test_respect_user_typing_false_never_calls_detection_apis(monkeypatch, no_sl
     )
     assert (ok, reason, err) == (True, "ok", 0)
 
-    detection_apis = {
-        "GetNumberOfConsoleInputEvents",
-        "PeekConsoleInputW",
-        "GetConsoleScreenBufferInfo",
-        "ReadConsoleOutputCharacterW",
-    }
+    detection_apis = {"GetNumberOfConsoleInputEvents", "PeekConsoleInputW"}
     for ev in fake.events:
         head = ev.split(":", 1)[0]
         assert head not in detection_apis, (
@@ -441,8 +446,8 @@ def test_cursor_move_alone_without_nonempty_line_does_not_defer(monkeypatch, no_
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[0],
         peeked_key_down=[False],
-        cursor_pairs=[((5, 0), (7, 0))],  # cursor moved, irrelevant under B-only
-        line_contents=[""],  # B false → INJECT regardless of cursor
+        cursor_pairs=[((5, 1), (2, 1))],  # cursor moved, irrelevant under B-only
+        line_contents=["> "],  # B false → INJECT regardless of cursor
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
@@ -511,9 +516,9 @@ def test_initial_typing_but_retry_sees_idle_proceeds(monkeypatch, no_sleep):
         cursor_pairs=[
             ((5, 0), (7, 0)),
             ((7, 0), (9, 0)),
-            ((9, 0), (9, 0)),  # no move
+            ((2, 1), (2, 1)),  # no move
         ],
-        line_contents=["> he", "> hel", ""],  # line empties by probe 3
+        line_contents=["> he", "> hel", "> "],  # line empties by probe 3
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
@@ -554,7 +559,7 @@ def test_persistent_typing_across_retries_defers(monkeypatch, no_sleep):
     assert fake.write_calls == 0
     # The guard must have exercised the retry budget: Check 1 should have been
     # probed more than once (initial + at least one retry). We do not pin the
-    # exact retry count so coder-b retains tuning headroom.
+    # exact retry count so the tuner retains tuning headroom.
     check1_probes = sum(1 for e in fake.events if e.startswith("PeekConsoleInputW"))
     assert check1_probes >= 2, (
         f"expected at least one retry of Check 1; events={fake.events!r}"
@@ -677,8 +682,8 @@ def test_idle_state_passes_guard_and_writes_both_batches(monkeypatch, no_sleep):
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[0],
         peeked_key_down=[False],
-        cursor_pairs=[((10, 0), (10, 0))],
-        line_contents=[""],
+        cursor_pairs=[((2, 5), (2, 5))],
+        line_contents=["> "],
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
@@ -787,7 +792,7 @@ def test_wake_guard_off_bypasses_detection_even_when_typing(
     `AgyDeliveryAdapter(respect_user_typing=False)` + a strongly-typing
     console state → guard is disabled end-to-end, so `wake(cid)` injects
     the nudge (two `WriteConsoleInputW` calls, `last_wake_detail["reason"]
-    == "ok"`), and NONE of the four detection APIs appear in the trace.
+    == "ok"`), and the owner's pending keystrokes are never inspected.
     This is the regression knob that lets operators run known-unattended
     sessions without the guard getting in the way.
     """
@@ -802,7 +807,7 @@ def test_wake_guard_off_bypasses_detection_even_when_typing(
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[9, 9, 9],
         peeked_key_down=[True, True, True],
-        cursor_pairs=[((3, 0), (9, 0)), ((9, 0), (14, 0)), ((14, 0), (20, 0))],
+        cursor_pairs=[((3, 1), (9, 1)), ((9, 1), (14, 1)), ((14, 1), (20, 1))],
         line_contents=["> hel", "> hell", "> hello"],
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
@@ -817,12 +822,7 @@ def test_wake_guard_off_bypasses_detection_even_when_typing(
         f"events={fake.events!r}"
     )
 
-    detection_apis = {
-        "GetNumberOfConsoleInputEvents",
-        "PeekConsoleInputW",
-        "GetConsoleScreenBufferInfo",
-        "ReadConsoleOutputCharacterW",
-    }
+    detection_apis = {"GetNumberOfConsoleInputEvents", "PeekConsoleInputW"}
     for ev in fake.events:
         head = ev.split(":", 1)[0]
         assert head not in detection_apis, (
@@ -852,8 +852,8 @@ def test_wake_default_guard_idle_console_passes_and_delivers_nudge(
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[0],
         peeked_key_down=[False],
-        cursor_pairs=[((12, 0), (12, 0))],
-        line_contents=[""],
+        cursor_pairs=[((2, 5), (2, 5))],
+        line_contents=["> "],
     )
     monkeypatch.setattr(wc, "_kernel32", fake)
     monkeypatch.setattr(wc, "_user32", _FakeUser32())
@@ -914,13 +914,16 @@ def test_paused_typing_stationary_cursor_with_nonempty_line_defers(
         ((4, 5), "\x00\x1f\x7f "), # control / DEL / space only (all non-content)
     ],
 )
-def test_true_idle_line_allows_inject(
+def test_blank_line_without_agy_prompt_is_not_injected(
     monkeypatch: pytest.MonkeyPatch,
     no_sleep: None,
     cursor_pos: tuple[int, int],
     line_text: str,
 ) -> None:
-    """True idle (empty line, X==0, spaces, or control/DEL only) must still inject normally."""
+    """
+    A blank line is not proof of idleness: agy parks the cursor at X == 0 while it
+    asks its owner to approve a command. Without the `>` prompt, do not inject.
+    """
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[0],
         peeked_key_down=[False],
@@ -938,8 +941,8 @@ def test_true_idle_line_allows_inject(
         submit_delay_sec=0.0,
         allowed_images=("agy.exe",),
     )
-    assert (ok, reason, err) == (True, "ok", 0)
-    assert fake.write_calls == 2
+    assert (ok, reason, err) == (False, "not_at_input_prompt", 0)
+    assert fake.write_calls == 0
 
 
 @pytest.mark.parametrize(
@@ -987,8 +990,9 @@ def test_paused_typing_non_ascii_wide_char_defers(
     [
         # Agy idle prompt variations -> leading `>` + contiguous 0x20 skipped -> INJECT
         ((2, 5), "> ", True, "ok"),
-        ((1, 5), ">", True, "ok"),
-        ((4, 5), ">   ", True, "ok"),
+        # Cursor not where agy parks it in an empty box -> do not guess
+        ((1, 5), ">", False, "not_at_input_prompt"),
+        ((4, 5), ">   ", False, "not_at_input_prompt"),
         # User typed after agy prompt -> content remains after skip -> DEFER
         ((3, 5), "> あ", False, "deferred_user_typing"),
         ((8, 5), "> 日本語", False, "deferred_user_typing"),
@@ -1034,13 +1038,13 @@ def test_leading_prompt_exclusion_and_lockout_prevention(
 # ===========================================================================
 # § S — Phase 1-A / 1-C: fixed CLI runner `run_op.py` (status / send / ack)
 # ===========================================================================
-# Spec: agent_docs/think/agentknock_v04_sandbox_and_nudge_issues.md §3.1 + §3.3.
+# Spec: the v0.4 sandbox/nudge spec §3.1 + §3.3.
 # Target module: `run_op` (lives at `agentknock/run_op.py`, i.e. the
 # `_TOOLS_DIR` that `tests/conftest.py` already puts on sys.path).
 #
 # Tests use a lazy fixture so that a missing `run_op.py` does NOT break
 # collection of the existing 90 typing-guard tests — each run_op test fails
-# red individually (TDD-friendly) until coder-a lands the file.
+# red individually (TDD-friendly) until the implementer lands the file.
 # ===========================================================================
 import importlib
 import json as _json
@@ -1051,9 +1055,8 @@ from typing import Any as _Any
 
 _RUN_OP_IMPORT_MSG = (
     "Phase 1-A: `run_op.py` must exist at "
-    "`agent_docs/tools/agentknock/run_op.py` per spec "
-    "`agentknock_v04_sandbox_and_nudge_issues.md` §3.1 (3) and expose "
-    "`CLAUDE_IDS`, `check_target_status`, `run_status`, `run_send`, `run_ack`."
+    "`run_op.py` per the v0.4 sandbox/nudge spec §3.1 (3) and expose "
+    "`check_target_status`, `run_status`, `run_send`, `run_ack`."
 )
 
 
@@ -1061,7 +1064,7 @@ _RUN_OP_IMPORT_MSG = (
 def run_op_module():
     """
     Lazily import the `run_op` module. If missing, fail THIS test red (not
-    skip, not collection-error) with a message that points coder-a at the
+    skip, not collection-error) with a message that points the implementer at the
     spec. This keeps TDD red→green signal clean while not blocking the 90
     existing typing-guard tests.
     """
@@ -1071,9 +1074,9 @@ def run_op_module():
         pytest.fail(f"{_RUN_OP_IMPORT_MSG} (ModuleNotFoundError: {e})")
 
 
-_SAMPLE_AGY_UUID = "0c2d2810-bafd-4e0c-8ed6-a3c6c06cf9c3"  # QA-style target
-_SAMPLE_6D_UUID = "36e46c8a-59ad-4e5b-9df3-9eec25ad352b"   # 6d (Claude session)
-_SAMPLE_D4_UUID = "44d8d80f-0394-4a07-ad6a-19acc09a3ec4"   # d4 (Claude session)
+_SAMPLE_AGY_UUID = "123e4567-e89b-12d3-a456-426614174001"  # QA-style target
+_SAMPLE_SELF_UUID = "123e4567-e89b-12d3-a456-426614174002"   # sample peer Claude session
+_SAMPLE_CLAUDE_UUID = "123e4567-e89b-12d3-a456-426614174003"   # sample leader Claude session
 
 
 @pytest.fixture
@@ -1095,28 +1098,15 @@ def fake_home(monkeypatch, tmp_path):
 
 def test_run_op_exposes_required_public_surface(run_op_module):
     """
-    Spec §3.1 (3) names CLAUDE_IDS, check_target_status, run_status, run_send,
+    Spec §3.1 (3) names check_target_status, run_status, run_send,
     run_ack. If any one is missing, run_op is not spec-compliant and all
     downstream tests would short-circuit anyway — surface it directly.
     """
-    required = ["CLAUDE_IDS", "check_target_status", "run_status", "run_send", "run_ack"]
+    required = ["check_target_status", "run_status", "run_send", "run_ack"]
     missing = [name for name in required if not hasattr(run_op_module, name)]
     assert not missing, (
         f"run_op.py is missing spec-required symbols: {missing}. "
         f"See spec §3.1 (3)."
-    )
-    # CLAUDE_IDS must at least include d4 (44d8d80f) and 6d (36e46c8a), the
-    # two Claude-session UUIDs the chat layer must route mailbox-only.
-    claude_ids = run_op_module.CLAUDE_IDS
-    assert isinstance(claude_ids, (set, frozenset, tuple, list)), (
-        "CLAUDE_IDS must be an iterable set-like container (spec §3.1 (3))."
-    )
-    assert _SAMPLE_D4_UUID in set(claude_ids), (
-        "CLAUDE_IDS must include the d4 session id."
-    )
-    assert _SAMPLE_6D_UUID in set(claude_ids), (
-        "CLAUDE_IDS must include the 6d session id (this test module's own "
-        "conversation id)."
     )
 
 
@@ -1308,21 +1298,24 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
     monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
 ):
     """
-    Spec §3.1 (2) / (3): when `target_id` is in `CLAUDE_IDS`, run_send must
+    Spec §3.1 (2) / (3): when `target_id` is marked as Claude, run_send must
     - route the message via the AlwaysAliveProbe client (mailbox-only),
     - NOT attempt CONIN$ injection (adapter.wake NOT called),
     - record `woke=False, wake_detail="skipped_claude_mailbox_only"`.
     """
+    (fake_home / ".gemini" / "antigravity-cli" / "claude_ids.json").write_text(
+        _json.dumps([_SAMPLE_CLAUDE_UUID]), encoding="utf-8"
+    )
     payload = {
         "action": "send",
-        "sender": "subleader-argon",
+        "sender": "reviewer-agent",
         "targets": [
             {
-                "alias": "d4",
-                "target_id": _SAMPLE_D4_UUID,  # d4 is a Claude session
+                "alias": "leader",
+                "target_id": _SAMPLE_CLAUDE_UUID,  # the leader is a Claude session
                 "role": "Commander",
                 "wake": True,  # requested but must be ignored for Claude
-                "content": "hello d4",
+                "content": "hello leader",
             }
         ],
     }
@@ -1330,8 +1323,8 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
     assert result["ok"] is True
     assert result["action"] == "send"
     row = result["results"][0]
-    assert row["alias"] == "d4"
-    assert row["target_id"] == _SAMPLE_D4_UUID
+    assert row["alias"] == "leader"
+    assert row["target_id"] == _SAMPLE_CLAUDE_UUID
     assert isinstance(row["msg_id"], str) and len(row["msg_id"]) > 0, (
         "send must still enqueue a mailbox message even for Claude sessions."
     )
@@ -1346,7 +1339,7 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
 
     # And adapter.wake MUST NOT have been invoked for the Claude target.
     for inst in _FakeAgyAdapter.instances:
-        assert _SAMPLE_D4_UUID not in inst.wake_calls, (
+        assert _SAMPLE_CLAUDE_UUID not in inst.wake_calls, (
             "AgyDeliveryAdapter.wake was called for a Claude target; "
             "run_op must route Claude IDs through the mailbox-only path."
         )
@@ -1356,13 +1349,13 @@ def test_send_to_agy_target_invokes_wake_and_captures_last_wake_detail(
     monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
 ):
     """
-    Spec §3.1 (3): when `target_id` is NOT in CLAUDE_IDS, run_send must invoke
+    Spec §3.1 (3): when `target_id` is NOT marked as Claude, run_send must invoke
     `adapter.wake(target_id)` and record its outcome (adapter.last_wake_detail
     is exposed via the `wake_detail` field).
     """
     payload = {
         "action": "send",
-        "sender": "subleader-argon",
+        "sender": "reviewer-agent",
         "targets": [
             {
                 "alias": "qa",
@@ -1435,7 +1428,7 @@ def test_ack_removes_undelivered_marker_and_updates_read_json(
     Spec §3.1 (3): ack must delete each `undelivered/<mid>` marker (when it
     exists) and write `read.json` so that each acked id maps to True.
     """
-    self_id = _SAMPLE_6D_UUID
+    self_id = _SAMPLE_SELF_UUID
     msg_dir = fake_home / ".gemini" / "antigravity-cli" / "brain" / self_id / ".system_generated" / "messages"
     undelivered_dir = msg_dir / "undelivered"
     undelivered_dir.mkdir(parents=True, exist_ok=True)
@@ -1467,7 +1460,7 @@ def test_ack_merges_into_existing_read_json_without_dropping_prior_entries(
     Regression guard: ack must MERGE into an existing read.json, not replace
     it, so earlier acks are not lost on a subsequent ack call.
     """
-    self_id = _SAMPLE_6D_UUID
+    self_id = _SAMPLE_SELF_UUID
     msg_dir = fake_home / ".gemini" / "antigravity-cli" / "brain" / self_id / ".system_generated" / "messages"
     undelivered_dir = msg_dir / "undelivered"
     undelivered_dir.mkdir(parents=True, exist_ok=True)
@@ -1496,7 +1489,7 @@ def test_ack_tolerates_missing_undelivered_marker(run_op_module, fake_home):
     Spec §3.1 (3): markers are only removed `if marker.exists()`. ack must
     not raise when a marker was already consumed by a prior watcher pass.
     """
-    self_id = _SAMPLE_6D_UUID
+    self_id = _SAMPLE_SELF_UUID
     msg_dir = fake_home / ".gemini" / "antigravity-cli" / "brain" / self_id / ".system_generated" / "messages"
     undelivered_dir = msg_dir / "undelivered"
     undelivered_dir.mkdir(parents=True, exist_ok=True)
@@ -1647,8 +1640,8 @@ def test_locale_cli_only_passed_through(
     assert inst.output_locale is None
 
 
-# --- § S.6 main() CLI entrypoint smoke (d4 contract 2026-11-20) -------------
-# Contract fixed by d4 for coder-a:
+# --- § S.6 main() CLI entrypoint smoke (lead contract 2026-11-20) -----------
+# Contract fixed by the project lead for the implementer:
 #   main(argv=None) -> int:
 #     --payload (required) / --wake-locale / --output-locale (optional, None)
 #     payload = json.load(--payload)
@@ -1694,7 +1687,7 @@ def test_main_status_prints_json_and_returns_zero(
     )
 
     assert hasattr(run_op_module, "main"), (
-        "run_op.py must expose `main(argv=None) -> int` per d4 contract 2026-11-20."
+        "run_op.py must expose `main(argv=None) -> int` per lead contract 2026-11-20."
     )
     rc = run_op_module.main(["--payload", str(payload_path)])
     assert rc == 0, f"status success must return 0; got {rc}"
@@ -1814,7 +1807,7 @@ def test_main_cli_locale_flags_reach_run_send_as_kwargs(
 # ===========================================================================
 # § T — Allowlist agy `.old` auto-update rotation name acceptance
 # ===========================================================================
-# Spec: agent_docs/think/agentknock_allowlist_old_rotation_spec.md
+# Spec: the allowlist .old rotation spec
 # Motivation: agy's self-update renames the running image to
 #   `agy.exe.<digits>.old` (e.g. `agy.exe.1795171030062768300.old`).
 #   `QueryFullProcessImageNameW` then returns that `.old` basename. The
@@ -1836,7 +1829,7 @@ _ALLOWLIST_HELPER_MSG = (
     "Allowlist .old rotation relaxation: `_win_console_ctypes` must expose a "
     "helper `_image_matches_allowed(exe_base, allowed_set)` that returns True "
     "for exact matches OR `<allowed>.<1+digits>.old` rotation names, per "
-    "`agent_docs/think/agentknock_allowlist_old_rotation_spec.md` §2."
+    "the allowlist .old rotation spec §2."
 )
 
 

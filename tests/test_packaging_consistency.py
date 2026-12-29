@@ -11,10 +11,10 @@ Reads `[tool.setuptools]` from `pyproject.toml` and verifies:
       depends on a root file that is deliberately excluded from the wheel
       (notably `run_op.py` and `live_typing_guard_demo.py`).
 
-Scope reference: `agent_docs/think/agentknock_dependency_audit_and_test_spec.md`
-§2 D6 and §4 (Claude-side coder assignment, 2026-12-15 by d4).
+Scope reference: the dependency audit & test spec
+§2 D6 and §4 (implementation assignment, 2026-12-15 by the project lead).
 
-The `tests/_depgraph.py` AST helper from coder-A is not yet landed when this
+The `tests/_depgraph.py` AST helper from the implementer is not yet landed when this
 file is first authored, so a small local AST helper is used below. If
 `_depgraph.py` later lands with a compatible API, this file can be migrated
 to import from it without changing the assertions.
@@ -55,7 +55,7 @@ _ORPHAN_ALLOWLIST: dict[str, str] = {
 
 
 # ---------------------------------------------------------------------------
-# Small AST helpers (will be replaced by `tests/_depgraph.py` from coder-A
+# Small AST helpers (will be replaced by `tests/_depgraph.py` from the implementer
 # once that lands; kept local for now per spec §4 "自分のファイル内の小さな
 # ヘルパー" allowance).
 # ---------------------------------------------------------------------------

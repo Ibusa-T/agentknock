@@ -402,6 +402,13 @@ def test_run_op_start_reply_rejects_multiple_targets_with_valueerror(
     assert list(dirs["brain"].glob("*")) == []
 
 
+def _mark_claude(dirs: dict[str, Path]) -> str:
+    tid = str(uuid.uuid4())
+    path = dirs["registry"].parent / "claude_ids.json"
+    path.write_text(json.dumps([tid]), encoding="utf-8")
+    return tid
+
+
 def test_run_op_start_reply_non_locked_target_skips_wake(
     short_tmp: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -409,7 +416,7 @@ def test_run_op_start_reply_non_locked_target_skips_wake(
     dirs = _setup_sandbox(short_tmp, monkeypatch)
     woken = _install_fake_wake(monkeypatch)
     mailbox = Mailbox(root_dir=dirs["brain"])
-    mailbox_only_tid = next(iter(run_op.CLAUDE_IDS))
+    mailbox_only_tid = _mark_claude(dirs)
 
     res_start = run_op.run_start(
         {
@@ -469,7 +476,7 @@ def test_run_op_cli_subprocess_start_and_legacy_send_ack_unchanged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     dirs = _setup_sandbox(short_tmp, monkeypatch)
-    mailbox_only_tid = next(iter(run_op.CLAUDE_IDS))
+    mailbox_only_tid = _mark_claude(dirs)
 
     payload_path = short_tmp / "cli_start.json"
     payload_path.write_text(

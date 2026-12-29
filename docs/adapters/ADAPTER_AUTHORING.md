@@ -41,7 +41,7 @@ actually enforce.
 | Value | When to pick |
 |:---|:---|
 | `USER_EXPLICIT` | The wake channel is **non-attributable** at the receiver — the agent sees the injected bytes as if the human owner typed them (e.g. `CONIN$` for `agy.exe`). R2 type-level enforcement is critical; the receiver's `AGENTS.md` must treat console input on a wake turn as untrusted. |
-| `ATTRIBUTED_METADATA` | The wake channel is **attributable** — the agent sees the message as signed JSON with a `sender` field it can verify (e.g. `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`). i18n wake nudges typically not needed. |
+| `ATTRIBUTED_METADATA` | The wake channel is **attributable** — the agent sees the message as JSON with a `sender` field it can read. `sender` is an attribution claim, not a cryptographic signature (agentknock does no HMAC or hash-based signing). i18n wake nudges typically not needed. No shipped adapter currently declares this value; the value each shipped adapter uses is visible in its `capabilities.injected_input_trust_label`. `CallbackDeliveryAdapter` declares `CALLBACK` and `OutboxDeliveryAdapter` declares `OUTBOX_SIGNED_PAYLOAD` (a historical name; no signature). The type annotation and author-template examples in this doc keep `ATTRIBUTED_METADATA` for future adapters that fit it. |
 | `SYSTEM` | OS-level system-message channels where the OS vouches for the sender identity. Rare. |
 
 ## 2. `wake(target_id)` — A1 type-level R2 (must)
@@ -161,17 +161,21 @@ be fixed at the source — do not loosen the forbidden set.
 
 ## 7. `audit.jsonl` event participation (must)
 
-Your adapter's behavior must support the 4-event audit lifecycle:
+Your adapter's behavior must support the audit lifecycle:
 
 ```
 CREATED → WOKEN → CONSUMED            # happy path
 CREATED → WOKEN → RETRY → … → CONSUMED
 CREATED → WOKEN → RETRY → … → DEAD_LETTER
+CREATED → DEFERRED → … → WOKEN | CONSUMED  # waited for the owner
 CREATED → … → REAPED                  # orphan cleanup
 ```
 
 `wake()` returning `True` triggers `WOKEN`. `wake()` returning `False` after
-all retries exhausted triggers `DEAD_LETTER`. If your adapter is
+all retries exhausted triggers `DEAD_LETTER`. If instead
+`last_wake_detail["reason"]` is `not_at_input_prompt` or
+`deferred_user_typing`, the message is kept at once (`DEFERRED`) and checked
+again until the owner is done. If your adapter is
 `consumes_marker_on_wake=True`, `CONSUMED` is emitted immediately after the
 unlink; otherwise it is emitted by the target when it consumes the marker, or
 by the Reaper on timeout.
@@ -231,7 +235,7 @@ class MyAdapter:
 | 値 | 選ぶ条件 |
 |:---|:---|
 | `USER_EXPLICIT` | 起床チャネルが受信側で**帰属不能**——エージェントが注入バイトを人間オーナーの打鍵と同じものとして見る（例: `agy.exe` の `CONIN$`）。R2 型レベル強制が critical、受信側 `AGENTS.md` は起床ターンのコンソール入力を untrusted として扱う必要あり。 |
-| `ATTRIBUTED_METADATA` | 起床チャネルが**帰属可能**——エージェントがメッセージを検証可能な `sender` フィールド付き署名付き JSON として見る（例: `CallbackDeliveryAdapter`、`OutboxDeliveryAdapter`）。i18n 起床ナッジは通常不要。 |
+| `ATTRIBUTED_METADATA` | 起床チャネルが**帰属可能**——エージェントが `sender` フィールド付き JSON としてメッセージを読める。`sender` は送り手の自己申告ラベルであって暗号署名ではない（agentknock 内に HMAC/ハッシュ署名は無い）。i18n 起床ナッジは通常不要。現時点で同梱アダプタの中にこの値を宣言するものは**無い**。各アダプタが実際にどの値を使うかは、そのアダプタの `capabilities.injected_input_trust_label` を見ると分かる。`CallbackDeliveryAdapter` は `CALLBACK` を、`OutboxDeliveryAdapter` は `OUTBOX_SIGNED_PAYLOAD`（歴史的名称；署名は無い）を宣言する。本文書内の型アノテーションと自作アダプタのひな形では、将来これに該当するアダプタのために `ATTRIBUTED_METADATA` を残している。 |
 | `SYSTEM` | OS が送信者識別を保証する OS レベルシステムメッセージチャネル。稀。 |
 
 ### 2. `wake(target_id)` — A1 型レベル R2（必須）
@@ -324,16 +328,17 @@ def test_r2_send_cannot_reach_<adapter>():
 
 ### 7. `audit.jsonl` イベント参加（必須）
 
-アダプタの挙動は 4 イベントの audit ライフサイクルを支えなければなりません:
+アダプタの挙動は audit ライフサイクルを支えなければなりません:
 
 ```
 CREATED → WOKEN → CONSUMED            # happy path
 CREATED → WOKEN → RETRY → … → CONSUMED
 CREATED → WOKEN → RETRY → … → DEAD_LETTER
+CREATED → DEFERRED → … → WOKEN | CONSUMED  # オーナー待ち
 CREATED → … → REAPED                  # 孤児清掃
 ```
 
-`wake()` が `True` を返すと `WOKEN` が記録されます。リトライ上限枯渇後に `wake()` が `False` を返し続けると `DEAD_LETTER`。アダプタが `consumes_marker_on_wake=True` なら `CONSUMED` は unlink 直後に記録されます。そうでなければ、ターゲットがマーカーを消費した時、または Reaper がタイムアウトで記録します。
+`wake()` が `True` を返すと `WOKEN` が記録されます。リトライ上限枯渇後に `wake()` が `False` を返し続けると `DEAD_LETTER`。ただし `last_wake_detail["reason"]` が `not_at_input_prompt` か `deferred_user_typing` のときは再試行を使わずすぐ後回しにし（`DEFERRED`）、オーナーの用が済むまで確かめ直します。アダプタが `consumes_marker_on_wake=True` なら `CONSUMED` は unlink 直後に記録されます。そうでなければ、ターゲットがマーカーを消費した時、または Reaper がタイムアウトで記録します。
 
 アダプタ自身が audit イベントを記録しては**いけません**——それはウォッチャの仕事です。義務は `wake()` から `True`/`False` を返して状態機械を駆動することのみ。
 

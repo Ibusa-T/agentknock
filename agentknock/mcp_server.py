@@ -23,13 +23,14 @@ if str(_TOOLS_ROOT) not in sys.path:
 
 from agentknock._contract import ALIAS_PATTERN, UUID_REGEX
 from agentknock import list_recipients, register_self, send, unregister_self
+from agentknock.core.registry import AliasConflictError
 
 MCP_TOOLS_SCHEMA: Final[tuple[Mapping[str, Any], ...]] = (
     MappingProxyType(
         {
             "name": "send",
             "description": (
-                "Send a signed asynchronous message to an opt-in registered CLI agent by alias. "
+                "Send an asynchronous message to an opt-in registered CLI agent by alias. "
                 "Writes only to the recipient's mailbox; wakeup is handled by the receiver-side watcher."
             ),
             "inputSchema": {
@@ -85,6 +86,11 @@ MCP_TOOLS_SCHEMA: Final[tuple[Mapping[str, Any], ...]] = (
                     "target_id": {"type": "string", "pattern": UUID_REGEX},
                     "role": {"type": "string"},
                     "ttl_sec": {"type": "number", "minimum": 1},
+                    "replace_from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Optional current owner conversation_id to authorize intentional handover.",
+                    },
                 },
                 "required": ["alias", "target_id", "role"],
                 "additionalProperties": False,
@@ -141,12 +147,22 @@ def dispatch_mcp_tool(name: str, arguments: Optional[dict[str, Any]] = None) -> 
         return {"recipients": list_recipients()}
 
     if name == "register_self":
-        register_self(
-            alias=args["alias"],
-            target_id=args["target_id"],
-            role=args.get("role", ""),
-            ttl_sec=float(args.get("ttl_sec", 86400.0)),
-        )
+        replace_from = args.get("replace_from")
+        if replace_from is not None:
+            register_self(
+                alias=args["alias"],
+                target_id=args["target_id"],
+                role=args.get("role", ""),
+                ttl_sec=float(args.get("ttl_sec", 86400.0)),
+                replace_from=replace_from,
+            )
+        else:
+            register_self(
+                alias=args["alias"],
+                target_id=args["target_id"],
+                role=args.get("role", ""),
+                ttl_sec=float(args.get("ttl_sec", 86400.0)),
+            )
         return {"status": "ok", "alias": args["alias"]}
 
     if name == "unregister_self":
@@ -178,16 +194,25 @@ def run_stdio_server() -> None:
             elif method == "tools/list":
                 result = {"tools": [dict(t) for t in MCP_TOOLS_SCHEMA]}
             elif method == "tools/call":
-                tool_out = dispatch_mcp_tool(
-                    params.get("name", ""),
-                    params.get("arguments"),
-                )
-                result = {
-                    "content": [
-                        {"type": "text", "text": json.dumps(tool_out, ensure_ascii=False)}
-                    ],
-                    "isError": False,
-                }
+                try:
+                    tool_out = dispatch_mcp_tool(
+                        params.get("name", ""),
+                        params.get("arguments"),
+                    )
+                    result = {
+                        "content": [
+                            {"type": "text", "text": json.dumps(tool_out, ensure_ascii=False)}
+                        ],
+                        "isError": False,
+                    }
+                except AliasConflictError as exc:
+                    err_body = {"error_type": exc.error_type, "error": str(exc), **exc.extra}
+                    result = {
+                        "content": [
+                            {"type": "text", "text": json.dumps(err_body, ensure_ascii=False)}
+                        ],
+                        "isError": True,
+                    }
             elif method == "notifications/initialized":
                 continue
             else:

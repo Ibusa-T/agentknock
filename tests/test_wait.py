@@ -486,11 +486,11 @@ def test_j_usage_errors_return_exit_code_2(tmp_path: Path, bad_args: list[str]) 
 
 
 def test_k_existing_run_op_actions_and_watch_help_unchanged() -> None:
-    """(k) run_op.py actions remain unchanged and `agentknock watch --help` stays unchanged."""
-    run_op_path = REPO_ROOT / "run_op.py"
-    tree = ast.parse(run_op_path.read_text(encoding="utf-8"), filename=str(run_op_path))
+    """(k) `agentknock.ops` actions remain unchanged and `agentknock watch --help` stays unchanged."""
+    ops_path = REPO_ROOT / "agentknock" / "ops.py"
+    tree = ast.parse(ops_path.read_text(encoding="utf-8"), filename=str(ops_path))
 
-    # Collect string literals compared to `action == "..."` in run_op.py
+    # Collect string literals compared to `action == "..."` in agentknock/ops.py
     actions: set[str] = set()
     for node in ast.walk(tree):
         if (
@@ -505,7 +505,7 @@ def test_k_existing_run_op_actions_and_watch_help_unchanged() -> None:
         ):
             actions.add(node.comparators[0].value)
 
-    expected_actions = {"status", "send", "start", "reply", "ack", "quarantine", "control", "state", "doctor"}
+    expected_actions = {"status", "register", "send", "start", "reply", "ack", "quarantine", "control", "state", "doctor"}
     assert actions == expected_actions
     assert "wait" not in actions
 

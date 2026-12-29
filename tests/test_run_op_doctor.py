@@ -505,7 +505,7 @@ def test_doctor_is_strictly_read_only_and_never_calls_wake_or_injection(
 
 
 def test_doctor_ast_contains_no_injection_or_wake_symbols() -> None:
-    source = (REPO_ROOT / "run_op.py").read_text(encoding="utf-8")
+    source = (REPO_ROOT / "agentknock" / "ops.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     forbidden = {
         "inject_console_input",

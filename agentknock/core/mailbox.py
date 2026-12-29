@@ -57,7 +57,7 @@ def validate_sender(
     """
     if not isinstance(sender_id, str):
         return False
-    if not SENDER_FORMAT_REGEX.match(sender_id):
+    if not SENDER_FORMAT_REGEX.fullmatch(sender_id):
         return False
     if sender_id.lower() == "user":
         return False
@@ -121,9 +121,9 @@ class FileSystemDeadLetterStore(DeadLetterStore):
         reason: str,
     ) -> tuple[Path, str]:
         marker = Path(marker_path)
-        safe_name = message_id if _UUID_RE.match(message_id) else marker.name
+        safe_name = message_id if _UUID_RE.fullmatch(message_id) else marker.name
 
-        if _UUID_RE.match(recipient_id):
+        if _UUID_RE.fullmatch(recipient_id):
             tier = "local"
             dl_dir = (
                 self.brain_dir
@@ -369,6 +369,9 @@ class Mailbox:
 
         sender = data.get("sender")
         if not validate_sender(sender):
+            return None
+        recipient = data.get("recipient")
+        if not is_safe_path_id(recipient):
             return None
         if "renderDetails" not in data or not isinstance(data["renderDetails"], dict):
             return None
