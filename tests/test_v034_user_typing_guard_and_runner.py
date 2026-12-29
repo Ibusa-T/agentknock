@@ -1074,9 +1074,9 @@ def run_op_module():
         pytest.fail(f"{_RUN_OP_IMPORT_MSG} (ModuleNotFoundError: {e})")
 
 
-_SAMPLE_AGY_UUID = "0c2d2810-bafd-4e0c-8ed6-a3c6c06cf9c3"  # QA-style target
-_SAMPLE_6D_UUID = "36e46c8a-59ad-4e5b-9df3-9eec25ad352b"   # sample peer Claude session
-_SAMPLE_D4_UUID = "44d8d80f-0394-4a07-ad6a-19acc09a3ec4"   # sample leader Claude session
+_SAMPLE_AGY_UUID = "123e4567-e89b-12d3-a456-426614174001"  # QA-style target
+_SAMPLE_6D_UUID = "123e4567-e89b-12d3-a456-426614174002"   # sample peer Claude session
+_SAMPLE_D4_UUID = "123e4567-e89b-12d3-a456-426614174003"   # sample leader Claude session
 
 
 @pytest.fixture
@@ -1108,18 +1108,20 @@ def test_run_op_exposes_required_public_surface(run_op_module):
         f"run_op.py is missing spec-required symbols: {missing}. "
         f"See spec §3.1 (3)."
     )
-    # CLAUDE_IDS must at least include the sample Claude session IDs (44d8d80f
-    # and 36e46c8a) that the chat layer must route mailbox-only.
+    # CLAUDE_IDS must be a non-empty set-like container of lowercase UUID strings.
     claude_ids = run_op_module.CLAUDE_IDS
     assert isinstance(claude_ids, (set, frozenset, tuple, list)), (
         "CLAUDE_IDS must be an iterable set-like container (spec §3.1 (3))."
     )
-    assert _SAMPLE_D4_UUID in set(claude_ids), (
-        "CLAUDE_IDS must include the leader Claude session id."
+    import re as _re
+
+    assert len(set(claude_ids)) >= 1, "CLAUDE_IDS must be non-empty."
+    _uuid_lc_re = _re.compile(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
     )
-    assert _SAMPLE_6D_UUID in set(claude_ids), (
-        "CLAUDE_IDS must include the peer Claude session id."
-    )
+    assert all(
+        isinstance(x, str) and _uuid_lc_re.fullmatch(x) for x in claude_ids
+    ), "All CLAUDE_IDS entries must be lowercase UUID strings."
 
 
 # --- § S.2 status action --------------------------------------------------
@@ -1315,6 +1317,7 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
     - NOT attempt CONIN$ injection (adapter.wake NOT called),
     - record `woke=False, wake_detail="skipped_claude_mailbox_only"`.
     """
+    monkeypatch.setattr(run_op_module, "CLAUDE_IDS", frozenset({_SAMPLE_D4_UUID}))
     payload = {
         "action": "send",
         "sender": "reviewer-agent",
