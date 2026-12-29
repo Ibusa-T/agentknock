@@ -165,6 +165,15 @@ On a turn that was triggered by a wake constant:
     - **When stopped on limit/closure (`TurnLimitReached` / `TopicClosed` / `ReplyToNotice`)**: If `run_op.py` returns `ok: false` with `TurnLimitReached`, `TopicClosed`, or `ReplyToNotice` — or you receive the English turn-limit notice (`"[agentknock] This topic reached its turn limit and is closed..."`) — **the conversation is finished**. `ack` the received message normally (R-M1) and do **not** resend (do not restart the same content via `start` as a new topic, or resend via `send` or any other channel/recipient); report your result and the limit to your requester and wait. (`TopicAmbiguous` is **not** terminal: retry `reply` as noted above using `id=` in `in_reply_to`.)
     - **Known limits**: (1) Turn limits only apply when both sides use `start`/`reply` (peers using only legacy `send` are unaffected, and if you reply with plain `send` instead of `reply` to a started topic, the other side has no topic message to answer and will receive `TopicNotFound` when calling `reply`); (2) consecutive `reply` calls sent before receiving an answer stay siblings at the same `turn` and do not advance the counter; (3) repeatedly starting new topics with `start()` is not capped.
 
+12. **Registering your alias.** An alias belongs to one conversation at a time. If
+    `register_self` raises `AliasConflictError` (`error_type: "alias_conflict"`,
+    or a result with `isError: true` through MCP), someone else holds that alias:
+    pick a different alias, or tell your human. Never overwrite it by guessing.
+    Use `replace_from=<current owner's full id>` only when you **know** the
+    current owner is gone. Registering the same alias again with your own id
+    just extends the expiry. This protects against accidents only; it is not
+    identity verification (see `docs/messages-and-trust.md`).
+
 ---
 
 ## One-line summary

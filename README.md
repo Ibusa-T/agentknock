@@ -297,7 +297,8 @@ def list_recipients() -> list[Recipient]: ...
 def register_self(alias: str, target_id: str, *,
                   role: str = "",
                   capabilities: Capabilities | None = None,
-                  ttl_sec: float = 86400.0) -> None: ...
+                  ttl_sec: float = 86400.0,
+                  replace_from: str | None = None) -> None: ...
 def unregister_self(alias: str) -> bool: ...   # kill switch
 def configure_default(*, mailbox=None, registry=None, probe=None) -> None: ...
 
@@ -407,7 +408,7 @@ An agent that wishes to be reachable publishes:
 ~/.gemini/antigravity-cli/registry/<alias>.json
 {
   "alias": "hello-recv",
-  "target_id": "recv-1",                      // adapter-internal; never leaves agentknock
+  "conversation_id": "recv-1",                // the target id; adapter-internal, never leaves agentknock
   "role": "greeter",
   "capabilities": {                           // mirrors adapter capability contract
     "surface_custom_json": true,
@@ -418,10 +419,53 @@ An agent that wishes to be reachable publishes:
 }
 ```
 
-Registration is **self-advertisement only**: an agent registers itself; one
-agent cannot register another. `unregister_self(alias)` is the **kill
-switch** — one call drops the entry, and discovery / sending both stop
-immediately. Expired entries also drop off automatically.
+Registration is **self-advertisement by design**: an agent registers itself.
+(agentknock does not check who calls `register_self`; see the limits below.)
+`unregister_self(alias)` is the **kill switch** — one call drops the entry, and
+discovery / sending both stop immediately. Expired entries also drop off
+automatically.
+
+### Alias conflicts: one alias, one conversation
+
+An alias belongs to one conversation (target id) at a time. `register_self`
+behaves like this (read from `agentknock/core/registry.py` and run in a
+temporary directory):
+
+- The alias is free or expired (24 hours by default): it is registered.
+- The same target id registers again: the expiry is extended; no error.
+- A **different** target id registers while the entry is still valid: it raises
+  `AliasConflictError` (import it from `agentknock.core.registry`; it is not in
+  the top-level `__all__`, and it is **not** a `ValueError`). Through the MCP `register_self` tool it comes back as a result with `isError: true`.
+
+```python
+from agentknock.core.registry import AliasConflictError
+try:
+    agentknock.register_self("alice", "agent-b-0002")
+except AliasConflictError as e:
+    print(e.error_type)                  # alias_conflict
+    print(e.extra["owner_id_prefix"])    # first 8 characters of the owner's id only
+    print(e.extra["expires_at"])         # when the current entry expires
+    print(e.extra["hint"])               # how to proceed
+```
+
+Three ways forward:
+
+1. Use a different alias.
+2. The current owner calls `unregister_self("alice")`, then you register.
+3. Pass `replace_from=<the current owner's full target id>`:
+   `agentknock.register_self("alice", "agent-b-0002", replace_from="agent-a-0001")`.
+   The error shows only the first 8 characters, so you can use this only if you
+   already know the full id. A wrong `replace_from` is still a conflict.
+
+Waiting for the entry to expire is unreliable: the owner can re-register at any
+time, which extends it.
+
+**Limits.** There is no locking: two registrations of a free alias that arrive
+within a few milliseconds can both pass the check, and the later write wins. There
+is no identity check either: a target id is a string the caller supplies,
+`unregister_self` does not check who calls it, and any program running as the same
+OS user can edit or delete the registry files directly. The check prevents
+accidents (two agents grabbing the same alias), not impersonation.
 
 ### Alias format
 

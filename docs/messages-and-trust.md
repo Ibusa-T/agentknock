@@ -76,11 +76,17 @@ client.send("bob", "hi", sender="somebody-else")  # also accepted: any well-form
 
 Nothing stops a caller from choosing another party's name. Treat `sender` as a label for logs and display, never as proof.
 
-## Aliases can be overwritten without warning
+## Alias conflicts are caught; they are not authenticated
 
-`FileSystemAliasRegistry.register` replaces `<alias>.json` unconditionally (`agentknock/core/registry.py`). If a second registration uses an alias that is already taken, the new entry silently replaces the old one: there is no error, no warning and no ownership check. `resolve` then returns the newer target. This is a **known limitation of v0.3.8**. No protection against it is implemented; this page documents only the current behavior.
+`FileSystemAliasRegistry.register` refuses to give an alias that is still valid to a different target id: it raises `AliasConflictError` (`agentknock/core/registry.py`). The same id registering again just extends the expiry, and `replace_from=<owner's full id>` hands the alias over. See the README ("Alias conflicts").
 
-Related: the registry directory is plain files, so any same-user program can also edit or delete entries. `unregister` removes an alias, and the 24-hour default expiry limits how long a stale entry stays resolvable.
+What this does **not** do:
+
+- There is **no identity check**. A target id is a string the caller supplies; anyone who knows or guesses the owner's id can pass it as `replace_from`. `unregister` checks no ownership either.
+- There is **no locking**. Two near-simultaneous registrations of a free alias can both pass the check; the later write wins.
+- The registry directory is plain files, so any same-user program can edit or delete entries directly, bypassing the check.
+
+The check prevents accidents (two agents taking the same alias). It does not stop impersonation.
 
 ## How a receiver should treat a message
 
@@ -102,7 +108,7 @@ from pathlib import Path
 from agentknock import AgentKnock
 from agentknock.core.mailbox import Mailbox
 from agentknock.core.probe import AlwaysAliveProbe
-from agentknock.core.registry import FileSystemAliasRegistry
+from agentknock.core.registry import AliasConflictError, FileSystemAliasRegistry
 
 work = Path(tempfile.mkdtemp())
 mailbox = Mailbox(work / "brain")
@@ -118,8 +124,12 @@ print(sorted(json.loads((box / f"{msg_id}.json").read_text(encoding="utf-8"))))
 
 client.send("bob", "hi", sender="somebody-else")      # accepted
 
-registry.register("bob", "22222222-2222-4222-8222-222222222222")
-print(registry.resolve("bob"))                         # the second id, no warning
+try:
+    registry.register("bob", "22222222-2222-4222-8222-222222222222")
+except AliasConflictError as exc:
+    print(exc.error_type, exc.extra["owner_id_prefix"])   # alias_conflict 11111111
+print(registry.resolve("bob") == bob)                  # True: the owner kept the alias
+print(registry.unregister("bob"))                      # True: no ownership check here
 ```
 
 ## What the bundled adapters do with `recipient`
