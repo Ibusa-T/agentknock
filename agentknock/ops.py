@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Fixed CLI runner for agentknock operations (status / send / ack / quarantine / control / state / doctor).
+"""Fixed CLI runner for agentknock operations (status / register / send / start / reply / ack / quarantine / control / state / doctor).
 
 Implements Phase 1-A (single fixed entry point driven by payload.json),
 Phase 1-C (explicit locale opt-in; defaults to AgyDeliveryAdapter's "en"
@@ -1493,6 +1493,65 @@ def run_doctor(
     }
 
 
+def run_register(
+    payload: dict[str, Any],
+    *,
+    cli_output_locale: Optional[str] = None,
+    registry_dir: Optional[Path] = None,
+) -> dict[str, Any]:
+    """Let the calling agent write its own alias, ID and platform into the registry."""
+    alias = payload.get("alias")
+    if not isinstance(alias, str) or not is_valid_alias(alias):
+        raise ValueError(
+            "payload 'alias' must be 1-64 letters, digits, '_' or '-' and not a conversation ID"
+        )
+    self_id = payload.get("self_id")
+    if not isinstance(self_id, str) or not _UUID_RE.fullmatch(self_id.lower()):
+        raise ValueError(
+            "payload 'self_id' must be your own conversation ID "
+            "(8-4-4-4-12 hexadecimal digits)"
+        )
+    platform = payload.get("platform")
+    if platform not in ("agy", "claude"):
+        raise ValueError("payload 'platform' must be 'agy' or 'claude'")
+    role = payload.get("role", "")
+    if not isinstance(role, str):
+        raise ValueError("payload 'role' must be a string")
+
+    registry = FileSystemAliasRegistry(
+        registry_dir
+        if registry_dir is not None
+        else Path.home() / AGY_BASE_SUBDIR / REGISTRY_DIRNAME
+    )
+    try:
+        registry.register(
+            alias,
+            self_id.lower(),
+            role=role,
+            platform=platform,
+            replace_from=payload.get("replace_from"),
+        )
+    except AliasConflictError as exc:
+        _, output_locale = resolve_effective_locales(
+            output_locale=_normalize_optional_locale(cli_output_locale)
+            or _normalize_optional_locale(payload.get("output_locale")),
+        )
+        exc.extra["hint"] = _localized_conflict_hint(
+            alias=alias,
+            expires_at=str(exc.extra.get("expires_at", "")),
+            output_locale=output_locale,
+        )
+        raise
+    entry = registry.check_registration_conflict(alias, self_id.lower())
+    return {
+        "ok": True,
+        "action": "register",
+        "alias": alias,
+        "platform": platform,
+        "expires_at": entry["ttl"] if entry is not None else None,
+    }
+
+
 def dispatch(
     payload: dict[str, Any],
     *,
@@ -1504,6 +1563,8 @@ def dispatch(
     action = payload.get("action")
     if action == "status":
         return run_status(payload)
+    if action == "register":
+        return run_register(payload, cli_output_locale=cli_output_locale)
     if action == "send":
         return run_send(
             payload,
@@ -1546,7 +1607,7 @@ def dispatch(
 def build_parser(prog: str = "agentknock op") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=prog,
-        description="Fixed CLI runner for agentknock operations (status / send / start / reply / ack / quarantine / control / state / doctor).",
+        description="Fixed CLI runner for agentknock operations (status / register / send / start / reply / ack / quarantine / control / state / doctor).",
     )
     parser.add_argument(
         "--payload",
