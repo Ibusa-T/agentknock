@@ -55,3 +55,6 @@ py-modules = []
 
 # Windows のコンソール注入は pure-Python の ctypes 実装 (wakebit/adapters/_win_console_ctypes.py) で、
 # ビルド時にコンパイラは要らない。setup.py と Cython/C のソースは持たない。
+
+[tool.pytest.ini_options]
+norecursedirs = ["compat", "*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}"]

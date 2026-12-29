@@ -31,6 +31,7 @@ _EXCLUDED_DIR_NAMES: frozenset[str] = frozenset(
         ".pytest_cache",
         "build",
         "dist",
+        "compat",
     }
 )
 
@@ -86,6 +87,11 @@ def list_git_python_files(
     results: list[Path] = []
     for rel in sorted(set(rel_paths)):
         norm = rel.replace("\\", "/")
+        if any(
+            part in _EXCLUDED_DIR_NAMES or part.endswith(".egg-info")
+            for part in Path(norm).parent.parts
+        ):
+            continue
         if not include_tests and (norm == "tests" or norm.startswith("tests/")):
             continue
         candidate = repo_root / norm
