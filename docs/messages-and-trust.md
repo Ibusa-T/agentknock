@@ -54,7 +54,7 @@ The JSON object has these fields (`Mailbox.post` in `agentknock/core/mailbox.py`
 - `sender` must pass the same check as above, including the allow-list if one is configured.
 - `recipient` must be present and be a safe identifier (1 to 128 of `a-z A-Z 0-9 _ -`, the whole value). The watcher checks it a second time before calling `wake()`.
 - `renderDetails` must be an object, and the key `content` must be present.
-- If any check fails (including a missing or unsafe `recipient`), the watcher moves the message to `dead_letter/` with the reason `validation_failed` and records a `DEAD_LETTER` event in the audit log (`agentknock/core/watcher.py`, `on_undelivered`). `wake()` is not called.
+- If any check fails (including a missing or unsafe `recipient`), the watcher moves the message to `dead_letter/` with the reason `validation_failed` and records a `DEAD_LETTER` event in the audit log (`agentknock/core/watcher.py`, `on_undelivered`). `wake()` is not called. By default the quarantined file goes to `~/.gemini/antigravity-cli/dead_letter/` under the home directory, **even if you passed `Mailbox(root_dir=...)`** (the recipient is unknown at that point, so the "central" location is used). To move it, pass `Mailbox(root_dir=..., dead_letter_store=FileSystemDeadLetterStore(agy_base_dir=..., brain_dir=...))`; the file then goes to `<agy_base_dir>/dead_letter/`.
 
 **Not checked on read** (verified by running the example below):
 
