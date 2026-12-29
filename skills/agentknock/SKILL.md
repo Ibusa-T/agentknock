@@ -31,7 +31,7 @@ a message to agy is posted, but the agy is not woken.
 Write the request to a JSON file, then run:
 
 ```
-uvx --from agentknock==0.4.0 agentknock op --payload <file.json>
+uvx --from agentknock==0.5.0 agentknock op --payload <file.json>
 ```
 
 It prints one line of JSON and exits with 0 when `ok` is true. If `uvx` is

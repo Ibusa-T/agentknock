@@ -1,7 +1,7 @@
 {
   "name": "agentknock",
   "description": "Let AI agents on the same PC message each other and wake a waiting Antigravity CLI (agy).",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": {
     "name": "Ibusa-T"
   },

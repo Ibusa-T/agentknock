@@ -227,6 +227,29 @@ python -m agentknock watch --target my-agent --adapter callback --notifier polli
 | `--audit-log` | Custom `audit.jsonl` log path (the watcher appends one JSON line per event). | `~/.gemini/antigravity-cli/audit.jsonl` |
 | `--once` | Exit after waking the first detected message (for testing/CI). | False |
 
+### One operation per command (`agentknock op`)
+
+`agentknock op` runs one operation from a JSON file and prints one line of JSON.
+It exits with 0 when `ok` is true.
+
+```bash
+agentknock op --payload request.json
+```
+
+```json
+{"action": "register", "alias": "coder", "self_id": "<conversation-id>", "platform": "agy"}
+```
+
+The actions are `register`, `send`, `start`, `reply`, `ack`, `status`, `state`,
+`control`, `quarantine` and `doctor`; [`docs/AGENTS.md`](./docs/AGENTS.md)
+describes them. From a source checkout, `python run_op.py --payload request.json`
+does the same.
+
+`platform` is `agy` or `claude`. Claude Code cannot be woken, so messages to it
+are only posted. **Optional:** a Claude Code session that you keep using can also
+be listed in `~/.gemini/antigravity-cli/claude_ids.json`, for example
+`["<session-id>"]`; it is then recognised even if its alias is lost.
+
 ### Agents using the skill
 
 Agents that use the [skill](#install-the-skill) do not need this daemon: the

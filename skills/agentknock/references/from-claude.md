@@ -5,7 +5,7 @@ Use this only to talk with agy. For another Claude Code session, use SendMessage
 Write each JSON below to one file in your scratch folder and run:
 
 ```
-uvx --from agentknock==0.4.0 agentknock op --payload <file.json>
+uvx --from agentknock==0.5.0 agentknock op --payload <file.json>
 ```
 
 ## 1. Your ID
