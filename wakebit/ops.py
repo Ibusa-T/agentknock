@@ -569,13 +569,13 @@ _TOPIC_FIXED_MESSAGES: dict[str, dict[str, str]] = {
     "TopicNotFound": {
         "ja": (
             "[wakebit] 返信先の話題が見つかりません。"
-            "受け取ったメッセージの 1 行目の見出し `[agentknock topic=… ]` の `topic=` の値を、"
+            "受け取ったメッセージの 1 行目の見出し `[topic=… ]` の `topic=` の値を、"
             "そのまま `topic` に写してください。"
             "見出しの無い(従来の)メッセージへの返事は、send を使ってください。"
         ),
         "en": (
             "[wakebit] Reply topic not found. Copy the `topic=` value from the "
-            "line-1 header `[agentknock topic=...]` of the received message into `topic`. "
+            "line-1 header `[topic=...]` of the received message into `topic`. "
             "To reply to a legacy message without a header, use `send`."
         ),
     },

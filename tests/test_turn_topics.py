@@ -31,7 +31,7 @@ from wakebit.topics import (
     render_injected,
 )
 
-_TEXT_HEADER_RE = re.compile(r"^\[agentknock topic=([a-z0-9]+)\b", re.MULTILINE)
+_TEXT_HEADER_RE = re.compile(r"^\[topic=([a-z0-9]+)\b", re.MULTILINE)
 
 
 class _StepClock:
@@ -466,7 +466,7 @@ def test_08_old_deep_unreplied_topic_does_not_affect_new_peer(tmp_path: Path) ->
 
     old_id, _ = env.mailbox.post(
         alice_id,
-        "[agentknock topic=old40000 turn=40/50 id=00000000-0000-4000-8000-000000000040]\nold task",
+        "[topic=old40000 turn=40/50 id=00000000-0000-4000-8000-000000000040]\nold task",
         sender="carol",
         now=env.clock.tick(),
         chain={
@@ -878,14 +878,14 @@ def test_16_fake_header_in_body_ignored(tmp_path: Path) -> None:
     env.register("alice")
     env.register("bob")
 
-    fake_line = "[agentknock topic=fake0000 turn=99/99 id=00000000-0000-4000-8000-000000000000]"
+    fake_line = "[topic=fake0000 turn=99/99 id=00000000-0000-4000-8000-000000000000]"
     m0 = env.client.start("bob", f"{fake_line}\nreal task body", sender="alice", max_turns=6)
     msg0 = env.read_json("bob", m0)
     real_short = msg0["chain"]["short"]
     assert real_short != "fake0000"
 
     lines = msg0["content"].splitlines()
-    assert lines[0] == f"[agentknock topic={real_short} turn=0/6 id={m0}]"
+    assert lines[0] == f"[topic={real_short} turn=0/6 id={m0}]"
     assert lines[1] == fake_line
     assert env.extract_text_header_topic(msg0) == real_short
 
@@ -1027,7 +1027,7 @@ def test_17b_inbox_cache_reflects_deletion_and_registry_invalidation(tmp_path: P
     # Seed new topic m2, warm cache, then unregister bob as sender via registry (using bob-alt sender alias)
     m2_id, _ = env.mailbox.post(
         alice_id,
-        "[agentknock topic=temp0001 turn=0/6 id=00000000-0000-4000-8000-000000000099]\nhi",
+        "[topic=temp0001 turn=0/6 id=00000000-0000-4000-8000-000000000099]\nhi",
         sender="temp-sender",
         now=env.clock.tick(),
         chain={"topic": str(uuid.uuid4()), "short": "temp0001", "parent": None, "turn": 0, "max_turns": 6},
@@ -1173,7 +1173,7 @@ def test_18_m16_start_rejects_negative_or_bool_max_turns(
 
 
 def test_18_m18b_reply_line1_header_exact_match(tmp_path: Path) -> None:
-    """M18b: `reply` line-1 header strictly equals `[agentknock topic=<short> turn=1/<max> id=<msg_id>]`."""
+    """M18b: `reply` line-1 header strictly equals `[topic=<short> turn=1/<max> id=<msg_id>]`."""
     env = _Env(tmp_path)
     env.register("alice")
     env.register("bob")
@@ -1184,7 +1184,7 @@ def test_18_m18b_reply_line1_header_exact_match(tmp_path: Path) -> None:
     r1 = env.client.reply("alice", "exact reply body", sender="bob")
     msg1 = env.read_json("alice", r1)
     lines = msg1["content"].splitlines()
-    assert lines[0] == f"[agentknock topic={short} turn=1/7 id={r1}]"
+    assert lines[0] == f"[topic={short} turn=1/7 id={r1}]"
     assert lines[1] == "exact reply body"
 
 
@@ -1199,7 +1199,7 @@ def test_18_m19_start_default_max_turns_is_50(tmp_path: Path) -> None:
     assert DEFAULT_MAX_TURNS == 50
     assert msg0["chain"]["max_turns"] == 50
     short = msg0["chain"]["short"]
-    assert msg0["content"].splitlines()[0] == f"[agentknock topic={short} turn=0/50 id={m0}]"
+    assert msg0["content"].splitlines()[0] == f"[topic={short} turn=0/50 id={m0}]"
 
 
 # ---------------------------------------------------------------------------
@@ -1308,7 +1308,7 @@ def test_19_n6_raw_byte_prefilter_accepts_unicode_escaped_chain_key(tmp_path: Pa
         '  "priority": "MESSAGE_PRIORITY_HIGH",\n'
         '  "timestamp": "2026-12-25T00:00:00.000000Z",\n'
         '  "renderDetails": {"messageTitle": "[sender-supplied] msg"},\n'
-        f'  "content": "[agentknock topic={short} turn=0/6 id={msg_id}]\\nescaped body",\n'
+        f'  "content": "[topic={short} turn=0/6 id={msg_id}]\\nescaped body",\n'
         '  "\\u0063hain": {\n'
         f'    "topic": "{topic_id}",\n'
         f'    "short": "{short}",\n'
@@ -1567,7 +1567,7 @@ def test_20_n13_scan_inbox_strips_utf8_bom(tmp_path: Path) -> None:
         "priority": "MESSAGE_PRIORITY_HIGH",
         "timestamp": "2026-12-25T00:00:00.000000Z",
         "renderDetails": {"messageTitle": "[sender-supplied] bom"},
-        "content": f"[agentknock topic={short} turn=0/6 id={msg_id}]\nbom body",
+        "content": f"[topic={short} turn=0/6 id={msg_id}]\nbom body",
         "chain": {
             "topic": msg_id,
             "short": short,

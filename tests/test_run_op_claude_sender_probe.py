@@ -326,7 +326,7 @@ def test_fg1_t5_unlisted_registered_sender_without_lock_still_rejected(
     short_tok = "unlst001"
     Mailbox(root_dir=dirs["brain"]).post(
         _TEST_GEMINI_A_ID,
-        f"[agentknock topic={short_tok} turn=0/10 id={msg_id}]\nunlisted body",
+        f"[topic={short_tok} turn=0/10 id={msg_id}]\nunlisted body",
         sender=_TEST_UNLISTED_ID,
         message_id=msg_id,
         chain={"topic": msg_id, "short": short_tok, "parent": None, "turn": 0, "max_turns": 10},
@@ -368,7 +368,7 @@ def test_fg1_t6_spoofed_unregistered_unlisted_sender_rejected(
     short_tok = "spoof001"
     Mailbox(root_dir=dirs["brain"]).post(
         _TEST_GEMINI_A_ID,
-        f"[agentknock topic={short_tok} turn=0/10 id={msg_id}]\nspoofed body",
+        f"[topic={short_tok} turn=0/10 id={msg_id}]\nspoofed body",
         sender=_TEST_SPOOFED_ID,
         message_id=msg_id,
         chain={"topic": msg_id, "short": short_tok, "parent": None, "turn": 0, "max_turns": 10},

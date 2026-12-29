@@ -17,7 +17,7 @@ Each `start`/`reply` message carries a `chain` object inside its JSON and a fixe
 - `chain.max_turns` — the cap the topic was started with; `reply` copies the parent's value, so the cap is a property of the topic.
 - `chain.notice` — present and `True` only on turn-limit notices.
 
-Header form: `[agentknock topic=<short> turn=<N>/<M> id=<message_id>]` (`format_topic_header` in `wakebit/topics.py`). `topic=` in the header is the short tag; the full topic id is only in the JSON `chain.topic`. wakebit prepends the header; callers must not write it themselves.
+Header form: `[topic=<short> turn=<N>/<M> id=<message_id>]` (`format_topic_header` in `wakebit/topics.py`). `topic=` in the header is the short tag; the full topic id is only in the JSON `chain.topic`. wakebit prepends the header; callers must not write it themselves (copy the `topic=` value regardless of whether an older message's header still starts with `agentknock`).
 
 ## API
 

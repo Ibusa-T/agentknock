@@ -5,7 +5,7 @@ wakebit.topics — Turn Limit & Topic Tree Coordinator.
 
 Implements:
 - Per-topic tree metadata (`chain`) stored directly inside message JSON files.
-- Single-line content header `[agentknock topic=<short> turn=<N>/<M> id=<uuid>]`
+- Single-line content header `[topic=<short> turn=<N>/<M> id=<uuid>]`
   so text-only runtimes can extract `topic=<short>` without reading JSON keys.
 - `start`, `reply`, `render_injected` (existing `send` remains completely unchanged).
 - Private per-agent state under `brain/<self_id>/.system_generated/chain_private/`:
@@ -32,7 +32,7 @@ from wakebit.core.registry import _parse_iso_utc, is_valid_alias
 
 DEFAULT_MAX_TURNS: Final[int] = 50
 TURN_LIMIT_NOTICE_TEXT: Final[str] = (
-    "[agentknock] This topic reached its turn limit and is closed; replies to it are refused. "
+    "[wakebit] This topic reached its turn limit and is closed; replies to it are refused. "
     "Do not resend the same content as a new topic or through another channel. "
     "Report the result so far to your requester and wait for instructions."
 )
@@ -93,7 +93,7 @@ def default_short_generator() -> str:
 
 def format_topic_header(short: str, turn: int, max_turns: int, message_id: str) -> str:
     """Format the fixed line-1 header visible to text-only runtimes."""
-    return f"[agentknock topic={short} turn={turn}/{max_turns} id={message_id}]"
+    return f"[topic={short} turn={turn}/{max_turns} id={message_id}]"
 
 
 def render_injected(message_json: Mapping[str, Any]) -> str:

@@ -147,7 +147,7 @@ def test_run_op_start_reply_e2e_limit_and_fixed_error_messages(
     msg0 = mailbox.read_message(bob_id, r0["msg_id"])
     assert msg0 is not None
     assert msg0["content"].startswith(
-        f"[agentknock topic={topic_short} turn=0/2 id={r0['msg_id']}]\n"
+        f"[topic={topic_short} turn=0/2 id={r0['msg_id']}]\n"
     )
 
     # 2. `reply` turn 1 (Bob -> Alice) with explicit topic
@@ -308,7 +308,7 @@ def test_run_op_start_reply_e2e_limit_and_fixed_error_messages(
         mid = str(uuid.uuid4())
         mailbox.post(
             bob_id,
-            f"[agentknock topic=dup00001 turn=0/5 id={mid}]\nseed {idx}",
+            f"[topic=dup00001 turn=0/5 id={mid}]\nseed {idx}",
             sender="alice",
             message_id=mid,
             chain={"topic": mid, "short": "dup00001", "parent": None, "turn": 0, "max_turns": 5},
@@ -356,7 +356,7 @@ def test_run_op_start_omitted_max_turns_defaults_to_50_m19(
     assert row["turn"] == 0 and row["max_turns"] == 50
     msg = Mailbox(root_dir=dirs["brain"]).read_message(bob_id, row["msg_id"])
     assert msg is not None
-    assert msg["content"].splitlines()[0] == f"[agentknock topic={row['topic']} turn=0/50 id={row['msg_id']}]"
+    assert msg["content"].splitlines()[0] == f"[topic={row['topic']} turn=0/50 id={row['msg_id']}]"
 
 
 def test_run_op_start_reply_rejects_multiple_targets_with_valueerror(
