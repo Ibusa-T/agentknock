@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from agentknock._contract import Capabilities, DeliveryAdapter, LivenessProbe
+from agentknock.core.pathsafe import ensure_within_root, is_safe_path_id
 
 CLAUDE_SESSIONS_DIR: Path = Path.home() / ".claude" / "sessions"
 
@@ -83,12 +84,15 @@ class OutboxDeliveryAdapter(DeliveryAdapter):
                 return False
 
         if self.outbox_dir is not None:
+            if not is_safe_path_id(target_id):
+                return False
             try:
-                self.outbox_dir.mkdir(parents=True, exist_ok=True)
                 wake_flag = self.outbox_dir / f".wake_{target_id}"
+                ensure_within_root(self.outbox_dir, wake_flag, what="wake flag")
+                self.outbox_dir.mkdir(parents=True, exist_ok=True)
                 wake_flag.touch()
                 return True
-            except OSError:
+            except (OSError, ValueError):
                 return False
 
         return True

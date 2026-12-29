@@ -370,6 +370,9 @@ class Mailbox:
         sender = data.get("sender")
         if not validate_sender(sender):
             return None
+        recipient = data.get("recipient")
+        if not is_safe_path_id(recipient):
+            return None
         if "renderDetails" not in data or not isinstance(data["renderDetails"], dict):
             return None
         if "content" not in data:
