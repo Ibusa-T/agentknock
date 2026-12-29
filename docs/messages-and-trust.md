@@ -1,6 +1,6 @@
 # Message format and the limits of trust
 
-This page describes what a message looks like on disk, what agentknock checks, and what it does **not** check. It describes the 0.4.0 release candidate (the code after v0.3.8), read from the code and checked by running it. Where something was not verified, the page says so.
+This page describes what a message looks like on disk, what agentknock checks, and what it does **not** check. It describes version 0.4.0 (the code after v0.3.8), read from the code and checked by running it. Where something was not verified, the page says so.
 
 ## The short version
 
