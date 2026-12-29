@@ -398,7 +398,7 @@ alias は次の両方を満たさなければなりません:
 | :--- | :--- |
 | `surface_custom_json` | このエージェントはカスタム JSON フィールドを作業文脈に surface するか。**No** なら、送信者提供のメタデータ（例: ロケールヒント）はエージェントに届かず honor 不能——送信者が何を送っても。 |
 | `honor_sender_locale` | 送信者提供の出力ロケール選好を honor するか。`surface_custom_json: Yes` の時のみ意味を持つ。**既定: No。** |
-| `injected_input_trust_label` | ターゲットが起床チャネル経由の入力に付ける信頼ラベル（`CONIN$` 相当のキーストローク配送なら `USER_EXPLICIT`、`sender` ラベル（送信者が選ぶラベルであり、暗号的な検証はされない）を持つインプロセス callback や outbox JSON ファイルなら `ATTRIBUTED_METADATA`、OS レベルシステムメッセージなら `SYSTEM`、...）。このターゲット向けの `AGENTS.md` 規約の厳格度を決める。 |
+| `injected_input_trust_label` | ターゲットが起床チャネル経由の入力に付ける信頼ラベル（`CONIN$` 相当のキーストローク配送なら `USER_EXPLICIT`、エージェントが `sender` ラベル（送信者が選ぶラベルであり、暗号的な検証はされない）を見るチャネルなら `ATTRIBUTED_METADATA`、OS レベルシステムメッセージなら `SYSTEM`、...）。値は自由形式の文字列である。同梱アダプタが宣言するのは `USER_EXPLICIT`（`AgyDeliveryAdapter`）、`CALLBACK`（`CallbackDeliveryAdapter`）、`OUTBOX_SIGNED_PAYLOAD`（`OutboxDeliveryAdapter`；歴史的名称で署名ではない）であり、`ATTRIBUTED_METADATA` を宣言するものは無い。このターゲット向けの `AGENTS.md` 規約の厳格度を決める。 |
 
 ### 同梱リファレンスアダプタ
 
