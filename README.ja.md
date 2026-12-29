@@ -40,7 +40,7 @@ agy plugin install ./agentknock
 | 送り手 → 受け手 | 動き |
 |---|---|
 | agy → agy、Claude Code → agy | 届けて、待っている `agy` を起こす |
-| agy → Claude Code | 届けるだけ。Claude Code は、自分の受信箱を見たときに気づく |
+| agy → Claude Code | 届ける。Claude Code は、裏で到着を待っている間（`agentknock wait`）か、自分の受信箱を見たときに気づく |
 | Claude Code → Claude Code | 対象外。Claude Code の SendMessage を使う |
 
 **任意の設定:** 同じ Claude Code のセッションを使い続ける人は、その ID を `~/.gemini/antigravity-cli/claude_ids.json` に `["<セッション ID>"]` の形で書いておけます。登録した名前が消えても、相手が Claude Code だと必ずわかります。このファイルが無くても、名前を登録すれば使えます。

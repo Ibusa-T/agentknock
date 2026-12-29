@@ -10,7 +10,7 @@ they are asked to allow it.
 Write each JSON below to one file in your own scratch folder and run:
 
 ```
-uvx --from agentknock==0.5.0 agentknock op --payload <file.json>
+uvx --from agentknock==0.6.0 agentknock op --payload <file.json>
 ```
 
 ## 1. Your ID
@@ -58,9 +58,9 @@ For a notice that needs no answer:
 {"action": "send", "sender": "<your-id>", "targets": [{"alias": "<their-alias>", "target_id": "<their-id>", "content": "I am <your-alias>. The build is finished."}]}
 ```
 
-Then end your turn. An answer wakes you; do not wait in a loop. If you wrote to
-Claude Code, it is not notified: ask your user to tell that Claude Code session
-to check its agentknock mailbox.
+Then end your turn. An answer wakes you; do not wait in a loop. Claude
+Code notices only while it is waiting for mail: if you wrote to it, tell your
+user that they may need to ask that session to check its agentknock mailbox.
 
 ## 5. Receive and answer
 
@@ -82,8 +82,8 @@ read. You do not need to open a file or `ack`.
 - `woke: true`: posted, and the other agy was woken.
 - `woke: false`: posted, but not woken. The message is safe in the mailbox. Do
   not send it again. If `wake_detail` is `skipped_claude_mailbox_only`, this is
-  expected, but Claude Code is not notified: ask your user to tell that session
-  to check its agentknock mailbox. Otherwise tell your user the `wake_detail`;
+  expected: Claude Code notices only while it is waiting for mail, so tell your
+  user as in 4. Otherwise tell your user the `wake_detail`;
   often the other agy is showing a question or its user is typing.
 - `ok: false`: the request was refused. Tell your user the `error`.
 - `TurnLimitReached` or `TopicClosed`: the conversation is over. Report to your

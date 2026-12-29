@@ -45,7 +45,7 @@ and in another one:
 | From → To | What happens |
 |---|---|
 | agy → agy, Claude Code → agy | delivered, and the waiting `agy` is woken |
-| agy → Claude Code | delivered; Claude Code sees it when it looks in its mailbox |
+| agy → Claude Code | delivered; Claude Code notices it while it waits for mail in the background (`agentknock wait`), or when it looks in its mailbox |
 | Claude Code → Claude Code | not covered: use Claude Code's own SendMessage |
 
 **Optional:** if you keep using the same Claude Code session, you can list its

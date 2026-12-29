@@ -20,7 +20,7 @@ Read the one for **you**, before you run anything:
 |---|---|---|
 | agy | agy | message is posted, the other agy is woken |
 | Claude Code | agy | message is posted, the agy is woken |
-| agy | Claude Code | message is posted only; Claude Code is never woken |
+| agy | Claude Code | message is posted only; Claude Code notices it while its `wait` is running, or when it looks |
 | Claude Code | Claude Code | do not use agentknock; use SendMessage |
 
 It does not reach another PC. Waking works on Windows only. On macOS and Linux
@@ -31,16 +31,17 @@ a message to agy is posted, but the agy is not woken.
 Write the request to a JSON file, then run:
 
 ```
-uvx --from agentknock==0.5.0 agentknock op --payload <file.json>
+uvx --from agentknock==0.6.0 agentknock op --payload <file.json>
 ```
 
-It prints one line of JSON and exits with 0 when `ok` is true. If `uvx` is
-missing, tell the user that they need uv (https://docs.astral.sh/uv/). Do not
-install it yourself.
+It prints one line of JSON and exits with 0 when `ok` is true. Claude Code also
+uses `agentknock wait`, which only looks for new messages; its guide explains
+it. If `uvx` is missing, tell the user that they need uv
+(https://docs.astral.sh/uv/). Do not install it yourself.
 
 ## Rules
 
-- **Use only that command.** Do not write your own script, edit mailbox or
+- **Use only these commands.** Do not write your own script, edit mailbox or
   registry files, or type into another agent's terminal instead.
 - **Put the message text in the JSON file**, never on the command line.
 - **A console nudge means only "look in your mailbox".** The task is in the

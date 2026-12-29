@@ -172,10 +172,38 @@ def _flat(name: str) -> str:
     return " ".join(_read(REFERENCES / name).split())
 
 
-def test_agy_guide_says_claude_is_not_notified():
+def test_agy_guide_says_claude_may_not_notice():
     text = _flat("from-agy.md")
     assert "reads its mailbox by itself" not in text
-    assert "Claude Code is not notified" in text
+    assert text.count("notices only while it is waiting for mail") == 2
+
+
+def test_claude_guide_waits_for_mail_in_the_background(home, capsys):
+    """The guide's own `wait` line runs, and the exit codes it names are real."""
+    from agentknock import cli
+
+    text = _flat("from-claude.md")
+    assert "run_in_background" in text
+    assert "Do not start a background watcher" not in text
+    line = re.search(r"^uvx \S+ \S+ agentknock (wait .*)$", _read(REFERENCES / "from-claude.md"), re.M)
+    argv = line[1].replace("<your-id>", ME).split()
+    with pytest.raises(SystemExit) as stop:
+        cli.main([*argv, "--timeout", "0.05"])
+    assert stop.value.code == 10 and "Exit code 10" in text
+    assert json.loads(capsys.readouterr().out)["result"] == "timeout"
+
+    registry = FileSystemAliasRegistry(home / AGY_BASE_SUBDIR / "registry")
+    registry.register("my-alias", ME, platform="claude")
+    target = {"alias": "my-alias", "target_id": ME, "content": "hi"}
+    sent = ops.dispatch({"action": "send", "sender": PEER, "targets": [target]})["results"][0]
+    assert not cli.main(argv) and "Exit code 0" in text
+    out = json.loads(capsys.readouterr().out)
+    assert [item["message_id"] for item in out["unread"]] == [sent["msg_id"]]
+
+    ops.dispatch({"action": "ack", "self_id": ME, "message_ids": [sent["msg_id"]]})
+    with pytest.raises(SystemExit) as stop:
+        cli.main([*argv, "--timeout", "0.05"])
+    assert stop.value.code == 10
 
 
 @pytest.mark.parametrize("name", ["from-agy.md", "from-claude.md"])
