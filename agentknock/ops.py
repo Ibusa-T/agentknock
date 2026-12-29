@@ -1604,11 +1604,8 @@ def dispatch(
     raise ValueError(f"Unsupported or missing action: {action!r}")
 
 
-def build_parser(prog: str = "agentknock op") -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog=prog,
-        description="Fixed CLI runner for agentknock operations (status / register / send / start / reply / ack / quarantine / control / state / doctor).",
-    )
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add the options shared by `agentknock op` and `run_op.py`."""
     parser.add_argument(
         "--payload",
         required=True,
@@ -1625,22 +1622,24 @@ def build_parser(prog: str = "agentknock op") -> argparse.ArgumentParser:
         default=None,
         help="Optional output directive locale override (default: AgyDeliveryAdapter default 'en').",
     )
+
+
+def build_parser(prog: str = "agentknock op") -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=prog,
+        description="Fixed CLI runner for agentknock operations (status / register / send / start / reply / ack / quarantine / control / state / doctor).",
+    )
+    add_arguments(parser)
     return parser
 
 
-def main(
-    argv: Optional[Sequence[str]] = None,
-    *,
-    prog: str = "agentknock op",
-) -> int:
+def run_from_args(args: argparse.Namespace) -> int:
+    """Run one payload and print one line of UTF-8 JSON. Returns the exit code."""
     try:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
-
-    parser = build_parser(prog)
-    args = parser.parse_args(argv)
 
     action: Any = None
     try:
@@ -1667,3 +1666,11 @@ def main(
             err_out.update(extra)
         print(json.dumps(err_out, ensure_ascii=False))
         return 1
+
+
+def main(
+    argv: Optional[Sequence[str]] = None,
+    *,
+    prog: str = "agentknock op",
+) -> int:
+    return run_from_args(build_parser(prog).parse_args(argv))

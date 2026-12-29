@@ -4,6 +4,7 @@
 agentknock CLI & Resident Watch Daemon Runtime (RT1 Implementation).
 
 Provides:
+- `agentknock op --payload <file>`: One operation from a JSON file (see `agentknock.ops`).
 - `python -m agentknock watch`: Resident background daemon for receiving messages.
 - Subscribes `create_notifier()` to target mailbox `undelivered/` directory.
 - Dispatches via `ResidentWatcher.enqueue` -> `DeliveryAdapter.wake`.
@@ -20,6 +21,7 @@ import threading
 import time
 from typing import Callable, Literal, Optional
 
+from agentknock import ops
 from agentknock._contract import (
     AGY_BASE_SUBDIR,
     UUID_REGEX,
@@ -202,12 +204,18 @@ def run_watch_daemon(
     daemon.run_forever()
 
 
-def main(argv: Optional[list[str]] = None) -> None:
+def main(argv: Optional[list[str]] = None) -> Optional[int]:
     parser = argparse.ArgumentParser(
         prog="agentknock",
         description="agentknock - Focus-free CLI Agent Transport & Resident Watch Daemon",
     )
     subparsers = parser.add_subparsers(dest="subcommand", help="Subcommand to execute")
+
+    # `op` subcommand
+    op_parser = subparsers.add_parser(
+        "op", help="Run one operation (send, reply, register, ...) from a JSON payload file"
+    )
+    ops.add_arguments(op_parser)
 
     # `watch` subcommand
     watch_parser = subparsers.add_parser("watch", help="Run resident message receiving daemon")
@@ -267,6 +275,8 @@ def main(argv: Optional[list[str]] = None) -> None:
 
     args = parser.parse_args(argv)
 
+    if args.subcommand == "op":
+        return ops.run_from_args(args)
     if args.subcommand == "watch":
         print(f"Starting agentknock resident watch daemon (adapter={args.adapter}, target={args.target})...")
         run_watch_daemon(
@@ -282,7 +292,8 @@ def main(argv: Optional[list[str]] = None) -> None:
         )
     else:
         parser.print_help()
+    return None
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
