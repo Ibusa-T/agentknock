@@ -56,9 +56,9 @@ def is_valid_alias(alias: object) -> bool:
     """
     if not isinstance(alias, str):
         return False
-    if not _ALIAS_RE.match(alias):
+    if not _ALIAS_RE.fullmatch(alias):
         return False
-    if _UUID_RE.match(alias):
+    if _UUID_RE.fullmatch(alias):
         return False
     return True
 

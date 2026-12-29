@@ -101,7 +101,7 @@ class WatchDaemon:
         """Resolve alias or UUID string to canonical target_id."""
         import re
 
-        if re.match(UUID_REGEX, target_spec):
+        if re.fullmatch(UUID_REGEX, target_spec):
             return target_spec
 
         if is_valid_alias(target_spec):
