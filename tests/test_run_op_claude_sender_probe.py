@@ -47,7 +47,7 @@ def _setup_sandbox(root_dir: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str,
         d.mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(Path, "home", staticmethod(lambda: fake_home))
     monkeypatch.setattr(agy_mod, "DEFAULT_PRESENCE_DIR", presence)
-    monkeypatch.setattr(run_op, "CLAUDE_IDS", frozenset({_TEST_CLAUDE_ID}))
+    (base / "claude_ids.json").write_text(json.dumps([_TEST_CLAUDE_ID]), encoding="utf-8")
     return {
         "home": fake_home,
         "base": base,
@@ -105,7 +105,7 @@ def _seed_claude_start_to_gemini_a(
     *,
     register_claude: bool = True,
 ) -> tuple[str, str]:
-    """Seed a topic started by the test CLAUDE_IDS peer to Gemini A (no presence lock on Claude peer)."""
+    """Seed a topic started by the test claude_ids.json peer to Gemini A (no presence lock on Claude peer)."""
     if register_claude:
         FileSystemAliasRegistry(registry_dir=dirs["registry"]).register(
             "claude-peer",
@@ -144,7 +144,7 @@ def _seed_claude_start_to_gemini_a(
 def test_fg1_t1_claude_start_then_gemini_a_replies_to_gemini_b_with_topic(
     short_tmp: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """T1: Peer in CLAUDE_IDS (registered, no lock) starts topic; Gemini A replies to Gemini B via topic."""
+    """T1: Peer in claude_ids.json (registered, no lock) starts topic; Gemini A replies to Gemini B via topic."""
     dirs = _setup_sandbox(short_tmp, monkeypatch)
     _install_fake_wake(monkeypatch)
     payload_path = short_tmp / "payload.json"
@@ -224,7 +224,7 @@ def test_fg1_t2_claude_start_then_gemini_a_replies_to_gemini_b_with_in_reply_to(
 def test_fg1_t3_claude_id_sender_unregistered_still_rejected(
     short_tmp: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """T3: Message from a CLAUDE_IDS member with no registry entry still fails with TopicNotFound."""
+    """T3: Message from a claude_ids.json member with no registry entry still fails with TopicNotFound."""
     dirs = _setup_sandbox(short_tmp, monkeypatch)
     _install_fake_wake(monkeypatch)
     payload_path = short_tmp / "payload.json"
@@ -259,7 +259,7 @@ def test_fg1_t3_claude_id_sender_unregistered_still_rejected(
 def test_fg1_t4_claude_id_sender_expired_ttl_still_rejected(
     short_tmp: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """T4: Message from a CLAUDE_IDS member with expired registry TTL still fails with TopicNotFound."""
+    """T4: Message from a claude_ids.json member with expired registry TTL still fails with TopicNotFound."""
     dirs = _setup_sandbox(short_tmp, monkeypatch)
     _install_fake_wake(monkeypatch)
     payload_path = short_tmp / "payload.json"
@@ -308,7 +308,7 @@ def test_fg1_t4_claude_id_sender_expired_ttl_still_rejected(
 def test_fg1_t5_unlisted_registered_sender_without_lock_still_rejected(
     short_tmp: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """T5: Sender NOT in CLAUDE_IDS and without presence lock (even if registered) fails with TopicNotFound."""
+    """T5: Sender NOT in claude_ids.json and without presence lock (even if registered) fails with TopicNotFound."""
     dirs = _setup_sandbox(short_tmp, monkeypatch)
     _install_fake_wake(monkeypatch)
     payload_path = short_tmp / "payload.json"
@@ -358,7 +358,7 @@ def test_fg1_t5_unlisted_registered_sender_without_lock_still_rejected(
 def test_fg1_t6_spoofed_unregistered_unlisted_sender_rejected(
     short_tmp: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """T6: Spoofed message whose sender is in neither registry nor CLAUDE_IDS is rejected."""
+    """T6: Spoofed message whose sender is in neither registry nor claude_ids.json is rejected."""
     dirs = _setup_sandbox(short_tmp, monkeypatch)
     _install_fake_wake(monkeypatch)
     payload_path = short_tmp / "payload.json"
@@ -397,9 +397,11 @@ def test_fg1_t6_spoofed_unregistered_unlisted_sender_rejected(
     assert res["error_type"] == "TopicNotFound"
 
 
-def test_fg1_t7_claude_roster_probe_unit_contract(monkeypatch: pytest.MonkeyPatch) -> None:
-    """T7: `_ClaudeRosterProbe` satisfies `LivenessProbe`, matches CLAUDE_IDS case-insensitively, and delegates rest."""
-    monkeypatch.setattr(run_op, "CLAUDE_IDS", frozenset({_TEST_CLAUDE_ID}))
+def test_fg1_t7_claude_roster_probe_unit_contract(
+    short_tmp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T7: `_ClaudeRosterProbe` satisfies `LivenessProbe`, matches claude_ids.json case-insensitively, and delegates rest."""
+    _setup_sandbox(short_tmp, monkeypatch)
 
     class _DummyInner:
         def __init__(self, result: bool) -> None:
@@ -414,7 +416,7 @@ def test_fg1_t7_claude_roster_probe_unit_contract(monkeypatch: pytest.MonkeyPatc
     probe = run_op._ClaudeRosterProbe(inner=inner_false)
     assert isinstance(probe, LivenessProbe)
 
-    # Known CLAUDE_IDS match regardless of case without touching inner probe
+    # Known claude_ids.json match regardless of case without touching inner probe
     assert probe.is_alive(_TEST_CLAUDE_ID) is True
     assert probe.is_alive(_TEST_CLAUDE_ID.upper()) is True
     assert inner_false.calls == []

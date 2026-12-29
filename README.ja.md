@@ -145,6 +145,22 @@ python -m agentknock watch --target my-agent --adapter callback --notifier polli
 | `--audit-log` | `audit.jsonl` のカスタムパス（ウォッチャが 1 イベント 1 行で追記） | `~/.gemini/antigravity-cli/audit.jsonl` |
 | `--once` | 最初のメッセージを起床処理した後に終了（テスト/CI用） | False |
 
+### 1回の操作を1つのコマンドで（`agentknock op`）
+
+`agentknock op` は、JSON ファイルに書いた操作を1つ実行し、結果を1行の JSON で返します。`ok` が true なら終了コードは 0 です。
+
+```bash
+agentknock op --payload request.json
+```
+
+```json
+{"action": "register", "alias": "coder", "self_id": "<会話 ID>", "platform": "agy"}
+```
+
+使える操作は `register`、`send`、`start`、`reply`、`ack`、`status`、`state`、`control`、`quarantine`、`doctor` です。説明は [`docs/AGENTS.ja.md`](./docs/AGENTS.ja.md) にあります。ソースから動かす場合は、`python run_op.py --payload request.json` でも同じです。
+
+`platform` は `agy` か `claude` です。Claude Code は起こせないので、届けるだけになります。**任意の設定:** 使い続ける Claude Code のセッションは、`~/.gemini/antigravity-cli/claude_ids.json` に `["<セッション ID>"]` の形で書いておけます。登録した名前が消えても、相手が Claude Code だとわかります。
+
 ### Agent Skill による自律マルチエージェント連携サイクル
 
 本ツールを **Agent Skill**（Antigravity や Claude Code 向けの `SKILL.md` など）としてエージェントが利用する場合、3 つのステップで自律連携します:

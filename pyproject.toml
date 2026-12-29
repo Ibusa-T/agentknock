@@ -33,6 +33,9 @@ classifiers = [
     "Topic :: System :: Shells",
 ]
 
+[project.scripts]
+agentknock = "agentknock.cli:main"
+
 [project.urls]
 Homepage = "https://github.com/Ibusa-T/agentknock"
 Repository = "https://github.com/Ibusa-T/agentknock"

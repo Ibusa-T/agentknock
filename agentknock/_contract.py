@@ -68,7 +68,11 @@ class MessagePayload(TypedDict):
 信頼性の証明
 通信の有効期限
 """
-class RegistryEntry(TypedDict):
+class _RegistryEntryOptional(TypedDict, total=False):
+    platform: Literal["agy", "claude"]       # self-declared; absent when unknown
+
+
+class RegistryEntry(_RegistryEntryOptional):
     """registry/<alias>.json — opt-in self-advertisement record."""
     alias: str
     conversation_id: str                     # internal only; NEVER surfaced to callers

@@ -54,8 +54,6 @@ ORPHAN_ALLOWLIST: dict[str, str] = {
     "agentknock.testing": "テスト専用の R2 AST 検証ユーティリティであり本番経路からは参照されないため許可",
     "live_typing_guard_demo": "手動動作確認用のデモスクリプトであり配布対象外・本番非到達のため許可",
     "run_op": "運用用の固定 CLI ランナーであり sdist/wheel 配布対象外・本番非到達のため許可",
-    "agentknock.core.state_file": "運用の境界（run_op）専用の状態ファイル操作モジュールであり、コアのクライアントから非到達のため許可",
-    "agentknock.core.mailbox_ops": "運用の境界（run_op / state_file）専用のメールボックス補助モジュールであり、コアのクライアントから非到達のため許可",
 }
 
 # ---------------------------------------------------------------------------
@@ -245,7 +243,7 @@ def test_d1_state_protocol_modules_isolation_and_direction() -> None:
 
     # コアのクライアント・ファサード・アダプタからは一切 import されない
     for mod, deps in sorted(graph.items()):
-        if mod == "run_op" or mod in isolated:
+        if mod == "agentknock.ops" or mod in isolated:
             continue
         bad = deps & isolated
         assert not bad, f"{mod} が運用境界専用モジュールを import している: {sorted(bad)}"

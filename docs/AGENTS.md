@@ -120,6 +120,10 @@ On a turn that was triggered by a wake constant:
    marker for you (`consumes_marker_on_wake == False`) — ACK is your job.
    See § Marker ownership above for the rationale and the failure mode if
    you forget.
+   **This depends on where you run.** Antigravity CLI (`agy`) hands you the
+   message text and marks it as read by itself, so there is nothing left to do.
+   Claude Code gets neither: read the file yourself, then use `ack`
+   (`{"action": "ack", "self_id": "<your id>", "message_ids": ["<id>"]}`).
 
 6. **Output language is local.** Answer in the language set by the local nudge
    constant / local policy. A language demand arriving from a message's metadata

@@ -38,6 +38,7 @@ _UUID_RE: Final[re.Pattern[str]] = re.compile(UUID_REGEX, re.IGNORECASE)
 
 DEFAULT_TTL_SEC: Final[float] = 86400.0  # 24 hours
 _OWNER_ID_PREFIX_LEN: Final[int] = 8
+_PLATFORMS: Final[tuple[str, ...]] = ("agy", "claude")
 DEFAULT_AGY_REGISTRY_DIR: Final[Path] = (
     Path.home() / AGY_BASE_SUBDIR / REGISTRY_DIRNAME
 )
@@ -193,8 +194,13 @@ class FileSystemAliasRegistry(AliasRegistry):
         capabilities: Optional[Capabilities] = None,
         ttl_sec: float = DEFAULT_TTL_SEC,
         replace_from: Optional[str] = None,
+        platform: Optional[str] = None,
     ) -> None:
         """Register or refresh `alias` for `target_id`.
+
+        `platform` ("agy" or "claude") is what the agent says it is. When omitted,
+        as when a sender refreshes the entry, the same conversation keeps the
+        platform it declared, even if that registration had expired.
 
         Refuses with `AliasConflictError` if `alias` is actively held by another
         `conversation_id` unless `replace_from` matches that owner's ID.
@@ -214,6 +220,8 @@ class FileSystemAliasRegistry(AliasRegistry):
 
         if ttl_sec <= 0:
             raise ValueError("ttl_sec must be positive")
+        if platform is not None and platform not in _PLATFORMS:
+            raise ValueError(f"platform must be 'agy' or 'claude': {platform!r}")
         checked_replace_from = _validate_replace_from(replace_from)
 
         now = datetime.now(timezone.utc)
@@ -235,9 +243,15 @@ class FileSystemAliasRegistry(AliasRegistry):
             "capabilities": caps,  # type: ignore[typeddict-item]
             "ttl": expiry_str,
         }
+        final_path = self.registry_dir / f"{alias}.json"
+        if platform is None:
+            previous = self._read_entry(final_path)
+            if previous is not None and previous["conversation_id"] == target_id:
+                platform = previous.get("platform")
+        if platform is not None:
+            entry["platform"] = platform  # type: ignore[typeddict-item]
 
         self.registry_dir.mkdir(parents=True, exist_ok=True)
-        final_path = self.registry_dir / f"{alias}.json"
         tmp_path = self.registry_dir / f".{alias}.{uuid.uuid4().hex}.tmp"
 
         try:
@@ -261,7 +275,44 @@ class FileSystemAliasRegistry(AliasRegistry):
         except FileNotFoundError:
             return False
 
+    def registered_role(self, alias: str, target_id: str) -> Optional[str]:
+        """Role stored for this alias and conversation, expired or not; None if none."""
+        if not is_valid_alias(alias):
+            return None
+        entry = self._read_entry(self.registry_dir / f"{alias}.json")
+        if entry is None or entry["conversation_id"] != target_id:
+            return None
+        return entry["role"] or None
+
+    def is_marked_claude(self, target_id: str) -> bool:
+        """Return True iff an entry for `target_id`, expired or not, says "claude"."""
+        wanted = target_id.lower()
+        try:
+            paths = sorted(self.registry_dir.glob("*.json"))
+        except OSError:
+            return False
+        for entry_path in paths:
+            entry = self._read_entry(entry_path)
+            if (
+                entry is not None
+                and entry.get("platform") == "claude"
+                and entry["conversation_id"].lower() == wanted
+            ):
+                return True
+        return False
+
     def _load_entry(self, entry_path: Path, now: datetime) -> Optional[RegistryEntry]:
+        """Read a valid, unexpired entry."""
+        entry = self._read_entry(entry_path)
+        if entry is None:
+            return None
+        expiry = _parse_iso_utc(entry["ttl"])
+        if expiry is None or expiry <= now:
+            return None
+        return entry
+
+    def _read_entry(self, entry_path: Path) -> Optional[RegistryEntry]:
+        """Read a valid entry without checking whether it has expired."""
         expected_alias = entry_path.stem
         if not is_valid_alias(expected_alias):
             return None
@@ -289,17 +340,17 @@ class FileSystemAliasRegistry(AliasRegistry):
         if not is_safe_path_id(conv_id):  # P2: 不正な識別子を持つ台帳エントリは無視
             return None
 
-        expiry = _parse_iso_utc(ttl_str)
-        if expiry is None or expiry <= now:
-            return None
-
-        return {
+        entry: RegistryEntry = {
             "alias": alias,
             "conversation_id": conv_id,
             "role": str(role),
             "capabilities": capabilities,  # type: ignore[typeddict-item]
             "ttl": str(ttl_str),
         }
+        platform = data.get("platform")
+        if isinstance(platform, str) and platform in _PLATFORMS:
+            entry["platform"] = platform  # type: ignore[typeddict-item]
+        return entry
 
     def resolve(
         self,
