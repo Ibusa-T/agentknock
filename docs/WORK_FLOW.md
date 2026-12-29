@@ -6,7 +6,6 @@
 - **連携**: `agentknock.core.notifier` (`WatchdogNotifier` / `PollingNotifier`) および `agentknock.core.watcher.ResidentWatcher.enqueue`（または外部ウォッチャ連携）
 - **対象環境**: Windows 10/11 + Python ≥ 3.10 (`uv run --offline --no-project`)
 - **D0 契約**: [`agentknock/_contract.py`](../agentknock/_contract.py) が型と不変条件を保持する
-- **関連 ADR**: `Antigravity/tools/orochi/DESIGN-0001-agentknock-positioning.md`
 
 ---
 
@@ -18,33 +17,37 @@ Antigravity CLI (`agy.exe`) は、別プロセスからメッセージファイ�
 
 初期（v0.1）では「送信者が直接 `CONIN$` を叩く」ため、送信者は実質的に受信者オーナーのキー入力なりすまし権限を得ていた。DESIGN-0001 以降はこれを**二段分離**とし、v0.3 以降で 4 拡張点 DI と型レベル制約へ昇華させている:
 
-- **送信側 (L3 `agentknock.send` / `AgentKnock.send`)** — P1 入力検査・alias 解決のうえ mailbox (`<Message-ID>.json` + `undelivered/<Message-ID>`) に署名付き JSON を投函するのみ。`CONIN$`・PID・Win32 層へは**静的閉包検査上**到達しない (R2)。
+- **送信側 (L3 `agentknock.send` / `AgentKnock.send`)** — P1 入力検査・alias 解決のうえ mailbox (`<Message-ID>.json` + `undelivered/<Message-ID>`) に `sender` フィールド付き JSON を投函するのみ。`sender` は送り手の自己申告ラベルで、暗号署名ではない (agentknock 内に `hmac` も `hashlib` も使われていない)。`CONIN$`・PID・Win32 層へは**静的閉包検査上**到達しない (R2)。
 - **受信側 (`ResidentWatcher` + `DeliveryAdapter`)** — 受信者自身のローカル常駐ウォッチャ (`python -m agentknock watch` 等) が `undelivered/` 生成イベントを検知し、`Mailbox.validate_marker` 検証後に**ローカル定数カタログ由来の起床ナッジ**だけを `CONIN$` に書き込んで自分自身を叩き起こす (`wake, not command`)。
 
-この結果、`CONIN$` に乗る文字列は常に受信側ローカル定数となり、`source: USER_EXPLICIT` としてタグ付けされてもなりすまし問題が発生しない (R2)。送信者が指定した本文は常に `<SYSTEM_MESSAGE>` 署名付きチャネルからのみ届く (帰属可能)。
+この結果、`CONIN$` に乗る文字列は常に受信側ローカル定数となり、`source: USER_EXPLICIT` としてタグ付けされてもなりすまし問題が発生しない (R2)。送信者が指定した本文は常に `<SYSTEM_MESSAGE>` の帰属可能チャネル (`sender` ラベル付き JSON) 経由でのみ届く。
 
 ### 1.2 ディレクトリ構造とファイルライフサイクル
 
+既定の基準は `~/.gemini/antigravity-cli/` (`AGY_BASE_SUBDIR`、`agentknock/_contract.py`)。各ディレクトリの既定の在りかはコード側 (`core/registry.py` の `DEFAULT_AGY_REGISTRY_DIR`、`core/mailbox.py` の `Mailbox.root_dir` と `FileSystemDeadLetterStore`、`core/watcher.py` の `ResidentWatcher.audit_log_path`) に定義されている。
+
 ```text
-C:\Users\User\.gemini\antigravity-cli\
-├── registry\                                   # opt-in 自己広告台帳 (R1)
+~/.gemini/antigravity-cli/
+├── registry/                                   # opt-in 自己広告台帳 (R1)
 │   └── <alias>.json                            #   {alias, conversation_id, role, capabilities, ttl (ISO-8601 UTC)}
-├── presence\
+├── presence/
 │   └── <会話ID>.lock                            # 起動中の agy.exe が排他ロックを保持 (Restart Manager API で PID 逆引き)
-├── dead_letter\                                # 中央 dead-letter 層 (tier=central)
+├── dead_letter/                                # 中央 dead-letter 層 (tier=central)
 │   └── <Message-ID>.json                       #   target_id 特定不能時 / 非安全なマーカー名時の fallback
-├── audit.jsonl                                 # 追記専用監査ログ (WOKEN / CONSUMED / RETRY / DEFERRED / DEAD_LETTER / REAPED)
-└── brain\
-    └── <会話ID>\
-        └── .system_generated\
-            └── messages\
+├── audit.jsonl                                 # 追記のみの監査ログ (既定の在りか。CLI `--audit-log` で別の場所を指定可)
+└── brain/
+    └── <会話ID>/
+        └── .system_generated/
+            └── messages/
                 ├── <Message-ID>.json           # ① 本文 (sender, recipient, renderDetails, content)
                 ├── read.json                   # ③ 既読管理 (agy.exe / 受信エージェントが <Message-ID>: true を追記)
-                ├── undelivered\
+                ├── undelivered/
                 │   └── <Message-ID>            # ② 0バイト未読マーカー (AgyDeliveryAdapter は R-M1 により受信側が消費)
-                └── dead_letter\                # ローカル dead-letter 層 (tier=local)
+                └── dead_letter/                # ローカル dead-letter 層 (tier=local)
                     └── <Message-ID>.json       #   recipient の target_id 特定済みの場合の第一選択
 ```
+
+**監査ログの性質**: `audit.jsonl` の既定は `~/.gemini/antigravity-cli/audit.jsonl` (`ResidentWatcher.audit_log_path`、`agentknock/core/watcher.py`)。`_append_audit` は `open(path, "a")` で JSON を 1 行追記するだけで、**ハッシュ連鎖・署名・書き込み保護は無く**、同じ OS ユーザーの別プログラムは編集も削除もできる。したがって「改ざんが分かる (tamper-evident)」ような性質は持たない。また書き込みが `OSError` で失敗した場合、記録は黙って捨てられる (失敗自体はログに残らない)。記録される出来事は `WOKEN` / `CONSUMED` / `RETRY` / `DEFERRED` / `DEAD_LETTER` / `REAPED` (いずれも `watcher.py` 内の `_append_audit` 呼び出しから確認)。
 
 ### 1.3 シーケンス（二段分離フロー）
 
@@ -111,7 +114,7 @@ sequenceDiagram
             Note over Win: OpenProcess ピン留め + WaitForSingleObject(0) + GetProcessTimes<br/>+ QueryFullProcessImageNameW("agy.exe") + User-Typing Collision Guard<br/>(CONIN$ 未処理 KEY_EVENT / CONOUT$ 行入力文字を最大 2 回・0.4s 間隔で検査)
             alt ユーザー入力中を検知 (または検査 API 失敗)
                 Win-->>Adapter: (False, "deferred_user_typing" | "not_at_input_prompt" | "user_typing_check_failed", err)
-                Note over Win,Target: WriteConsoleInputW を呼ばず安全中止。署名付きメッセージは投函済みのため<br/>進行中の人間ターン終了時に <SYSTEM_MESSAGE> 経由で受信側へ届く
+                Note over Win,Target: WriteConsoleInputW を呼ばず安全中止。メッセージ自体は投函済みのため<br/>進行中の人間ターン終了時に <SYSTEM_MESSAGE> 経由で受信側へ届く
                 Adapter-->>Watcher: False (last_wake_detail["reason"] 記録 → 指数バックオフ RETRY & audit 記録)
             else agy の空の入力欄が表示されている ("> " プロンプトのみ)
                 Win->>Target: AttachConsole + WriteConsoleInputW → CONIN$ 直接書込 (フォーカス非奪取)
@@ -237,11 +240,11 @@ D0 の正本契約および静的検証ユーティリティ。
 ## 3. 単体テスト仕様書 (Unit Test Specification)
 
 ### 3.1 テスト実行環境・前提条件
-- **作業ディレクトリ**: `C:\Users\User\myapp\my_prompt\agent_docs\tools\agentknock`
+- **作業ディレクトリ**: リポジトリのルート (`pyproject.toml` のある場所)
 - **Python 実行コマンド**: `uv run --offline --no-project --with pytest python -m pytest -q`
-- **実機疎通テスト用の起動中会話ID例**:
-  - 窓1（依頼・検証側）: `11111111-1111-1111-1111-111111111111`
-  - 窓2（テストターゲット側）: `22222222-2222-2222-2222-222222222222`
+- **実機疎通テスト用の起動中会話ID例** (いずれも架空):
+  - 窓1（依頼・検証側）: `123e4567-e89b-12d3-a456-426614174000`
+  - 窓2（テストターゲット側）: `987f6543-21ab-45cd-8ef0-123456789abc`
 
 主なテストモジュール:
 - [`tests/test_d4_r2_r1_invariants.py`](../tests/test_d4_r2_r1_invariants.py) — R2 閉包検査 (`assert_send_closure_cannot_reach`) + 動的/名前空間 + R1 台帳絞り込み + L1 seam 粒度 (`AgyDeliveryAdapter`)
@@ -319,12 +322,12 @@ D0 の正本契約および静的検証ユーティリティ。
 
 ### 4.1 送信: Python API 経由 (推奨)
 
-自由文字列を CLI フラグで直接注入する方式は廃止済みです。送信者は Python API または固定ランナー `run_op.py` 経由で署名付き JSON を投函します。
+自由文字列を CLI フラグで直接注入する方式は廃止済みです。送信者は Python API 経由で `sender` フィールド付きの JSON (暗号署名ではない) を投函します。
 
 ```python
 import agentknock
 msg_id = agentknock.send(
-    recipient="orochi-member-6d",         # alias (生 UUID 不可)
+    recipient="agent-a",                   # alias (生 UUID 不可)
     content="こんにちは、進捗を共有します。",
     sender="claude-code",                  # ALIAS_PATTERN 必須 (user 不可)
 )
@@ -375,13 +378,13 @@ uv run --offline --no-project python -m agentknock watch `
 ```python
 from agentknock import register_self, unregister_self
 register_self(
-    alias="orochi-member-6d",
-    target_id="36e46c8a-59ad-4e5b-9df3-9eec25ad352b",
+    alias="agent-a",
+    target_id="123e4567-e89b-12d3-a456-426614174000",
     role="documentation / spec design",
     ttl_sec=3600.0,  # 1 時間で自動失効
 )
 # ... session 終了時 ...
-unregister_self("orochi-member-6d")
+unregister_self("agent-a")
 ```
 
 **R1**: 未登録 / TTL 失効 / `probe.is_alive(target_id)` 失敗（`FileLockLivenessProbe` は P2 不正識別子時も `False`）のいずれかで `list_recipients()` から除外される。
