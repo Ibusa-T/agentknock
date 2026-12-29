@@ -7,9 +7,9 @@
 
 [English](./README.md) | **日本語**
 
-**agentknock** は、**orochi 非依存の単体 OSS として動く、デスクトップ・マルチエージェント連携のためのトランスポート層**です: *通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
+**agentknock** は、**デスクトップ・マルチエージェント連携のための単体 OSS トランスポート層**です: *通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
 
-core は**純 Python・外部依存なし**で動作します。`pip install agentknock` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントがメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要、`orochi` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。起こす操作自体は Windows 専用）は標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
+core は**純 Python・外部依存なし**で動作します。`pip install agentknock` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントがメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。起こす操作自体は Windows 専用）は標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
 
 これは**キー入力自動化ではありません**。(a) 改変できず、(b) `stdin` しか読まず、(c) アイドル／バックグラウンドにあり、(d) 人間の前面セッションを妨げずに到達しなければならない——そういうエージェントのための、**欠けていた配送チャネル**です。メッセージキューは*協調的な購読者*を前提とし、RPA/`pyautogui` は*前面ウィンドウ*を前提とします。本ツールはそのどちらも前提にしません。
 
@@ -38,7 +38,7 @@ core は**純 Python・外部依存なし**で動作します。`pip install age
 
 ### Quickstart: 外部依存ゼロの往復
 
-同一マシン上の 2 つの Python プロセスだけで動きます。`agy.exe` も `orochi` も Windows カーネル呼び出しも不要。
+同一マシン上の 2 つの Python プロセスだけで動きます。`agy.exe` も Windows カーネル呼び出しも不要。
 
 **受信側** (`recv.py`):
 
@@ -187,7 +187,7 @@ v0.3 ではこの原則は**型レベル**でも強制されるようになり�
 
 ## 4 つの拡張点 (DI)
 
-環境差分はすべてプラグインです。core（Message + Mailbox + Watcher）は標準ライブラリのみ・orochi 非依存で、4 つの拡張点によって core をフォークせずにあらゆるターゲットに適合できます。
+環境差分はすべてプラグインです。core（Message + Mailbox + Watcher）は標準ライブラリのみで、4 つの拡張点によって core をフォークせずにあらゆるターゲットに適合できます。
 
 | 拡張点 | 役割 | 既定実装 | 差し替えるのは... |
 |:---|:---|:---|:---|
