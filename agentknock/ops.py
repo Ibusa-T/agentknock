@@ -44,6 +44,7 @@ from agentknock.core.mailbox_ops import (
     quarantine_message,
     resolve_control,
 )
+from agentknock.core.platforms import is_claude_id
 from agentknock.core.pathsafe import is_safe_path_id, require_safe_path_id
 from agentknock.core.probe import AlwaysAliveProbe, FileLockLivenessProbe
 from agentknock.core.registry import AliasConflictError, FileSystemAliasRegistry, is_valid_alias
@@ -66,16 +67,6 @@ DEFAULT_REKNOCK_WAIT_SEC = 0.5
 MAX_REKNOCK_WAIT_SEC = 10.0
 STATE_GET_MAX_ALIASES = 100
 _BUSY_STATE_KINDS = frozenset({"reception", "elaboration", "run", "send", "check"})
-
-# Verified against agent_docs/TEAM.md (Claude Code sessions do not hold presence/*.lock)
-CLAUDE_IDS: frozenset[str] = frozenset(
-    {
-        "44d8d80f-0394-4a07-ad6a-19acc09a3ec4",  # my-prompt-d4 (Leader)
-        "36e46c8a-59ad-4e5b-9df3-9eec25ad352b",  # my-prompt-6d (Coder-C / Test)
-        "8861d2dc-7669-4129-8d45-901a7b024f74",  # my-prompt-b4 (Coder-D)
-        "35a5e2e2-5e49-4c8d-9361-58496c4f2c4f",  # my-prompt-98 (Back-office)
-    }
-)
 
 
 def _is_safe_path_token(value: object) -> bool:
@@ -421,7 +412,7 @@ def run_send(
         tid = t["target_id"]
         role = t.get("role", "Agent")
         content = t["content"]
-        is_claude = (isinstance(tid, str) and tid.lower() in CLAUDE_IDS) or bool(
+        is_claude = is_claude_id(tid) or bool(
             t.get("is_claude", False)
         )
         should_wake = bool(t.get("wake", True)) and (not is_claude)
@@ -626,7 +617,7 @@ class _ClaudeRosterProbe:
         self._inner = inner if inner is not None else FileLockLivenessProbe()
 
     def is_alive(self, target_id: str) -> bool:
-        if isinstance(target_id, str) and target_id.lower() in CLAUDE_IDS:
+        if is_claude_id(target_id):
             return True
         return self._inner.is_alive(target_id)
 
@@ -681,7 +672,7 @@ def _run_topic_op(
     tid = t["target_id"]
     role = t.get("role", "Agent")
     content = t["content"]
-    is_claude = (isinstance(tid, str) and tid.lower() in CLAUDE_IDS) or bool(
+    is_claude = is_claude_id(tid) or bool(
         t.get("is_claude", False)
     )
     should_wake = bool(t.get("wake", True)) and (not is_claude)
@@ -1037,7 +1028,7 @@ def run_control(
                 raise ValueError("target 'control_id' must be a string")
             cid = raw_cid if raw_cid is not None else str(uuid.uuid4())
             require_safe_path_id(cid, what="control_id")
-            is_claude = (tid.lower() in CLAUDE_IDS) or bool(t.get("is_claude", False))
+            is_claude = is_claude_id(tid) or bool(t.get("is_claude", False))
             prepared_targets.append((alias, tid, cid, is_claude))
 
         results: list[dict[str, Any]] = []

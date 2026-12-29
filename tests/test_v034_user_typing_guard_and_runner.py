@@ -1057,7 +1057,7 @@ _RUN_OP_IMPORT_MSG = (
     "Phase 1-A: `run_op.py` must exist at "
     "`agent_docs/tools/agentknock/run_op.py` per spec "
     "`agentknock_v04_sandbox_and_nudge_issues.md` §3.1 (3) and expose "
-    "`CLAUDE_IDS`, `check_target_status`, `run_status`, `run_send`, `run_ack`."
+    "`check_target_status`, `run_status`, `run_send`, `run_ack`."
 )
 
 
@@ -1076,8 +1076,8 @@ def run_op_module():
 
 
 _SAMPLE_AGY_UUID = "0c2d2810-bafd-4e0c-8ed6-a3c6c06cf9c3"  # QA-style target
-_SAMPLE_6D_UUID = "36e46c8a-59ad-4e5b-9df3-9eec25ad352b"   # 6d (Claude session)
-_SAMPLE_D4_UUID = "44d8d80f-0394-4a07-ad6a-19acc09a3ec4"   # d4 (Claude session)
+_SAMPLE_SELF_UUID = "00000000-0000-4000-8000-0000000000d6"  # a Claude Code session
+_SAMPLE_CLAUDE_UUID = "00000000-0000-4000-8000-0000000000d4"  # a Claude Code session
 
 
 @pytest.fixture
@@ -1099,28 +1099,15 @@ def fake_home(monkeypatch, tmp_path):
 
 def test_run_op_exposes_required_public_surface(run_op_module):
     """
-    Spec §3.1 (3) names CLAUDE_IDS, check_target_status, run_status, run_send,
+    Spec §3.1 (3) names check_target_status, run_status, run_send,
     run_ack. If any one is missing, run_op is not spec-compliant and all
     downstream tests would short-circuit anyway — surface it directly.
     """
-    required = ["CLAUDE_IDS", "check_target_status", "run_status", "run_send", "run_ack"]
+    required = ["check_target_status", "run_status", "run_send", "run_ack"]
     missing = [name for name in required if not hasattr(run_op_module, name)]
     assert not missing, (
         f"run_op.py is missing spec-required symbols: {missing}. "
         f"See spec §3.1 (3)."
-    )
-    # CLAUDE_IDS must at least include d4 (44d8d80f) and 6d (36e46c8a), the
-    # two Claude-session UUIDs the chat layer must route mailbox-only.
-    claude_ids = run_op_module.CLAUDE_IDS
-    assert isinstance(claude_ids, (set, frozenset, tuple, list)), (
-        "CLAUDE_IDS must be an iterable set-like container (spec §3.1 (3))."
-    )
-    assert _SAMPLE_D4_UUID in set(claude_ids), (
-        "CLAUDE_IDS must include the d4 session id."
-    )
-    assert _SAMPLE_6D_UUID in set(claude_ids), (
-        "CLAUDE_IDS must include the 6d session id (this test module's own "
-        "conversation id)."
     )
 
 
@@ -1312,18 +1299,21 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
     monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
 ):
     """
-    Spec §3.1 (2) / (3): when `target_id` is in `CLAUDE_IDS`, run_send must
+    Spec §3.1 (2) / (3): when `target_id` is marked as Claude, run_send must
     - route the message via the AlwaysAliveProbe client (mailbox-only),
     - NOT attempt CONIN$ injection (adapter.wake NOT called),
     - record `woke=False, wake_detail="skipped_claude_mailbox_only"`.
     """
+    (fake_home / ".gemini" / "antigravity-cli" / "claude_ids.json").write_text(
+        _json.dumps([_SAMPLE_CLAUDE_UUID]), encoding="utf-8"
+    )
     payload = {
         "action": "send",
         "sender": "subleader-argon",
         "targets": [
             {
                 "alias": "d4",
-                "target_id": _SAMPLE_D4_UUID,  # d4 is a Claude session
+                "target_id": _SAMPLE_CLAUDE_UUID,  # d4 is a Claude session
                 "role": "Commander",
                 "wake": True,  # requested but must be ignored for Claude
                 "content": "hello d4",
@@ -1335,7 +1325,7 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
     assert result["action"] == "send"
     row = result["results"][0]
     assert row["alias"] == "d4"
-    assert row["target_id"] == _SAMPLE_D4_UUID
+    assert row["target_id"] == _SAMPLE_CLAUDE_UUID
     assert isinstance(row["msg_id"], str) and len(row["msg_id"]) > 0, (
         "send must still enqueue a mailbox message even for Claude sessions."
     )
@@ -1350,7 +1340,7 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
 
     # And adapter.wake MUST NOT have been invoked for the Claude target.
     for inst in _FakeAgyAdapter.instances:
-        assert _SAMPLE_D4_UUID not in inst.wake_calls, (
+        assert _SAMPLE_CLAUDE_UUID not in inst.wake_calls, (
             "AgyDeliveryAdapter.wake was called for a Claude target; "
             "run_op must route Claude IDs through the mailbox-only path."
         )
@@ -1360,7 +1350,7 @@ def test_send_to_agy_target_invokes_wake_and_captures_last_wake_detail(
     monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
 ):
     """
-    Spec §3.1 (3): when `target_id` is NOT in CLAUDE_IDS, run_send must invoke
+    Spec §3.1 (3): when `target_id` is NOT marked as Claude, run_send must invoke
     `adapter.wake(target_id)` and record its outcome (adapter.last_wake_detail
     is exposed via the `wake_detail` field).
     """
@@ -1439,7 +1429,7 @@ def test_ack_removes_undelivered_marker_and_updates_read_json(
     Spec §3.1 (3): ack must delete each `undelivered/<mid>` marker (when it
     exists) and write `read.json` so that each acked id maps to True.
     """
-    self_id = _SAMPLE_6D_UUID
+    self_id = _SAMPLE_SELF_UUID
     msg_dir = fake_home / ".gemini" / "antigravity-cli" / "brain" / self_id / ".system_generated" / "messages"
     undelivered_dir = msg_dir / "undelivered"
     undelivered_dir.mkdir(parents=True, exist_ok=True)
@@ -1471,7 +1461,7 @@ def test_ack_merges_into_existing_read_json_without_dropping_prior_entries(
     Regression guard: ack must MERGE into an existing read.json, not replace
     it, so earlier acks are not lost on a subsequent ack call.
     """
-    self_id = _SAMPLE_6D_UUID
+    self_id = _SAMPLE_SELF_UUID
     msg_dir = fake_home / ".gemini" / "antigravity-cli" / "brain" / self_id / ".system_generated" / "messages"
     undelivered_dir = msg_dir / "undelivered"
     undelivered_dir.mkdir(parents=True, exist_ok=True)
@@ -1500,7 +1490,7 @@ def test_ack_tolerates_missing_undelivered_marker(run_op_module, fake_home):
     Spec §3.1 (3): markers are only removed `if marker.exists()`. ack must
     not raise when a marker was already consumed by a prior watcher pass.
     """
-    self_id = _SAMPLE_6D_UUID
+    self_id = _SAMPLE_SELF_UUID
     msg_dir = fake_home / ".gemini" / "antigravity-cli" / "brain" / self_id / ".system_generated" / "messages"
     undelivered_dir = msg_dir / "undelivered"
     undelivered_dir.mkdir(parents=True, exist_ok=True)
