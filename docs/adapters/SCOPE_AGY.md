@@ -146,8 +146,9 @@ Win32 territory is an R2 violation by construction.
   nudge must be a local constant — see README § R2 and `AGENTS.md`.
 - The receiver-side `AGENTS.md` convention is mandatory. A target agent that
   does not follow it (treating console input on a wake turn as untrusted,
-  reading instructions only from the signed JSON) is out of scope regardless
-  of the OS/console preconditions above.
+  reading instructions only from the attributable JSON — where the `sender`
+  field is an attribution claim, not a cryptographic signature) is out of
+  scope regardless of the OS/console preconditions above.
 - Operations trio (audit log, visible indicator, kill switch via
   `unregister_self`) are required for this adapter, not optional — see
   README § Operations guide.
@@ -255,5 +256,5 @@ def test_r2_send_cannot_reach_agy_adapter():
 - **User-Typing Collision Guard（入力衝突ガード、v0.3.4）**: 既定で有効（`AgyDeliveryAdapter` および `inject_console_input_verified()` の `respect_user_typing=True`）。`WriteConsoleInputW` の直前に、(1) `CONIN$` 上の未処理キーイベント（`GetNumberOfConsoleInputEvents` / `PeekConsoleInputW` による `KEY_EVENT` かつ `bKeyDown=True`）と、(2) `CONOUT$` の現在入力行（`GetConsoleScreenBufferInfo` / `ReadConsoleOutputCharacterW` の `0..X-1` 列）に可視文字が存在するかを検査します。行頭の静的プロンプト（先頭列の `>` と後続スペース、`agy.exe` の `> ` 等）を除外したうえで可視文字（`ord(ch) > 0x20 and ord(ch) != 0x7F` — ASCII に加え全角・日本語などの非 ASCII 入力や入力途中で思考停止している状態も保護対象）が残っている場合は最大 2 回（0.4 秒間隔）再確認し、なお入力中であれば `WriteConsoleInputW` を呼ばずに `(False, "deferred_user_typing", 0)` で注入を抑止し、`last_wake_detail["reason"] = "deferred_user_typing"` を記録します（検査 API エラー時は `(False, "user_typing_check_failed", win32_err)` に fail-closed）。起床ナッジを注入するのは、`agy` の入力欄（上下の横線にはさまれた `>` で始まる行、カーソルは 2 列目）が表示されているときだけです。コマンド承認の確認画面（ナッジの Enter が「Yes」を押してしまう）を含むそれ以外の画面では、`(False, "not_at_input_prompt", 0)` を返します。入力欄は Enter の直前にも再確認します。`respect_user_typing=False` でも、入力欄の検査は外れません。agy 1.6.4 の conhost と Windows Terminal で確認済みです。今後 agy の画面構成が変わった場合は、誤って送らずに見送ります。
 - **構造化失敗監査**: `AgyDeliveryAdapter` は `last_wake_detail`（`reason`, `win32_error`, `pid`, `verified_start_time`, `backend`）を記録し、`WatchDaemon` は `RETRY` / `DEFERRED` / `DEAD_LETTER` イベントの `wake_reason`・`win32_error` として `audit.jsonl` に出力します。
 - `CONIN$` チャネルは受信側で**帰属不能**です: 注入テキストは `source: USER_EXPLICIT` としてタグ付けされ、人間オーナー自身のキー入力と区別できません。これが本アダプタで R2 が型レベルであり、起床ナッジがローカル定数でなければならない理由です——README § R2 と `AGENTS.md` を参照。
-- 受信側 `AGENTS.md` 規約は必須です。これに従わないターゲットエージェント（起床ターンのコンソール入力を untrusted として扱わず、指示を署名付き JSON からのみ読む規約を守らないもの）は、上記 OS／コンソール前提が満たされていても scope 外です。
+- 受信側 `AGENTS.md` 規約は必須です。これに従わないターゲットエージェント（起床ターンのコンソール入力を untrusted として扱わず、指示を `sender` フィールド付き JSON——これは暗号署名ではなく送り手の自己申告ラベル——からのみ読む規約を守らないもの）は、上記 OS／コンソール前提が満たされていても scope 外です。
 - 運用三点セット（監査ログ、可視インジケータ、`unregister_self` 経由のキルスイッチ）はこのアダプタで必須であり、オプションではありません——README § 運用ガイド参照。
