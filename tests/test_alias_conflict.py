@@ -374,7 +374,7 @@ def _run_op_cli(
     return rc, json.loads(buf.getvalue().strip())
 
 
-def test_run_op_send_preflight_blocks_all_delivery_and_wakes(
+def test_op_send(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -514,7 +514,7 @@ def test_run_op_send_preflight_blocks_all_delivery_and_wakes(
     assert FileSystemAliasRegistry(registry_dir=dirs["registry"]).resolve("target-two") == hijack_t2
 
 
-def test_run_op_start_reply_and_control_preflight(
+def test_op_ctrl(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -607,7 +607,7 @@ def test_run_op_start_reply_and_control_preflight(
     assert reg.resolve("peer-b") == new_b
 
 
-def test_run_op_send_allows_duplicate_same_alias_with_same_target_id(
+def test_op_dup(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
