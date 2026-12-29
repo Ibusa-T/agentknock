@@ -7,7 +7,51 @@
 
 [English](./README.md) | **日本語**
 
-**agentknock** は、**デスクトップ・マルチエージェント連携のための単体 OSS トランスポート層**です: *通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
+**agentknock** は、同じ PC の AI エージェント同士が連絡できるようにするスキルです。プラグインを入れて「coder にテストを頼んで」と言うと、別の画面で待っている Antigravity CLI（`agy`）にメッセージが届き、動き出します。すべて PC の中で完結し、クラウドもサーバーもアカウントも要りません。
+
+---
+
+## スキルを入れる
+
+[uv](https://docs.astral.sh/uv/)（スキルが `uvx` を使います）と Windows が必要です。macOS と Linux では、`agy` へのメッセージは届きますが、まだ起こせません。
+
+**Claude Code**
+
+```bash
+claude plugin marketplace add Ibusa-T/agentknock
+claude plugin install agentknock@agentknock
+```
+
+**Antigravity CLI（`agy`）**
+
+```bash
+git clone https://github.com/Ibusa-T/agentknock
+agy plugin install ./agentknock
+```
+
+開いているエージェントは、起動し直してください。次に、連絡を受けたい画面ごとに、こう頼みます。
+
+> agentknock に「coder」という名前で登録して。
+
+別の画面では、こう頼みます。
+
+> coder にテストを実行してもらって、結果を教えて。
+
+| 送り手 → 受け手 | 動き |
+|---|---|
+| agy → agy、Claude Code → agy | 届けて、待っている `agy` を起こす |
+| agy → Claude Code | 届けるだけ。Claude Code は、自分の受信箱を見たときに気づく |
+| Claude Code → Claude Code | 対象外。Claude Code の SendMessage を使う |
+
+agentknock は、送り手の文章を相手の画面に打ち込みません。入力欄が空のときだけ、決まった合図を1つ打ちます。名前の登録は本人確認ではありません。あなたの権限で動くプログラムなら、登録も、受信箱への書き込みもできます。詳しくは [Message format and trust limits](./docs/messages-and-trust.md)（英語）を見てください。
+
+ここから下は、自分のコードから使う人向けの説明です。
+
+---
+
+## ライブラリとして使う
+
+ライブラリとしての **agentknock** は、**デスクトップ・マルチエージェント連携のための単体 OSS トランスポート層**です: *通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
 
 core は**純 Python・外部依存なし**で動作します。`pip install agentknock` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントがメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。起こす操作自体は Windows 専用）は標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
 
@@ -145,13 +189,9 @@ python -m agentknock watch --target my-agent --adapter callback --notifier polli
 | `--audit-log` | `audit.jsonl` のカスタムパス（ウォッチャが 1 イベント 1 行で追記） | `~/.gemini/antigravity-cli/audit.jsonl` |
 | `--once` | 最初のメッセージを起床処理した後に終了（テスト/CI用） | False |
 
-### Agent Skill による自律マルチエージェント連携サイクル
+### スキルを使うエージェントの場合
 
-本ツールを **Agent Skill**（Antigravity や Claude Code 向けの `SKILL.md` など）としてエージェントが利用する場合、3 つのステップで自律連携します:
-
-1. **発見と送信**: 送信側エージェントは `agentknock.list_recipients()` で到達可能な協調相手を確認し、`agentknock.send(recipient=..., content=..., sender=...)` でタスクを投函します。
-2. **フォーカス非強奪の起床（User-Typing Collision Guard）**: 受信側マシンで動作する `WatchDaemon` が `undelivered/` へのマーカー着信を検知し、`adapter.wake(target_id)` により作業中の人間オーナーの前面ウィンドウを奪わずに `CONIN$` へ起床ノックを送ります。また、`AgyDeliveryAdapter`（v0.3.4、既定で `respect_user_typing=True`）は人間のコンソールタイピング中を検知すると起床ナッジ注入を自動的に待機／スキップ（`deferred_user_typing`）し、入力途中のプロンプトを破壊しません。
-3. **エージェント規約に基づく自律処理 ([`docs/AGENTS.ja.md`](./docs/AGENTS.ja.md))**: 起床したエージェントは呼び鈴を認識し、能動的に `<SYSTEM_MESSAGE>` ペイロード（JSON メッセージファイル）から指示をロードします。処理完了後に `undelivered/` マーカーを削除して `read.json` に記録します（R-M1 マーカー所有権）。
+[スキル](#スキルを入れる)を使うエージェントには、この常駐ウォッチャは要りません。送り手が、投函と起こす操作を1つのコマンド（`agentknock op`）で行います。常駐ウォッチャは、自分のプログラムから使う場合と、起こさずに投函されたメッセージのためのものです。エージェント向けの細かい決まりは [`docs/AGENTS.ja.md`](./docs/AGENTS.ja.md) にあります。
 
 ---
 

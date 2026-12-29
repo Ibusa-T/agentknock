@@ -7,7 +7,59 @@
 
 **English** | [日本語](./README.ja.md)
 
-**agentknock** is a **standalone OSS transport layer for
+**agentknock** is a skill that lets the AI agents on your PC talk to each other.
+Install the plugin, tell one agent "ask the coder to run the tests", and the
+Antigravity CLI (`agy`) waiting in another terminal gets the message and starts
+working. Everything stays on your PC: no cloud, no server, no account.
+
+---
+
+## Install the skill
+
+You need [uv](https://docs.astral.sh/uv/) (the skill runs `uvx`) and Windows.
+On macOS and Linux a message to `agy` is delivered, but the agent is not woken yet.
+
+**Claude Code**
+
+```bash
+claude plugin marketplace add Ibusa-T/agentknock
+claude plugin install agentknock@agentknock
+```
+
+**Antigravity CLI (`agy`)**
+
+```bash
+git clone https://github.com/Ibusa-T/agentknock
+agy plugin install ./agentknock
+```
+
+Restart the agents you already have open. Then, in each terminal that should be
+reachable, say:
+
+> Register with agentknock as "coder".
+
+and in another one:
+
+> Ask coder to run the tests and tell me the result.
+
+| From → To | What happens |
+|---|---|
+| agy → agy, Claude Code → agy | delivered, and the waiting `agy` is woken |
+| agy → Claude Code | delivered; Claude Code sees it when it looks in its mailbox |
+| Claude Code → Claude Code | not covered: use Claude Code's own SendMessage |
+
+agentknock never types a sender's words into a terminal. It types one fixed
+nudge, and only when the agent's input box is empty. An alias is not proof of
+identity: any program running as you can register one or write to a mailbox.
+See [Message format and trust limits](./docs/messages-and-trust.md).
+
+The rest of this page is about using agentknock from your own code.
+
+---
+
+## Using it as a library
+
+As a library, **agentknock** is a **standalone OSS transport layer for
 desktop multi-agent orchestration**: a *notified mailbox* — `send()` writes a
 JSON message file to a directory, the receiver's local watcher fires a
 callback (or a pluggable adapter) on arrival — plus four small DI extension
@@ -170,13 +222,13 @@ python -m agentknock watch --target my-agent --adapter callback --notifier polli
 | `--audit-log` | Custom `audit.jsonl` log path (the watcher appends one JSON line per event). | `~/.gemini/antigravity-cli/audit.jsonl` |
 | `--once` | Exit after waking the first detected message (for testing/CI). | False |
 
-### Agent Skill & Multi-Agent Autonomous Lifecycle
+### Agents using the skill
 
-When used as an **Agent Skill** (e.g. via `SKILL.md` in Antigravity or Claude Code), autonomous agents interact through three coordinated steps:
-
-1. **Discovery & Dispatch**: The sender agent inspects peers with `agentknock.list_recipients()` and posts requests using `agentknock.send(recipient=..., content=..., sender=...)`.
-2. **Focus-Free, Typing-Safe Wake (User-Typing Collision Guard)**: The background `WatchDaemon` detects the incoming marker in `undelivered/` and invokes `adapter.wake(target_id)` (e.g. injecting a benign wake nudge into `CONIN$` without stealing desktop focus). In `AgyDeliveryAdapter` (`v0.3.4`, `respect_user_typing=True` by default), if the human owner is typing in the console, the wake nudge automatically waits or is skipped (`deferred_user_typing`) so in-progress prompts are never corrupted.
-3. **Autonomous Ingestion ([`docs/AGENTS.md`](./docs/AGENTS.md))**: The woken agent acknowledges the wake doorbell, actively loads the instruction from the `<SYSTEM_MESSAGE>` payload (the JSON message file), deletes the marker from `undelivered/`, and records the message ID in `read.json` (R-M1).
+Agents that use the [skill](#install-the-skill) do not need this daemon: the
+sender posts the message and wakes the other agent in one command
+(`agentknock op`). The daemon is for your own programs, and for messages that
+were posted without a wake. Protocol details for agents are in
+[`docs/AGENTS.md`](./docs/AGENTS.md).
 
 ---
 

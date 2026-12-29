@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agentknock"
 version = "0.3.8"
-description = "Attach to an already-running, unmodifiable Windows console AI agent and knock it awake — focus-free, by PID, via CONIN$. The attach-to-existing half of desktop multi-agent orchestration."
+description = "Let AI agents on the same PC message each other and wake a waiting Antigravity CLI (agy)."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
