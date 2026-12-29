@@ -7,7 +7,7 @@
 
 **English** | [日本語](./README.ja.md)
 
-**agentknock** is a **standalone, orochi-independent OSS transport layer for
+**agentknock** is a **standalone OSS transport layer for
 desktop multi-agent orchestration**: a *notified mailbox* — `send()` writes a
 JSON message file to a directory, the receiver's local watcher fires a
 callback (or a pluggable adapter) on arrival — plus four small DI extension
@@ -17,7 +17,7 @@ environment-specific concerns.
 The core is **pure Python with no external dependencies**. `pip install
 agentknock` + a shared directory is enough for two agents on the same machine
 to exchange messages with a wake callback — no `watchdog`, no
-`agy.exe`, no `orochi`. `AgyDeliveryAdapter` (Windows-only `CONIN$` injection
+`agy.exe`. `AgyDeliveryAdapter` (Windows-only `CONIN$` injection
 using pure-Python `ctypes`, no compiler required) is included in the standard
 install; FS-native notification (`[watch]`) is an **opt-in extra**, and
 `[win32]` is kept as an empty compatibility extra.
@@ -61,7 +61,7 @@ extra. **All core features work without any extra** — no C compiler is require
 ### Quickstart: round-trip with zero external deps
 
 Two Python processes on the same machine, using nothing but `pip install
-agentknock`. No `agy.exe`, no `orochi`, no Windows kernel calls.
+agentknock`. No `agy.exe`, no Windows kernel calls.
 
 **Receiver** (`recv.py`):
 
@@ -236,7 +236,7 @@ takes no text argument at all (see § R2 below).
 ## Four extension points (DI)
 
 Everything environment-specific is a plug-in. The core (Message + Mailbox +
-Watcher) is stdlib-only and orochi-independent; the four extension points let
+Watcher) is stdlib-only; the four extension points let
 you drop into any target without forking the core.
 
 | Extension point | What it does | Default implementation | Swap it when you ... |
