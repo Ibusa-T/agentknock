@@ -111,3 +111,40 @@ def test_role_must_be_text(registry):
     with pytest.raises(ValueError, match="role"):
         ops.dispatch(_payload(role=["x"]))
     assert not registry.exists()
+
+
+@pytest.mark.parametrize("locale", ["en", "ja"])
+def test_the_hint_describes_what_register_accepts(registry, tmp_path, capsys, locale):
+    """An agent that restarts gets a new ID; its old alias is held for up to 24 hours."""
+    ops.dispatch(_payload(self_id=B))
+    path = tmp_path / "p.json"
+    path.write_text(json.dumps(_payload()), encoding="utf-8")
+    ops.main(["--payload", str(path), "--output-locale", locale])
+    hint = json.loads(capsys.readouterr().out)["hint"]
+    assert '"replace_from"' in hint
+    assert "target" not in hint and "unregister_self" not in hint
+
+
+@pytest.mark.parametrize("action", ["send", "start"])
+def test_a_message_keeps_the_role_the_agent_registered(registry, action):
+    ops.dispatch(_payload(role="Reviewer"))
+    target = {"alias": "coder", "target_id": A, "content": "hi"}
+    ops.dispatch({"action": action, "sender": B, "targets": [target]})
+    assert (_entry(registry)["role"], _entry(registry)["platform"]) == ("Reviewer", "claude")
+
+
+@pytest.mark.parametrize("action", ["send", "start"])
+def test_a_sender_can_still_name_the_role(registry, action):
+    ops.dispatch(_payload(role="Reviewer"))
+    target = {"alias": "coder", "target_id": A, "content": "hi", "role": "Lead"}
+    ops.dispatch({"action": action, "sender": B, "targets": [target]})
+    assert _entry(registry)["role"] == "Lead"
+
+
+def test_a_role_does_not_pass_to_another_conversation(registry):
+    ops.dispatch(_payload(self_id=B, role="Reviewer"))
+    target = {
+        "alias": "coder", "target_id": A, "content": "hi", "is_claude": True, "replace_from": B,
+    }
+    ops.dispatch({"action": "send", "sender": B, "targets": [target]})
+    assert _entry(registry)["role"] == "Agent"

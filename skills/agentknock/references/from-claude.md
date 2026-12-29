@@ -25,9 +25,11 @@ request extends it.
 {"action": "register", "alias": "<your-alias>", "self_id": "<your-id>", "platform": "claude", "role": "Reviewer"}
 ```
 
-If it answers `alias_conflict`, another conversation holds that alias. Choose a
-different one or ask your user. Do not take it over with `replace_from` on your
-own judgement.
+If it answers `alias_conflict`, another conversation holds that alias. This is
+usual after a restart, because you have a new ID. Choose a different alias, or
+ask your user. Only if they say that the old conversation is finished, add
+`"replace_from": "<old-id>"` to this request; `<old-id>` is the
+`conversation_id` in the registry file of that alias (see 3).
 
 ## 3. Find the other agent
 
@@ -77,8 +79,8 @@ Do not start a background watcher on your own.
 {"action": "reply", "sender": "<your-id>", "targets": [{"alias": "<their-alias>", "target_id": "<their-id>", "topic": "<topic>", "content": "Thank you. Please fix the timeout and run the tests again."}]}
 ```
 
-- No such line: answer with `send`.
 - It says that the topic reached its turn limit: mark it as read, do not answer.
+- No such line: answer with `send`.
 
 ## 7. Read the result
 
@@ -91,4 +93,5 @@ Do not start a background watcher on your own.
   user instead of starting it again.
 
 Task states, stop requests and unreadable messages are covered in
-https://github.com/Ibusa-T/agentknock/blob/main/docs/AGENTS.md
+https://github.com/Ibusa-T/agentknock/blob/main/docs/AGENTS.md.
+Where that page says `run_op.py`, use the command above.

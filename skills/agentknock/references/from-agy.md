@@ -28,9 +28,11 @@ hours; the same request extends it.
 {"action": "register", "alias": "<your-alias>", "self_id": "<your-id>", "platform": "agy", "role": "Coder"}
 ```
 
-If it answers `alias_conflict`, another conversation holds that alias. Choose a
-different one or ask your user. Do not take it over with `replace_from` on your
-own judgement.
+If it answers `alias_conflict`, another conversation holds that alias. This is
+usual after a restart, because you have a new ID. Choose a different alias, or
+ask your user. Only if they say that the old conversation is finished, add
+`"replace_from": "<old-id>"` to this request; `<old-id>` is the
+`conversation_id` in the registry file of that alias (see 3).
 
 ## 3. Find the other agent
 
@@ -56,7 +58,9 @@ For a notice that needs no answer:
 {"action": "send", "sender": "<your-id>", "targets": [{"alias": "<their-alias>", "target_id": "<their-id>", "content": "I am <your-alias>. The build is finished."}]}
 ```
 
-Then end your turn. An answer wakes you; do not wait in a loop.
+Then end your turn. An answer wakes you; do not wait in a loop. If you wrote to
+Claude Code, it is not notified: ask your user to tell that Claude Code session
+to check its agentknock mailbox.
 
 ## 5. Receive and answer
 
@@ -70,19 +74,21 @@ read. You do not need to open a file or `ack`.
 {"action": "reply", "sender": "<your-id>", "targets": [{"alias": "<their-alias>", "target_id": "<their-id>", "topic": "<topic>", "content": "Reviewed. One problem: the timeout is never reset."}]}
 ```
 
-- No such line: answer with `send`.
 - It says that the topic reached its turn limit: do not answer.
+- No such line: answer with `send`.
 
 ## 6. Read the result
 
 - `woke: true`: posted, and the other agy was woken.
 - `woke: false`: posted, but not woken. The message is safe in the mailbox. Do
   not send it again. If `wake_detail` is `skipped_claude_mailbox_only`, this is
-  normal: Claude Code reads its mailbox by itself. Otherwise tell your user the
-  `wake_detail`; often the other agy is showing a question or its user is typing.
+  expected, but Claude Code is not notified: ask your user to tell that session
+  to check its agentknock mailbox. Otherwise tell your user the `wake_detail`;
+  often the other agy is showing a question or its user is typing.
 - `ok: false`: the request was refused. Tell your user the `error`.
 - `TurnLimitReached` or `TopicClosed`: the conversation is over. Report to your
   user instead of starting it again.
 
 Task states, stop requests and unreadable messages are covered in
-https://github.com/Ibusa-T/agentknock/blob/main/docs/AGENTS.md
+https://github.com/Ibusa-T/agentknock/blob/main/docs/AGENTS.md.
+Where that page says `run_op.py`, use the command above.

@@ -303,6 +303,23 @@ def _localized_conflict_hint(
     )
 
 
+def _localized_register_conflict_hint(
+    *, alias: str, expires_at: str, output_locale: str
+) -> str:
+    if str(output_locale).strip().lower() == "ja":
+        return (
+            f"別名 {alias!r} は別の会話に登録されています(期限: {expires_at})。"
+            "別の別名を使ってください。前の会話がもう終わっていると使う人が確かめた場合だけ、"
+            'この依頼の JSON に "replace_from" を足し、前の持ち主の会話 ID を入れると引き継げます。'
+        )
+    return (
+        f"Alias {alias!r} is actively registered to another conversation "
+        f"(expires {expires_at}). Use a different alias. Only if your user confirms "
+        'that the old conversation is finished, add "replace_from" to this request '
+        "with the old owner's conversation ID to take the alias over."
+    )
+
+
 def _localized_intra_payload_conflict_hint(*, alias: str, output_locale: str) -> str:
     if str(output_locale).strip().lower() == "ja":
         return f"同じ依頼の中で、別名 {alias!r} に、違う会話IDが指定されています。"
@@ -366,6 +383,13 @@ def _preflight_alias_targets(
         seen_aliases[alias] = tid
 
 
+def _target_role(target: Mapping[str, Any], registry: FileSystemAliasRegistry) -> Any:
+    """Role to write for a target: what the sender says, else what the agent registered."""
+    if "role" in target:
+        return target["role"]
+    return registry.registered_role(target["alias"], target["target_id"]) or "Agent"
+
+
 def run_send(
     payload: dict[str, Any],
     *,
@@ -410,7 +434,7 @@ def run_send(
             raise ValueError("each target entry must be a JSON object")
         alias = t["alias"]
         tid = t["target_id"]
-        role = t.get("role", "Agent")
+        role = _target_role(t, registry)
         content = t["content"]
         is_claude = is_claude_id(tid) or bool(
             t.get("is_claude", False)
@@ -670,7 +694,7 @@ def _run_topic_op(
     )
     alias = t["alias"]
     tid = t["target_id"]
-    role = t.get("role", "Agent")
+    role = _target_role(t, registry)
     content = t["content"]
     is_claude = is_claude_id(tid) or bool(
         t.get("is_claude", False)
@@ -1536,7 +1560,7 @@ def run_register(
             output_locale=_normalize_optional_locale(cli_output_locale)
             or _normalize_optional_locale(payload.get("output_locale")),
         )
-        exc.extra["hint"] = _localized_conflict_hint(
+        exc.extra["hint"] = _localized_register_conflict_hint(
             alias=alias,
             expires_at=str(exc.extra.get("expires_at", "")),
             output_locale=output_locale,

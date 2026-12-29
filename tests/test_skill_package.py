@@ -166,3 +166,21 @@ def test_readme_leads_with_the_skill(name, heading, mac):
     section = text[first.end():].split("\n## ", 1)[0]
     assert "uv" in section and mac in section
     assert "claude plugin" in section and "agy plugin" in section
+
+
+def _flat(name: str) -> str:
+    return " ".join(_read(REFERENCES / name).split())
+
+
+def test_agy_guide_says_claude_is_not_notified():
+    text = _flat("from-agy.md")
+    assert "reads its mailbox by itself" not in text
+    assert "Claude Code is not notified" in text
+
+
+@pytest.mark.parametrize("name", ["from-agy.md", "from-claude.md"])
+def test_guides_cover_restart_and_turn_limit(name):
+    text = _flat(name)
+    assert '"replace_from": "<old-id>"' in text
+    assert text.index("reached its turn limit") < text.index("No such line")
+    assert "Where that page says `run_op.py`" in text

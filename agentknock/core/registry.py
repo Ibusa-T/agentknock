@@ -275,6 +275,15 @@ class FileSystemAliasRegistry(AliasRegistry):
         except FileNotFoundError:
             return False
 
+    def registered_role(self, alias: str, target_id: str) -> Optional[str]:
+        """Role stored for this alias and conversation, expired or not; None if none."""
+        if not is_valid_alias(alias):
+            return None
+        entry = self._read_entry(self.registry_dir / f"{alias}.json")
+        if entry is None or entry["conversation_id"] != target_id:
+            return None
+        return entry["role"] or None
+
     def is_marked_claude(self, target_id: str) -> bool:
         """Return True iff an entry for `target_id`, expired or not, says "claude"."""
         wanted = target_id.lower()
