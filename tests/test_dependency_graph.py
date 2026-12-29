@@ -3,7 +3,7 @@
 """
 D1〜D5 依存関係不変条件テスト (v0.3.5 / 整理回帰ガード).
 
-対象仕様: `agent_docs/think/agentknock_dependency_audit_and_test_spec.md` §2・§4
+対象仕様: dependency audit & test spec §2・§4
 AST ヘルパー: `tests/_depgraph.py`
 注意:
 - 本ファイルはテストのみを追加し、本番コードは一切変更しない。

@@ -20,7 +20,7 @@ L0 `agentknock.adapters._win_console_ctypes`:
         `PeekConsoleInputW` observes any `EventType == KEY_EVENT` with
         `bKeyDown == True`.
       Check 2 (B-ONLY trigger as of the 2026-11-19 long-pause revision — see
-      `agent_docs/think/agentknock_v034_typing_guard_longpause_spec.md` §9):
+      the v0.3.4 typing-guard long-pause spec §9):
         `ReadConsoleOutputCharacterW` over the current cursor-line from column
         0 to current X contains at least one "visible" character, where visible
         means `ord(ch) > 0x20 and ord(ch) != 0x7F`. This covers both ASCII
@@ -559,7 +559,7 @@ def test_persistent_typing_across_retries_defers(monkeypatch, no_sleep):
     assert fake.write_calls == 0
     # The guard must have exercised the retry budget: Check 1 should have been
     # probed more than once (initial + at least one retry). We do not pin the
-    # exact retry count so coder-b retains tuning headroom.
+    # exact retry count so the tuner retains tuning headroom.
     check1_probes = sum(1 for e in fake.events if e.startswith("PeekConsoleInputW"))
     assert check1_probes >= 2, (
         f"expected at least one retry of Check 1; events={fake.events!r}"
@@ -1038,13 +1038,13 @@ def test_leading_prompt_exclusion_and_lockout_prevention(
 # ===========================================================================
 # § S — Phase 1-A / 1-C: fixed CLI runner `run_op.py` (status / send / ack)
 # ===========================================================================
-# Spec: agent_docs/think/agentknock_v04_sandbox_and_nudge_issues.md §3.1 + §3.3.
+# Spec: the v0.4 sandbox/nudge spec §3.1 + §3.3.
 # Target module: `run_op` (lives at `agentknock/run_op.py`, i.e. the
 # `_TOOLS_DIR` that `tests/conftest.py` already puts on sys.path).
 #
 # Tests use a lazy fixture so that a missing `run_op.py` does NOT break
 # collection of the existing 90 typing-guard tests — each run_op test fails
-# red individually (TDD-friendly) until coder-a lands the file.
+# red individually (TDD-friendly) until the implementer lands the file.
 # ===========================================================================
 import importlib
 import json as _json
@@ -1055,8 +1055,7 @@ from typing import Any as _Any
 
 _RUN_OP_IMPORT_MSG = (
     "Phase 1-A: `run_op.py` must exist at "
-    "`agent_docs/tools/agentknock/run_op.py` per spec "
-    "`agentknock_v04_sandbox_and_nudge_issues.md` §3.1 (3) and expose "
+    "`run_op.py` per the v0.4 sandbox/nudge spec §3.1 (3) and expose "
     "`check_target_status`, `run_status`, `run_send`, `run_ack`."
 )
 
@@ -1065,7 +1064,7 @@ _RUN_OP_IMPORT_MSG = (
 def run_op_module():
     """
     Lazily import the `run_op` module. If missing, fail THIS test red (not
-    skip, not collection-error) with a message that points coder-a at the
+    skip, not collection-error) with a message that points the implementer at the
     spec. This keeps TDD red→green signal clean while not blocking the 90
     existing typing-guard tests.
     """
@@ -1075,9 +1074,9 @@ def run_op_module():
         pytest.fail(f"{_RUN_OP_IMPORT_MSG} (ModuleNotFoundError: {e})")
 
 
-_SAMPLE_AGY_UUID = "0c2d2810-bafd-4e0c-8ed6-a3c6c06cf9c3"  # QA-style target
-_SAMPLE_SELF_UUID = "00000000-0000-4000-8000-0000000000d6"  # a Claude Code session
-_SAMPLE_CLAUDE_UUID = "00000000-0000-4000-8000-0000000000d4"  # a Claude Code session
+_SAMPLE_AGY_UUID = "123e4567-e89b-12d3-a456-426614174001"  # QA-style target
+_SAMPLE_SELF_UUID = "123e4567-e89b-12d3-a456-426614174002"   # sample peer Claude session
+_SAMPLE_CLAUDE_UUID = "123e4567-e89b-12d3-a456-426614174003"   # sample leader Claude session
 
 
 @pytest.fixture
@@ -1309,14 +1308,14 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
     )
     payload = {
         "action": "send",
-        "sender": "subleader-argon",
+        "sender": "reviewer-agent",
         "targets": [
             {
-                "alias": "d4",
-                "target_id": _SAMPLE_CLAUDE_UUID,  # d4 is a Claude session
+                "alias": "leader",
+                "target_id": _SAMPLE_CLAUDE_UUID,  # the leader is a Claude session
                 "role": "Commander",
                 "wake": True,  # requested but must be ignored for Claude
-                "content": "hello d4",
+                "content": "hello leader",
             }
         ],
     }
@@ -1324,7 +1323,7 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
     assert result["ok"] is True
     assert result["action"] == "send"
     row = result["results"][0]
-    assert row["alias"] == "d4"
+    assert row["alias"] == "leader"
     assert row["target_id"] == _SAMPLE_CLAUDE_UUID
     assert isinstance(row["msg_id"], str) and len(row["msg_id"]) > 0, (
         "send must still enqueue a mailbox message even for Claude sessions."
@@ -1356,7 +1355,7 @@ def test_send_to_agy_target_invokes_wake_and_captures_last_wake_detail(
     """
     payload = {
         "action": "send",
-        "sender": "subleader-argon",
+        "sender": "reviewer-agent",
         "targets": [
             {
                 "alias": "qa",
@@ -1641,8 +1640,8 @@ def test_locale_cli_only_passed_through(
     assert inst.output_locale is None
 
 
-# --- § S.6 main() CLI entrypoint smoke (d4 contract 2026-11-20) -------------
-# Contract fixed by d4 for coder-a:
+# --- § S.6 main() CLI entrypoint smoke (lead contract 2026-11-20) -----------
+# Contract fixed by the project lead for the implementer:
 #   main(argv=None) -> int:
 #     --payload (required) / --wake-locale / --output-locale (optional, None)
 #     payload = json.load(--payload)
@@ -1688,7 +1687,7 @@ def test_main_status_prints_json_and_returns_zero(
     )
 
     assert hasattr(run_op_module, "main"), (
-        "run_op.py must expose `main(argv=None) -> int` per d4 contract 2026-11-20."
+        "run_op.py must expose `main(argv=None) -> int` per lead contract 2026-11-20."
     )
     rc = run_op_module.main(["--payload", str(payload_path)])
     assert rc == 0, f"status success must return 0; got {rc}"
@@ -1808,7 +1807,7 @@ def test_main_cli_locale_flags_reach_run_send_as_kwargs(
 # ===========================================================================
 # § T — Allowlist agy `.old` auto-update rotation name acceptance
 # ===========================================================================
-# Spec: agent_docs/think/agentknock_allowlist_old_rotation_spec.md
+# Spec: the allowlist .old rotation spec
 # Motivation: agy's self-update renames the running image to
 #   `agy.exe.<digits>.old` (e.g. `agy.exe.1795171030062768300.old`).
 #   `QueryFullProcessImageNameW` then returns that `.old` basename. The
@@ -1830,7 +1829,7 @@ _ALLOWLIST_HELPER_MSG = (
     "Allowlist .old rotation relaxation: `_win_console_ctypes` must expose a "
     "helper `_image_matches_allowed(exe_base, allowed_set)` that returns True "
     "for exact matches OR `<allowed>.<1+digits>.old` rotation names, per "
-    "`agent_docs/think/agentknock_allowlist_old_rotation_spec.md` §2."
+    "the allowlist .old rotation spec §2."
 )
 
 
