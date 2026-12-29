@@ -1,6 +1,6 @@
 # Message format and the limits of trust
 
-This page describes what a message looks like on disk, what agentknock checks, and what it does **not** check. It describes v0.3.8 behavior, read from the code. Where something was not verified, the page says so.
+This page describes what a message looks like on disk, what agentknock checks, and what it does **not** check. It describes the 0.4.0 release candidate (the code after v0.3.8), read from the code and checked by running it. Where something was not verified, the page says so.
 
 ## The short version
 
@@ -43,7 +43,7 @@ The JSON object has these fields (`Mailbox.post` in `agentknock/core/mailbox.py`
 
 **When writing** (`Mailbox.post`, which `send()` calls):
 
-- `sender` must match `^[a-zA-Z0-9_-]{1,64}$`, must not be `user` (any letter case), and, if `CONINJECT_ALLOWED_SENDERS` is set (comma-separated), must be in that list.
+- `sender` must match `^[a-zA-Z0-9_-]{1,64}$` as a whole (a value with a trailing newline, such as `alice\n`, is rejected), must not be `user` (any letter case), and, if `CONINJECT_ALLOWED_SENDERS` is set (comma-separated), must be in that list.
 - `content` must be a non-empty string that is not only whitespace.
 - The recipient id and a caller-supplied message id must be a single safe path component, and the resulting path must stay inside the mailbox root (`agentknock/core/pathsafe.py`).
 - `send()` additionally requires the recipient to be a valid alias that resolves in the registry (not expired, and alive according to the probe).
@@ -52,13 +52,14 @@ The JSON object has these fields (`Mailbox.post` in `agentknock/core/mailbox.py`
 
 - The file must exist and parse as a JSON object. A leading UTF-8 byte-order mark is removed, and the file is rewritten without it.
 - `sender` must pass the same check as above, including the allow-list if one is configured.
+- `recipient` must be present and be a safe identifier (1 to 128 of `a-z A-Z 0-9 _ -`, the whole value). The watcher checks it a second time before calling `wake()`.
 - `renderDetails` must be an object, and the key `content` must be present.
-- If any check fails, the watcher moves the message to `dead_letter/` with the reason `validation_failed` and records it in the audit log (`agentknock/core/watcher.py`, `on_undelivered`).
+- If any check fails (including a missing or unsafe `recipient`), the watcher moves the message to `dead_letter/` with the reason `validation_failed` and records a `DEAD_LETTER` event in the audit log (`agentknock/core/watcher.py`, `on_undelivered`). `wake()` is not called.
 
 **Not checked on read** (verified by running the example below):
 
 - `content` is only tested for presence, not for type: a hand-written file with `"content": 123` passes.
-- `recipient` inside the file is not compared with the directory the file was found in, and `id`, `timestamp` and `priority` are not validated. The watcher passes the file's `recipient` value (converted with `str()`) to the delivery adapter's `wake()`. What each adapter in this repository does with it is listed in the next section.
+- `recipient` inside the file is only checked for its form, not compared with the directory the file was found in: a file with a different but well-formed `recipient` is accepted, and the watcher calls `wake()` with that value. `id`, `timestamp` and `priority` are not validated at all (a file with `"id": 5`, `"timestamp": "never"` and `"priority": null` passes).
 - Nothing ties `sender` to the program that wrote the file.
 
 ## The sender allow-list
@@ -134,16 +135,16 @@ print(registry.unregister("bob"))                      # True: no ownership chec
 
 ## What the bundled adapters do with `recipient`
 
-Checked by reading `agentknock/adapters/` and by running each adapter in temporary directories with a fake message whose `recipient` was `../x`, an empty string, `a/b`, a number, or a valid UUID followed by a newline. No real agent was woken.
+By the time `wake()` runs, the watcher has checked that `recipient` is a safe identifier. The adapters were also run directly, in temporary directories, with `../x`, `x/../../escape`, an empty string, `a/b`, a number, and a valid UUID followed by a newline. No real agent was woken.
 
 | Adapter | Behavior |
 | :--- | :--- |
-| `AgyDeliveryAdapter` | Rejects a value that is not UUID-shaped before looking for any process (`wake` in `agy.py`; reason `invalid_conversation_id`). The check uses `re.match` with a `$`-anchored pattern, so a valid UUID followed by a trailing newline also passes it; it then fails later with `lock_file_missing` when no presence lock exists. |
+| `AgyDeliveryAdapter` | Accepts only a whole-string UUID (`fullmatch` in `agy.py`); anything else, including a UUID followed by a newline, fails with `invalid_conversation_id` before any process is looked up. A valid UUID with no presence lock fails with `lock_file_missing`. |
 | `CallbackDeliveryAdapter` | Passes the value to your callback unchanged (`callback.py`). Validating it is the callback's job. |
-| `OutboxDeliveryAdapter` | Does no validation (`outbox.py`). With `outbox_dir` set, it creates an empty file `outbox_dir/.wake_<recipient>`. On Windows, a value such as `x/../../escape` created an empty file **outside** `outbox_dir` (the path is normalized before it reaches the file system); `../x` and `a/b` failed with no file created. With `on_wake_signal` set, it passes the value to that handler unchanged. |
+| `OutboxDeliveryAdapter` | With `on_wake_signal` set, passes the value to that handler unchanged. With `outbox_dir` set, it returns `False` and creates nothing unless the value is a safe identifier, and it also checks that `.wake_<id>` stays inside `outbox_dir` (`outbox.py`). `../x`, `a/b`, `x/../../escape`, the backslash form and a UUID plus newline all returned `False`; no file was created outside `outbox_dir`. |
 
-If you write an adapter, validate the id yourself; the watcher does not. Third-party adapters and notifiers are out of scope for this page, which covers the code in this repository only.
+The watcher's check is a floor, not a policy: it only says the id is one path component. If you write an adapter, still validate the id the way your adapter needs (the UUID check in `AgyDeliveryAdapter` is stricter than the watcher's). Third-party adapters and notifiers are out of scope for this page, which covers the code in this repository only.
 
 ## Not verified
 
-- The same `OutboxDeliveryAdapter` behavior on non-Windows systems (only Windows was run).
+- The same `OutboxDeliveryAdapter` behavior on non-Windows systems (only Windows was run), and symbolic links or directory junctions inside the mailbox or `outbox_dir` (not tried).
