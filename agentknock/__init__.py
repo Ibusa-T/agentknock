@@ -96,7 +96,7 @@ class AgentKnock:
 
     def send(self, recipient: str, content: str, *, sender: str) -> str:
         """
-        recipient (alias) 宛てに署名付き JSON メッセージをアトミック投函する。
+        recipient (alias) 宛てに JSON メッセージファイルをアトミック投函する (暗号署名は無い。sender は自己申告のラベル)。
         R2 保証: コールグラフはファイル書き込みのみで完結し、CONIN$ / アダプタには到達しない。
         """
         if not is_valid_alias(recipient):

@@ -5,7 +5,7 @@ agentknock.adapters.outbox — Outbox Delivery Adapter & Claude Liveness Probe (
 
 特徴:
 - Gemini (agy.exe) から Claude Code セッションへの軽量返信ブリッジ。
-- 送信側は共有 outbox ディレクトリへ署名付き JSON を投函するだけで完了 (CONIN$ 注入なし・R2 非抵触)。
+- 送信側は共有 outbox ディレクトリへ JSON メッセージファイルを投函するだけで完了 (CONIN$ 注入なし・R2 非抵触)。
 - 受信側 (Claude Code 監視プロセス) は本アダプタ経由でイベントを受け取り、SendMessage / 画面通知へ橋渡しする。
 - 【A1 準拠】: wake(target_id) は target_id のみを受け取る。
 """
@@ -57,6 +57,8 @@ class OutboxDeliveryAdapter(DeliveryAdapter):
 
     @property
     def capabilities(self) -> Capabilities:
+        # injected_input_trust_label の値 "OUTBOX_SIGNED_PAYLOAD" は歴史的な名前 (互換のため変更しない)。
+        # 暗号署名は存在せず、sender は自己申告のラベルである。
         return {
             "surface_custom_json": True,
             "honor_sender_locale": False,
