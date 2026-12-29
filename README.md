@@ -167,7 +167,7 @@ python -m agentknock watch --target my-agent --adapter callback --notifier polli
 | `--poll-interval` | Polling interval in seconds when using `polling`. | `0.5` |
 | `--wake-locale` | Wake nudge locale for `AgyDeliveryAdapter` (`en`, `ja`). | Local default |
 | `--output-locale`| Output language directive for `AgyDeliveryAdapter`. | Local default |
-| `--audit-log` | Custom append-only `audit.jsonl` log path. | `audit.jsonl` |
+| `--audit-log` | Custom `audit.jsonl` log path (the watcher appends one JSON line per event). | `~/.gemini/antigravity-cli/audit.jsonl` |
 | `--once` | Exit after waking the first detected message (for testing/CI). | False |
 
 ### Agent Skill & Multi-Agent Autonomous Lifecycle
@@ -243,7 +243,7 @@ you drop into any target without forking the core.
 |:---|:---|:---|:---|
 | **`Notifier`** | Detects new markers appearing in the mailbox. | `WatchdogNotifier` when `watchdog` is importable; automatic fallback to `PollingNotifier` (default 500 ms, env `AGENTKNOCK_POLL_INTERVAL_SEC`) otherwise (B6). | ... need custom FS events, a Kafka-style trigger, or an HTTP webhook as the trigger. |
 | **`DeliveryAdapter`** | Wakes the target when a validated message arrives. **`wake(target_id: str) -> bool`** — no text argument (A1, type-level R2). | `CallbackDeliveryAdapter` for in-process consumers (Quickstart); `OutboxDeliveryAdapter` for file-bridge delivery (BR1: Gemini → Claude); `AgyDeliveryAdapter` (included; Windows-only `CONIN$` injection via pure-Python `ctypes`). | ... add a new target agent. See the [Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md). |
-| **`AliasRegistry`** | opt-in self-advertisement directory, **independent of the Mailbox** (A3). Exposes `register` / `unregister` / `resolve` / `list_active`. | `FileSystemAliasRegistry` under `~/.agentknock/registry/<alias>.json`; `InMemoryAliasRegistry` for tests. | ... want to use a shared SQLite or network-backed registry across machines. |
+| **`AliasRegistry`** | opt-in self-advertisement directory, **independent of the Mailbox** (A3). Exposes `register` / `unregister` / `resolve` / `list_active`. | `FileSystemAliasRegistry` under `~/.gemini/antigravity-cli/registry/<alias>.json`; `InMemoryAliasRegistry` for tests. | ... want to use a shared SQLite or network-backed registry across machines. |
 | **`LivenessProbe`** | Decides whether a target is alive (A2). `is_alive(target_id) -> bool`. | `FileLockLivenessProbe` (library default: a `<presence_dir>/<target_id>.lock` file must exist); `AlwaysAliveProbe` (trivial pass-through; the Quickstart sender selects it via `configure_default`); `AgyLockLivenessProbe` (included; Windows-only pure-Python `ctypes` Restart Manager-backed). | ... need HTTP ping, pidfile-based, or cluster-aware liveness. |
 
 The `AgentKnock` class is the DI container that wires these four together.
@@ -265,13 +265,16 @@ from agentknock.core.mailbox import Mailbox
 from agentknock.core.registry import FileSystemAliasRegistry
 from agentknock.core.probe import AlwaysAliveProbe
 
-# DI container — explicit wiring
+# DI container — explicit wiring.
+# These paths are the library defaults, written out for clarity.
+base = Path.home() / ".gemini" / "antigravity-cli"
 client = AgentKnock(
-    mailbox=Mailbox(root=Path.home() / ".agentknock" / "mailbox"),
-    registry=FileSystemAliasRegistry(root=Path.home() / ".agentknock" / "registry"),
+    mailbox=Mailbox(root_dir=base / "brain"),
+    registry=FileSystemAliasRegistry(registry_dir=base / "registry"),
     probe=AlwaysAliveProbe(),
 )
 client.register_self("my-agent", target_id="agent-1", role="worker")
+client.register_self("peer-agent", target_id="agent-2", role="worker")  # the recipient must be registered
 for r in client.list_recipients():
     print(r)
 msg_id = client.send("peer-agent", "hello", sender="my-agent")
@@ -392,7 +395,7 @@ Default configurations:
 
 | Config | AliasRegistry | LivenessProbe |
 |:---|:---|:---|
-| `pip install agentknock` Quickstart | `FileSystemAliasRegistry` at `~/.agentknock/registry/` | Library default is `FileLockLivenessProbe` (requires `<presence_dir>/<target_id>.lock` to treat a target as alive); Quickstart sender switches to `AlwaysAliveProbe` (always true) via `configure_default` |
+| `pip install agentknock` Quickstart | `FileSystemAliasRegistry` at `~/.gemini/antigravity-cli/registry/` | Library default is `FileLockLivenessProbe` (requires `<presence_dir>/<target_id>.lock` to treat a target as alive); Quickstart sender switches to `AlwaysAliveProbe` (always true) via `configure_default` |
 | File-locked peer agents | same | `FileLockLivenessProbe` (an `.lock` file + OS-level liveness check) |
 | `pip install agentknock` with `AgyDeliveryAdapter` (Windows-only, `[win32]` compat extra) | same | `AgyLockLivenessProbe` (Restart Manager reverse lookup of `presence/<cid>.lock`) |
 
@@ -401,7 +404,7 @@ Default configurations:
 An agent that wishes to be reachable publishes:
 
 ```
-~/.agentknock/registry/<alias>.json
+~/.gemini/antigravity-cli/registry/<alias>.json
 {
   "alias": "hello-recv",
   "target_id": "recv-1",                      // adapter-internal; never leaves agentknock
@@ -668,7 +671,7 @@ default collision guard on `AgyDeliveryAdapter`:
 ### 1. Audit log (append-only)
 
 Every wake records `who → whom · when · message-id · result` to an
-**append-only**, tamper-evident log (`~/.agentknock/audit.jsonl` by default).
+**append-only**, tamper-evident log (`~/.gemini/antigravity-cli/audit.jsonl` by default).
 This is the non-repudiation record for an action that may leave no visible
 trace in the target window. The log is written by the receiver-side watcher.
 
