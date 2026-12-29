@@ -465,6 +465,7 @@ core 側の実行時裏付け 2 本: `test_r2_send_with_win_console_unavailable`
 CREATED → WOKEN → CONSUMED            # happy path
 CREATED → WOKEN → RETRY → … → CONSUMED
 CREATED → WOKEN → RETRY → … → DEAD_LETTER
+CREATED → DEFERRED → … → WOKEN | CONSUMED  # オーナー待ち
 CREATED → … → REAPED                  # 孤児清掃
 ```
 
@@ -534,6 +535,8 @@ v0.3 では i18n 起床ナッジカタログは**アダプタ内部**の関心�
 入力中を検知した場合は最大 2 回（0.4 秒間隔）待機し、なおタイピング中であれば `WriteConsoleInputW` を呼ばずに `CONIN$` 注入を自動スキップして `(False, "deferred_user_typing", 0)` を返します（検査 API 取得エラー時は `(False, "user_typing_check_failed", win32_err)` に fail-closed、`> ` プロンプトのみの真アイドル状態では従来どおり注入）。起床ナッジが見送られても、署名付きメッセージ本体と `undelivered/` マーカーはすでに mailbox へ投函済みのため、現在進行中の人間ターン完了時にハーネス経由で安全に配送されます。
 
 さらに、`agy` 自身の入力欄が表示され、何も入力されていないときだけ起床ナッジを送ります。ナッジは Enter で終わるため、`agy` が「Run this command?」とオーナーに確認している画面へ送ると、コマンドを承認してしまうからです。その画面や、判別できない画面では送らずに `(False, "not_at_input_prompt", 0)` を返し、オーナーが答えたあとに `agy` がメッセージを受け取ります。`respect_user_typing=False` で外れるのは入力中の検査だけで、この検査は外れません。
+
+常駐の `watch` は、この 2 つの理由（`deferred_user_typing`、`not_at_input_prompt`）で起こせないメッセージを `dead_letter` に移しません。受信箱に残したまま、0.5 秒後から間隔を延ばしながら（最大 8 秒）確かめ直します。
 
 ### 読み取り専用診断（`run_op.py` `doctor`）
 

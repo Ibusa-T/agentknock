@@ -597,6 +597,7 @@ message as consumed. The `audit.jsonl` event sequence:
 CREATED → WOKEN → CONSUMED            # happy path
 CREATED → WOKEN → RETRY → … → CONSUMED
 CREATED → WOKEN → RETRY → … → DEAD_LETTER
+CREATED → DEFERRED → … → WOKEN | CONSUMED  # waited for the owner
 CREATED → … → REAPED                  # orphan cleanup
 ```
 
@@ -688,7 +689,10 @@ drops the entry and discovery / send targeting both stop immediately. Combined
 with existing loop guards (`sender == "user"` is skipped to prevent infinite
 loops, plus rate-limiting / loop detection) and `rewake_cooldown_sec`, this
 bounds any wake storm. Failed messages exceeding retry limits are quarantined
-to `dead_letter/<id>.json` rather than retried indefinitely.
+to `dead_letter/<id>.json` rather than retried indefinitely. The exception is a
+wake withheld because the owner is typing or has not answered a question on
+screen: the message stays in the inbox and `watch` keeps checking, at first
+after 0.5 s and then at growing intervals of up to 8 s.
 
 ### 4. User-Typing Collision Guard (`AgyDeliveryAdapter`)
 
