@@ -205,25 +205,46 @@ When used as an **Agent Skill** (e.g. via `SKILL.md` in Antigravity or Claude Co
 
 ---
 
-## How wakebit differs from launcher-based orchestrators
+## How wakebit compares with similar local tools
 
-The desktop multi-agent space is active (e.g. [hcom], CLI Agent Orchestrator,
-agentpipe). Those are **launch-wrappers**: you start the agent *through* them
-(`hcom agy`), and the tool owns the PTY it created and installs hooks from the
-start. They can only wake an agent **they themselves launched** — on Windows,
-by writing into their *own* ConPTY, never by attaching to a console they did
-not create.
+Several tools let coding agents on your own machine talk to each other. The notes
+below come from each project's README (and, for agentchattr, its source), read on
+2026-12-30. These projects move quickly, so check them for the current state.
 
-wakebit is the complementary half: **attach-to-existing**. The agent was
-started **normally** — no wrapper, no hooks, no relaunch — and wakebit finds
-that already-running, unmodifiable process through its opt-in `AliasRegistry`
-entry, resolves its internal target id, and reaches it through a pluggable
-`DeliveryAdapter`. If you can relaunch every agent through a wrapper, use a
-launcher. If you need to reach an agent that is **already running and cannot be
-modified or restarted**, that is the gap wakebit fills. The two are
-complementary, not competing.
+- **[hcom]** covers far more ground than wakebit: 15 supported tools, a terminal
+  dashboard, monitoring, event subscriptions, spawning agents, and links between
+  machines. Its hooks deliver messages automatically, and wake idle agents, when the
+  agent was launched with `hcom` in front (`hcom agy`). A tool started without it can
+  join by running `hcom start` inside, and then receives manually with `hcom listen`.
+- **[agmsg]** passes messages through a local SQLite file, using a skill and hooks
+  installed in each agent. For Antigravity the default is a hook that checks the inbox
+  between turns, so a message waits until your next interaction.
+- **[agentchattr]** is a local chat server where people and agents @mention each other.
+  It starts each agent through a wrapper and types a prompt into its terminal when it is
+  mentioned. On Windows it uses console input, as wakebit does; the text it types
+  asks the agent to read the channel and respond.
+
+wakebit does less. It delivers a letter and rings a one-bit doorbell:
+
+- **On Windows, it can wake an `agy` that you started the normal way**, with no wrapper
+  and no hooks, even while it sits idle. The agent only has to be registered under an
+  alias. Today this works for `agy` on Windows only; Claude Code sessions receive
+  letters but cannot be woken.
+- **The doorbell carries no instructions.** `DeliveryAdapter.wake()` takes no text, so a
+  sender cannot choose what is typed. The letter travels separately, as a JSON file with
+  a `sender` label (self-reported, not verified).
+- **It does not ring over you.** By default it waits, then skips the wake, while you are
+  typing. It also does not ring while `agy` is showing an approval prompt. The letter
+  stays in the mailbox either way.
+
+If you want many tools, a dashboard or links between machines, and are happy to start
+agents through a launcher, hcom is the better fit. If you want to reach an `agy` that is
+already running on Windows without changing how you start it, try wakebit. The tools
+overlap in some places and complement each other in others.
 
 [hcom]: https://github.com/aannoo/hcom
+[agmsg]: https://github.com/fujibee/agmsg
+[agentchattr]: https://github.com/bcurts/agentchattr
 
 ---
 
