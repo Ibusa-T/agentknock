@@ -1,7 +1,7 @@
 """
 S1: P1 / P2 防御の専用テストと、R2 推移閉包検査器 (assert_send_closure_cannot_reach) の否定テスト。
 
-- P1: content が str でない / 空白のみ -> ValueError (AgentKnock.send と Mailbox.post の入口)。
+- P1: content が str でない / 空白のみ -> ValueError (Wakebit.send と Mailbox.post の入口)。
 - P2: core 層の「安全な単一パス識別子検証＋境界検査」。UUID 厳格一致は core に入れない
   （非 UUID の "target-123" 等が正規仕様）。brain / presence / registry 外への脱出を封鎖する。
 - 検査器の否定テスト: 一時パッケージに違反を仕込み、検査が確実に落ちること（空振りしないこと）。
@@ -14,12 +14,12 @@ from pathlib import Path
 
 import pytest
 
-from agentknock import AgentKnock
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.pathsafe import ensure_within_root, is_safe_path_id
-from agentknock.core.probe import AlwaysAliveProbe, FileLockLivenessProbe
-from agentknock.core.registry import FileSystemAliasRegistry
-from agentknock.testing import (
+from wakebit import Wakebit
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.pathsafe import ensure_within_root, is_safe_path_id
+from wakebit.core.probe import AlwaysAliveProbe, FileLockLivenessProbe
+from wakebit.core.registry import FileSystemAliasRegistry
+from wakebit.testing import (
     assert_send_closure_cannot_reach,
     assert_send_cannot_reach,
 )
@@ -44,7 +44,7 @@ _UNSAFE_IDS = [
 def _client(tmp_path):
     mailbox = Mailbox(root_dir=tmp_path / "brain")
     registry = FileSystemAliasRegistry(registry_dir=tmp_path / "registry")
-    return AgentKnock(mailbox=mailbox, registry=registry, probe=AlwaysAliveProbe()), mailbox, registry
+    return Wakebit(mailbox=mailbox, registry=registry, probe=AlwaysAliveProbe()), mailbox, registry
 
 
 # ---------------------------------------------------------------------------
@@ -52,7 +52,7 @@ def _client(tmp_path):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("bad", ["", "   ", "\n\t ", None, 123, b"bytes", ["x"]])
-def test_p1_agentknock_send_rejects_bad_content(tmp_path, bad):
+def test_p1_wakebit_send_rejects_bad_content(tmp_path, bad):
     client, mailbox, registry = _client(tmp_path)
     client.register_self("peer-a", str(uuid.uuid4()))
     with pytest.raises(ValueError):
@@ -193,7 +193,7 @@ def test_p2_end_to_end_send_to_poisoned_registry_entry_fails_closed(tmp_path):
         ),
         encoding="utf-8",
     )
-    client = AgentKnock(
+    client = Wakebit(
         mailbox=Mailbox(root_dir=tmp_path / "brain"),
         registry=FileSystemAliasRegistry(registry_dir=reg_dir),
         probe=AlwaysAliveProbe(),
@@ -228,8 +228,8 @@ def _make_pkg(tmp_path: Path, files: dict[str, str]) -> Path:
 
 
 _CLEAN = {
-    "agentknock/__init__.py": """
-        from agentknock.core.box import Box
+    "wakebit/__init__.py": """
+        from wakebit.core.box import Box
 
         class Client:
             def send(self, x):
@@ -240,8 +240,8 @@ _CLEAN = {
         def send(x):
             return _c.send(x)
     """,
-    "agentknock/core/__init__.py": "",
-    "agentknock/core/box.py": """
+    "wakebit/core/__init__.py": "",
+    "wakebit/core/box.py": """
         class Box:
             def post(self, x):
                 return x
@@ -251,7 +251,7 @@ _CLEAN = {
 
 def _check(root: Path, **kw):
     return assert_send_closure_cannot_reach(
-        root / "agentknock" / "__init__.py",
+        root / "wakebit" / "__init__.py",
         "send",
         package_root=root,
         extra_roots=(("send", "Client"), ("post", "Box")),
@@ -262,14 +262,14 @@ def _check(root: Path, **kw):
 def test_checker_passes_clean_package(tmp_path):
     root = _make_pkg(tmp_path, _CLEAN)
     closure = _check(root)
-    assert {"agentknock", "agentknock.core.box"} <= closure
+    assert {"wakebit", "wakebit.core.box"} <= closure
 
 
 def test_checker_shallow_delegate_would_miss_but_closure_catches_method_violation(tmp_path):
     """薄い委譲 send は浅い検査をすり抜けるが、クラス内メソッドの違反は閉包検査で検出される。"""
     files = dict(_CLEAN)
-    files["agentknock/__init__.py"] = """
-        from agentknock.core.box import Box
+    files["wakebit/__init__.py"] = """
+        from wakebit.core.box import Box
 
         class Client:
             def send(self, x):
@@ -283,20 +283,20 @@ def test_checker_shallow_delegate_would_miss_but_closure_catches_method_violatio
     """
     root = _make_pkg(tmp_path, files)
     # 旧来の浅い検査は（委譲ラッパーしか見ないため）空振りで通ってしまう
-    assert_send_cannot_reach(root / "agentknock" / "__init__.py", "send")
+    assert_send_cannot_reach(root / "wakebit" / "__init__.py", "send")
     with pytest.raises(AssertionError):
         assert_send_closure_cannot_reach(
-            root / "agentknock" / "__init__.py", "send", package_root=root
+            root / "wakebit" / "__init__.py", "send", package_root=root
         )
     with pytest.raises(AssertionError):
         assert_send_cannot_reach(
-            root / "agentknock" / "__init__.py", "send", entry_class="Client"
+            root / "wakebit" / "__init__.py", "send", entry_class="Client"
         )
 
 
 def test_checker_detects_violation_in_transitively_imported_module_function(tmp_path):
     files = dict(_CLEAN)
-    files["agentknock/core/box.py"] = """
+    files["wakebit/core/box.py"] = """
         class Box:
             def post(self, x):
                 return AttachConsole(x)
@@ -308,8 +308,8 @@ def test_checker_detects_violation_in_transitively_imported_module_function(tmp_
 
 def test_checker_detects_forbidden_module_level_import_in_closure_module(tmp_path):
     files = dict(_CLEAN)
-    files["agentknock/core/box.py"] = """
-        import agentknock._adapter
+    files["wakebit/core/box.py"] = """
+        import wakebit._adapter
 
         class Box:
             def post(self, x):
@@ -330,7 +330,7 @@ def test_checker_detects_forbidden_module_level_import_in_closure_module(tmp_pat
 )
 def test_checker_detects_dynamic_import(tmp_path, snippet):
     files = dict(_CLEAN)
-    files["agentknock/core/box.py"] = f"""
+    files["wakebit/core/box.py"] = f"""
         import importlib
         from importlib import import_module
 
@@ -345,7 +345,7 @@ def test_checker_detects_dynamic_import(tmp_path, snippet):
 
 def test_checker_detects_conin_string_literal(tmp_path):
     files = dict(_CLEAN)
-    files["agentknock/core/box.py"] = """
+    files["wakebit/core/box.py"] = """
         class Box:
             def post(self, x):
                 return open("\\\\\\\\.\\\\CONIN$", "w")
@@ -357,7 +357,7 @@ def test_checker_detects_conin_string_literal(tmp_path):
 
 def test_checker_ignores_forbidden_words_only_in_docstrings(tmp_path):
     files = dict(_CLEAN)
-    files["agentknock/core/box.py"] = '''
+    files["wakebit/core/box.py"] = '''
         """docstring mentions CONIN$ and _win_console but never executes them."""
 
         class Box:
@@ -372,7 +372,7 @@ def test_checker_ignores_forbidden_words_only_in_docstrings(tmp_path):
 def test_checker_reaches_through_name_matched_calls_only(tmp_path):
     """send から呼ばれない関数の違反は対象外（過検出しない）が、呼ばれれば検出する。"""
     files = dict(_CLEAN)
-    files["agentknock/core/box.py"] = """
+    files["wakebit/core/box.py"] = """
         class Box:
             def post(self, x):
                 return x
@@ -383,7 +383,7 @@ def test_checker_reaches_through_name_matched_calls_only(tmp_path):
     root = _make_pkg(tmp_path, files)
     _check(root)  # wake は send から到達しない -> OK
 
-    files["agentknock/core/box.py"] = """
+    files["wakebit/core/box.py"] = """
         class Box:
             def post(self, x):
                 return self.helper(x)

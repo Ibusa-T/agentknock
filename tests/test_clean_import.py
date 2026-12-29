@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-D7: Clean import verification for all distributable agentknock modules.
+D7: Clean import verification for all distributable wakebit modules.
 
 Each module declared in `pyproject.toml` (`packages` and `py-modules`) is
 imported in a fresh `python -I` isolated subprocess to verify zero implicit
@@ -98,8 +98,8 @@ def test_clean_import_without_native_cython_extension() -> None:
     """Adapter and CLI modules import via ctypes fallback when `_win_console` is absent."""
     probe = (
         "sys.modules['_win_console'] = None\n"
-        "import agentknock.adapters.agy as agy_mod\n"
-        "import agentknock.cli\n"
+        "import wakebit.adapters.agy as agy_mod\n"
+        "import wakebit.cli\n"
         "assert agy_mod._win_console is not None\n"
         "assert agy_mod._win_console._BACKEND == 'ctypes'\n"
         "assert 'pyximport' not in sys.modules\n"
@@ -114,9 +114,9 @@ def test_clean_import_without_native_cython_extension() -> None:
 @pytest.mark.parametrize(
     "module_name",
     (
-        "agentknock",
-        "agentknock.adapters._win_console_ctypes",
-        "agentknock.adapters.agy",
+        "wakebit",
+        "wakebit.adapters._win_console_ctypes",
+        "wakebit.adapters.agy",
     ),
 )
 def test_windows_specific_modules_do_not_crash_on_import_non_win32(

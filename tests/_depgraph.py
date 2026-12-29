@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-AST-based static import graph helper for agentknock dependency & packaging tests.
+AST-based static import graph helper for wakebit dependency & packaging tests.
 
 外部依存なし (Python 標準ライブラリのみ)。
 - `tests/test_dependency_graph.py` (D1〜D5)
@@ -97,9 +97,9 @@ def list_git_python_files(
 def path_to_module_name(file_path: Path, repo_root: Path = REPO_ROOT) -> str:
     """
     ファイルパスから Python モジュール名を算出する。
-    - `agentknock/__init__.py` -> `"agentknock"`
-    - `agentknock/core/__init__.py` -> `"agentknock.core"`
-    - `agentknock/core/mailbox.py` -> `"agentknock.core.mailbox"`
+    - `wakebit/__init__.py` -> `"wakebit"`
+    - `wakebit/core/__init__.py` -> `"wakebit.core"`
+    - `wakebit/core/mailbox.py` -> `"wakebit.core.mailbox"`
     - `console_injector.py` -> `"console_injector"`
     """
     rel = file_path.resolve().relative_to(repo_root.resolve())

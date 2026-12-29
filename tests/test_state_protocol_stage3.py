@@ -22,9 +22,9 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import run_op  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
-from agentknock.core import mailbox_ops as mops  # noqa: E402
-from agentknock.core.mailbox_ops import (  # noqa: E402
+from wakebit._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
+from wakebit.core import mailbox_ops as mops  # noqa: E402
+from wakebit.core.mailbox_ops import (  # noqa: E402
     ControlNotFoundError,
     claim_control,
     peek_control,
@@ -32,8 +32,8 @@ from agentknock.core.mailbox_ops import (  # noqa: E402
     quarantine_message,
     resolve_control,
 )
-from agentknock.core.registry import FileSystemAliasRegistry  # noqa: E402
-from agentknock.core.state_file import (  # noqa: E402
+from wakebit.core.registry import FileSystemAliasRegistry  # noqa: E402
+from wakebit.core.state_file import (  # noqa: E402
     publish_transition,
     read_peer_state,
     resolve_sender_candidates,
@@ -548,8 +548,8 @@ def test_control_p2_safety_readonly_ast_and_confidentiality(
                                 hits.add("open_write")
         return hits
 
-    assert _scan(REPO_ROOT / "agentknock" / "core" / "mailbox_ops.py", {"peek_control", "_scan_control_subdir"}) == set()
-    assert _scan(REPO_ROOT / "agentknock" / "core" / "state_file.py", {"resolve_sender_candidates", "check_alias_ownership"}) == set()
+    assert _scan(REPO_ROOT / "wakebit" / "core" / "mailbox_ops.py", {"peek_control", "_scan_control_subdir"}) == set()
+    assert _scan(REPO_ROOT / "wakebit" / "core" / "state_file.py", {"resolve_sender_candidates", "check_alias_ownership"}) == set()
 
 
 # ---------------------------------------------------------------------------

@@ -6,7 +6,7 @@ when the human owner is typing).
 
 Contract under test (Phase 1-B, long-pause-edge revision 2026-11-19):
 
-L0 `agentknock.adapters._win_console_ctypes`:
+L0 `wakebit.adapters._win_console_ctypes`:
     `inject_console_input_verified(
         target_pid, expected_start_time, text="進めて",
         send_enter=True, submit_delay_sec=0.08,
@@ -44,7 +44,7 @@ L0 `agentknock.adapters._win_console_ctypes`:
       - `respect_user_typing=False` → the owner's typing is not inspected; the
         nudge is still withheld unless agy's input box is showing.
 
-Adapter `agentknock.adapters.agy.AgyDeliveryAdapter`:
+Adapter `wakebit.adapters.agy.AgyDeliveryAdapter`:
     `__init__(..., respect_user_typing: bool = True)` is wired to L0 through
     `_inject`. `wake()` result sets `last_wake_detail["reason"]` to the L0
     reason (`"deferred_user_typing"` / `"user_typing_check_failed"` / etc.).
@@ -62,8 +62,8 @@ from typing import Any, Optional
 
 import pytest
 
-from agentknock.adapters import _win_console_ctypes as wc
-from agentknock.adapters.agy import AgyDeliveryAdapter
+from wakebit.adapters import _win_console_ctypes as wc
+from wakebit.adapters.agy import AgyDeliveryAdapter
 
 
 # ---------------------------------------------------------------------------
@@ -621,7 +621,7 @@ def test_adapter_last_wake_detail_reports_deferred_user_typing(monkeypatch, no_s
     monkeypatch.setattr(wc, "inject_console_input_verified", fake_verified)
     # The adapter resolves `_win_console` at import time; make sure the test
     # swap reaches it too.
-    import agentknock.adapters.agy as agy_mod
+    import wakebit.adapters.agy as agy_mod
     monkeypatch.setattr(agy_mod._win_console, "inject_console_input_verified", fake_verified)
 
     ok = adapter._inject(4242, "nudge", expected_start_time=_VALID_FT)
@@ -650,7 +650,7 @@ def test_adapter_respect_user_typing_false_passed_to_l0(monkeypatch, no_sleep):
         captured["respect_user_typing"] = respect_user_typing
         return (True, "ok", 0)
 
-    import agentknock.adapters.agy as agy_mod
+    import wakebit.adapters.agy as agy_mod
     monkeypatch.setattr(agy_mod._win_console, "inject_console_input_verified", fake_verified)
 
     ok = adapter._inject(4242, "nudge", expected_start_time=_VALID_FT)
@@ -1039,7 +1039,7 @@ def test_leading_prompt_exclusion_and_lockout_prevention(
 # § S — Phase 1-A / 1-C: fixed CLI runner `run_op.py` (status / send / ack)
 # ===========================================================================
 # Spec: the v0.4 sandbox/nudge spec §3.1 + §3.3.
-# Target module: `run_op` (lives at `agentknock/run_op.py`, i.e. the
+# Target module: `run_op` (lives at `wakebit/run_op.py`, i.e. the
 # `_TOOLS_DIR` that `tests/conftest.py` already puts on sys.path).
 #
 # Tests use a lazy fixture so that a missing `run_op.py` does NOT break
@@ -1157,7 +1157,7 @@ def test_status_lock_present_but_process_not_found_reports_ambiguous(
         seen_kwargs["same_session_only"] = same_session_only
         return None
 
-    from agentknock.adapters import _win_console_ctypes as _wc_mod
+    from wakebit.adapters import _win_console_ctypes as _wc_mod
     monkeypatch.setattr(_wc_mod, "find_process_by_lock_path", fake_find_process_by_lock_path)
 
     payload = {"action": "status", "targets": [{"alias": "qa", "target_id": _SAMPLE_AGY_UUID, "role": "QA"}]}
@@ -1193,7 +1193,7 @@ def test_status_lock_present_and_process_found_reports_alive_ok(
 
     fake_identity = (9908, (0x01DC0000 << 32) | 0xABCDEF01)
 
-    from agentknock.adapters import _win_console_ctypes as _wc_mod
+    from wakebit.adapters import _win_console_ctypes as _wc_mod
     monkeypatch.setattr(
         _wc_mod,
         "find_process_by_lock_path",
@@ -1248,9 +1248,9 @@ def fake_adapter_factory(monkeypatch, run_op_module):
     return _FakeAgyAdapter
 
 
-class _FakeAgentKnock:
+class _FakeWakebit:
     """
-    Minimal AgentKnock stand-in: captures ctor DI kwargs plus register_self /
+    Minimal Wakebit stand-in: captures ctor DI kwargs plus register_self /
     send calls, returns synthetic msg_ids. Lets run_op tests exercise routing
     (Claude vs agy) without going through the real Mailbox / FileSystemAlias-
     Registry / FileLockLivenessProbe stack (which would hit Windows MAX_PATH
@@ -1258,7 +1258,7 @@ class _FakeAgentKnock:
     messages/undelivered/.<mid>.<hex>.tmp` paths under pytest's tmp_path).
     """
 
-    instances: list["_FakeAgentKnock"] = []
+    instances: list["_FakeWakebit"] = []
 
     def __init__(self, *, mailbox=None, registry=None, probe=None):
         self.mailbox = mailbox
@@ -1266,7 +1266,7 @@ class _FakeAgentKnock:
         self.probe = probe
         self.register_calls: list[dict[str, _Any]] = []
         self.send_calls: list[dict[str, _Any]] = []
-        _FakeAgentKnock.instances.append(self)
+        _FakeWakebit.instances.append(self)
 
     def register_self(self, alias, target_id, *, role="", capabilities=None, ttl_sec=86400.0):
         self.register_calls.append(
@@ -1282,20 +1282,20 @@ class _FakeAgentKnock:
 
 
 @pytest.fixture
-def fake_agentknock_factory(monkeypatch, run_op_module):
+def fake_wakebit_factory(monkeypatch, run_op_module):
     """
-    Replace `AgentKnock` inside run_op with `_FakeAgentKnock`. run_op builds
+    Replace `Wakebit` inside run_op with `_FakeWakebit`. run_op builds
     two instances per `run_send` (one with FileLockLivenessProbe, one with
     AlwaysAliveProbe) so that each target can be routed via its appropriate
-    client; `_FakeAgentKnock.instances` collects both in construction order.
+    client; `_FakeWakebit.instances` collects both in construction order.
     """
-    _FakeAgentKnock.instances = []
-    monkeypatch.setattr(run_op_module, "AgentKnock", _FakeAgentKnock)
-    return _FakeAgentKnock
+    _FakeWakebit.instances = []
+    monkeypatch.setattr(run_op_module, "Wakebit", _FakeWakebit)
+    return _FakeWakebit
 
 
 def test_send_to_claude_id_skips_wake_mailbox_only(
-    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
+    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
     """
     Spec §3.1 (2) / (3): when `target_id` is marked as Claude, run_send must
@@ -1346,7 +1346,7 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
 
 
 def test_send_to_agy_target_invokes_wake_and_captures_last_wake_detail(
-    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
+    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
     """
     Spec §3.1 (3): when `target_id` is NOT marked as Claude, run_send must invoke
@@ -1388,7 +1388,7 @@ def test_send_to_agy_target_invokes_wake_and_captures_last_wake_detail(
 
 
 def test_send_respects_wake_false_flag_even_for_agy_target(
-    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
+    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
     """
     Spec §3.1 (2): per-target `wake: false` must suppress the CONIN$ nudge
@@ -1505,7 +1505,7 @@ def test_ack_tolerates_missing_undelivered_marker(run_op_module, fake_home):
 
 
 def test_locale_defaults_to_none_so_adapter_uses_en_default(
-    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
+    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
     """
     Spec §3.3: when neither CLI args nor payload specify a locale, run_op
@@ -1540,7 +1540,7 @@ def test_locale_defaults_to_none_so_adapter_uses_en_default(
 
 
 def test_locale_from_payload_passed_through_when_specified(
-    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
+    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
     """
     Spec §3.3: when `payload.wake_locale` / `payload.output_locale` are set,
@@ -1569,7 +1569,7 @@ def test_locale_from_payload_passed_through_when_specified(
 
 
 def test_cli_locale_arg_overrides_payload_locale(
-    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
+    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
     """
     Spec §3.3: the `run_send` entrypoint takes `cli_wake_locale` /
@@ -1613,7 +1613,7 @@ def test_cli_locale_arg_overrides_payload_locale(
 
 
 def test_locale_cli_only_passed_through(
-    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_agentknock_factory
+    monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
     """
     Spec §3.3: CLI args alone (no payload field) → adapter gets the CLI value.
@@ -1668,7 +1668,7 @@ def test_main_status_prints_json_and_returns_zero(
     # A valid lock + mocked identity so run_status gives alive=True, ok=True.
     lock_path = fake_home / ".gemini" / "antigravity-cli" / "presence" / f"{_SAMPLE_AGY_UUID}.lock"
     lock_path.write_text("", encoding="utf-8")
-    from agentknock.adapters import _win_console_ctypes as _wc_mod
+    from wakebit.adapters import _win_console_ctypes as _wc_mod
     monkeypatch.setattr(
         _wc_mod,
         "find_process_by_lock_path",
@@ -1735,7 +1735,7 @@ def test_main_unknown_action_returns_one_with_ok_false(
 
 
 def test_main_cli_locale_flags_reach_run_send_as_kwargs(
-    monkeypatch, capsys, run_op_module, fake_home, tmp_path, fake_adapter_factory, fake_agentknock_factory
+    monkeypatch, capsys, run_op_module, fake_home, tmp_path, fake_adapter_factory, fake_wakebit_factory
 ):
     """
     CLI flags `--wake-locale` / `--output-locale` must reach `run_send` as

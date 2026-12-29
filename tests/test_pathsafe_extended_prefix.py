@@ -11,8 +11,8 @@ import threading
 
 import pytest
 
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.pathsafe import ensure_within_root, require_safe_path_id
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.pathsafe import ensure_within_root, require_safe_path_id
 
 _WIN_ONLY = pytest.mark.skipif(sys.platform != "win32", reason="Windows-only extended prefix behavior")
 
@@ -308,7 +308,7 @@ def test_t3b_additional_invalid_and_device_prefixes_rejected(
 @_WIN_ONLY
 def test_t10_normalize_win_extended_prefix_unit() -> None:
     """T10 (PM9-PM15): Direct unit contract for `_normalize_win_extended_prefix`."""
-    from agentknock.core.pathsafe import _normalize_win_extended_prefix
+    from wakebit.core.pathsafe import _normalize_win_extended_prefix
 
     # Normalized standard drive and UNC (upper/lower) prefixes
     assert _normalize_win_extended_prefix(Path(r"\\?\C:\work\x")) == Path(r"C:\work\x")
@@ -334,7 +334,7 @@ def test_t10_normalize_win_extended_prefix_unit() -> None:
 
 def test_t11_normalize_noop_when_non_windows(monkeypatch: pytest.MonkeyPatch) -> None:
     """T11 (PM12): `_normalize_win_extended_prefix` returns input unchanged when `os.name != 'nt'`."""
-    from agentknock.core.pathsafe import _normalize_win_extended_prefix
+    from wakebit.core.pathsafe import _normalize_win_extended_prefix
 
     sample = Path(r"\\?\C:\x")
     monkeypatch.setattr(os, "name", "posix")

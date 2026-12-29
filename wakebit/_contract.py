@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock _contract — Frozen Protocols & Types (v0.3.0 / BR1-SPEC).
+wakebit _contract — Frozen Protocols & Types (v0.3.0 / BR1-SPEC).
 
-This module defines the frozen integration contracts for agentknock v0.3:
+This module defines the frozen integration contracts for wakebit v0.3:
 - Pure types and protocols (zero behavior, zero OS-specific imports).
 - 4 Extension Points: DeliveryAdapter, LivenessProbe, AliasRegistry, Notifier.
 - DeadLetterStore for atomic quarantine of failed messages.

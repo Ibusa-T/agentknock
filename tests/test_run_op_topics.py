@@ -19,10 +19,10 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import run_op  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME  # noqa: E402
-from agentknock.adapters import agy as agy_mod  # noqa: E402
-from agentknock.core.mailbox import Mailbox  # noqa: E402
-from agentknock.topics import TURN_LIMIT_NOTICE_TEXT  # noqa: E402
+from wakebit._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME  # noqa: E402
+from wakebit.adapters import agy as agy_mod  # noqa: E402
+from wakebit.core.mailbox import Mailbox  # noqa: E402
+from wakebit.topics import TURN_LIMIT_NOTICE_TEXT  # noqa: E402
 
 
 @pytest.fixture
@@ -218,7 +218,7 @@ def test_run_op_start_reply_e2e_limit_and_fixed_error_messages(
     assert err3["ok"] is False and err3["action"] == "reply"
     assert err3["error_type"] == "TurnLimitReached"
     expected_ja_turn_limit = (
-        "[agentknock] ターン上限に達したため、この返信は送られませんでした。"
+        "[wakebit] ターン上限に達したため、この返信は送られませんでした。"
         "この話し合いは終了です。同じ内容を、start で新しい話題にして送り直したり、"
         "send や別の宛先・別の経路で送ったりしないでください。"
         "依頼者(または上位のエージェント)に、ここまでの結果と、"
@@ -550,12 +550,12 @@ def test_run_op_cli_subprocess_start_and_legacy_send_ack_unchanged(
 
 
 _EXPECTED_REPLY_MAX_TURNS_REJECTED_JA = (
-    "[agentknock] reply では max_turns を指定できません。"
+    "[wakebit] reply では max_turns を指定できません。"
     "ターン上限は、話し合いを始めた start で決まり、返信は親から引き継ぎます。"
     "この返信は送られませんでした。max_turns を外して、reply をやり直してください。"
 )
 _EXPECTED_REPLY_MAX_TURNS_REJECTED_EN = (
-    "[agentknock] reply does not accept max_turns: the turn limit is set by start "
+    "[wakebit] reply does not accept max_turns: the turn limit is set by start "
     "and inherited by every reply. This reply was NOT sent. "
     "Remove max_turns and call reply again."
 )

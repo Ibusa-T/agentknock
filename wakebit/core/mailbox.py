@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock core.mailbox — Message Validation, Atomic Storage, & Dead-Letter Quarantine.
+wakebit core.mailbox — Message Validation, Atomic Storage, & Dead-Letter Quarantine.
 
 Implements Mailbox layer (core, zero external dependencies):
 - Sender validation and attributed title sanitization.
@@ -20,14 +20,14 @@ import time
 from typing import Any, Callable, Dict, Final, Optional, Union
 import uuid
 
-from agentknock._contract import (
+from wakebit._contract import (
     AGY_BASE_SUBDIR,
     DEAD_LETTER_DIRNAME,
     UUID_REGEX,
     DeadLetterStore,
     MessagePayload,
 )
-from agentknock.core.pathsafe import (
+from wakebit.core.pathsafe import (
     ensure_within_root,
     is_safe_path_id,
     require_safe_path_id,

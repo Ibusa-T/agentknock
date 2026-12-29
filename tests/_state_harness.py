@@ -29,18 +29,18 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import run_op  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, DEAD_LETTER_DIRNAME, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
-from agentknock.adapters import agy as agy_mod  # noqa: E402
-from agentknock.core import mailbox as mailbox_mod  # noqa: E402
-from agentknock.core import mailbox_ops as mailbox_ops_mod  # noqa: E402
-from agentknock.core import state_file as state_file_mod  # noqa: E402
-from agentknock.core.mailbox_ops import (  # noqa: E402
+from wakebit._contract import AGY_BASE_SUBDIR, DEAD_LETTER_DIRNAME, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
+from wakebit.adapters import agy as agy_mod  # noqa: E402
+from wakebit.core import mailbox as mailbox_mod  # noqa: E402
+from wakebit.core import mailbox_ops as mailbox_ops_mod  # noqa: E402
+from wakebit.core import state_file as state_file_mod  # noqa: E402
+from wakebit.core.mailbox_ops import (  # noqa: E402
     claim_control,
     count_unread,
     peek_control,
     resolve_control,
 )
-from agentknock.core.state_file import (  # noqa: E402
+from wakebit.core.state_file import (  # noqa: E402
     ALLOWED_TRANSITIONS,
     BOOTSTRAP_ALLOWED_STATES,
     NO_LEASE_STATES,

@@ -1,31 +1,31 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock.core — Zero-dependency core library (Mailbox, Registry, Probe, Notifier, Watcher).
+wakebit.core — Zero-dependency core library (Mailbox, Registry, Probe, Notifier, Watcher).
 """
-from agentknock.core.mailbox import (
+from wakebit.core.mailbox import (
     FileSystemDeadLetterStore,
     Mailbox,
     attributed_title,
     sanitize_title,
     validate_sender,
 )
-from agentknock.core.notifier import (
+from wakebit.core.notifier import (
     PollingNotifier,
     WatchdogNotifier,
     create_notifier,
 )
-from agentknock.core.probe import (
+from wakebit.core.probe import (
     AlwaysAliveProbe,
     CallableLivenessProbe,
     FileLockLivenessProbe,
 )
-from agentknock.core.registry import (
+from wakebit.core.registry import (
     FileSystemAliasRegistry,
     InMemoryAliasRegistry,
     is_valid_alias,
 )
-from agentknock.core.watcher import ResidentWatcher
+from wakebit.core.watcher import ResidentWatcher
 
 __all__ = [
     "Mailbox",

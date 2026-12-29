@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "agentknock"
+name = "wakebit"
 version = "0.6.0"
 source = { editable = "." }
 

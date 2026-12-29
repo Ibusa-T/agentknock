@@ -1,10 +1,10 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock MCP Server (stdio) & Strict Tool Schemas (v0.3.0 / BR1-SPEC).
+wakebit MCP Server (stdio) & Strict Tool Schemas (v0.3.0 / BR1-SPEC).
 
 特徴:
-- `agentknock._contract` の `ALIAS_PATTERN` と `UUID_REGEX` を直接参照。
+- `wakebit._contract` の `ALIAS_PATTERN` と `UUID_REGEX` を直接参照。
 - 公開ツール: `send`, `list_recipients`, `register_self`, `unregister_self`
 - `additionalProperties: False` と厳格キー検証により、スキーマ外のフィールドは一切渡せない。
 """
@@ -21,9 +21,9 @@ _TOOLS_ROOT = _MCP_DIR.parent
 if str(_TOOLS_ROOT) not in sys.path:
     sys.path.insert(0, str(_TOOLS_ROOT))
 
-from agentknock._contract import ALIAS_PATTERN, UUID_REGEX
-from agentknock import list_recipients, register_self, send, unregister_self
-from agentknock.core.registry import AliasConflictError
+from wakebit._contract import ALIAS_PATTERN, UUID_REGEX
+from wakebit import list_recipients, register_self, send, unregister_self
+from wakebit.core.registry import AliasConflictError
 
 MCP_TOOLS_SCHEMA: Final[tuple[Mapping[str, Any], ...]] = (
     MappingProxyType(
@@ -189,7 +189,7 @@ def run_stdio_server() -> None:
                 result = {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "agentknock", "version": "0.3.0"},
+                    "serverInfo": {"name": "wakebit", "version": "0.3.0"},
                 }
             elif method == "tools/list":
                 result = {"tools": [dict(t) for t in MCP_TOOLS_SCHEMA]}

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock.adapters.agy — Antigravity CLI (agy.exe) Delivery Adapter & Liveness Probe.
+wakebit.adapters.agy — Antigravity CLI (agy.exe) Delivery Adapter & Liveness Probe.
 
 特徴:
 - Windows カーネル API (OpenProcess ピン留め + AttachConsole + WriteConsoleInputW) を用いて非フォーカスで CONIN$ へ注入。
@@ -20,11 +20,11 @@ from types import MappingProxyType
 from typing import Any, Final, Mapping, Optional, Sequence
 
 try:
-    from agentknock.adapters import _win_console_ctypes as _win_console
+    from wakebit.adapters import _win_console_ctypes as _win_console
 except Exception:
     _win_console = None  # type: ignore[assignment]
 
-from agentknock._contract import (
+from wakebit._contract import (
     AGY_BASE_SUBDIR,
     UUID_REGEX,
     Capabilities,

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock.topics — Turn Limit & Topic Tree Coordinator.
+wakebit.topics — Turn Limit & Topic Tree Coordinator.
 
 Implements:
 - Per-topic tree metadata (`chain`) stored directly inside message JSON files.
@@ -25,10 +25,10 @@ import time
 from typing import Any, Callable, Final, Mapping, Optional, Sequence
 import uuid
 
-from agentknock._contract import AliasRegistry, LivenessProbe
-from agentknock.core.mailbox import Mailbox, validate_content, validate_sender
-from agentknock.core.pathsafe import is_safe_path_id
-from agentknock.core.registry import _parse_iso_utc, is_valid_alias
+from wakebit._contract import AliasRegistry, LivenessProbe
+from wakebit.core.mailbox import Mailbox, validate_content, validate_sender
+from wakebit.core.pathsafe import is_safe_path_id
+from wakebit.core.registry import _parse_iso_utc, is_valid_alias
 
 DEFAULT_MAX_TURNS: Final[int] = 50
 TURN_LIMIT_NOTICE_TEXT: Final[str] = (

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock.adapters.callback — CallbackDeliveryAdapter (Core Default Adapter).
+wakebit.adapters.callback — CallbackDeliveryAdapter (Core Default Adapter).
 
 特徴:
 - Python コールバック関数を叩いてメッセージ着信を通知する汎用アダプタ（標準ライブラリのみ・外部依存ゼロ）。
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-from agentknock._contract import Capabilities, DeliveryAdapter
+from wakebit._contract import Capabilities, DeliveryAdapter
 
 
 class CallbackDeliveryAdapter(DeliveryAdapter):

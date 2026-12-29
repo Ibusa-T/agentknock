@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock core.mailbox_ops — Mailbox & Control helper operations.
+wakebit core.mailbox_ops — Mailbox & Control helper operations.
 
 All functions require explicit directory arguments (`brain_dir`, `control_dir`)
 and never reference environment-specific home directories or delivery adapters (R2).
@@ -16,13 +16,13 @@ import stat
 from typing import Any, Callable, Collection, Final, Mapping, Optional, Sequence
 import uuid
 
-from agentknock._contract import DEAD_LETTER_DIRNAME
-from agentknock.core.pathsafe import (
+from wakebit._contract import DEAD_LETTER_DIRNAME
+from wakebit.core.pathsafe import (
     ensure_within_root,
     is_safe_path_id,
     require_safe_path_id,
 )
-from agentknock.core.registry import _parse_iso_utc, is_valid_alias
+from wakebit.core.registry import _parse_iso_utc, is_valid_alias
 
 DEFAULT_UNREAD_SCAN_LIMIT: Final[int] = 1000
 QUARANTINE_REASONS: Final[frozenset[str]] = frozenset(

@@ -8,9 +8,9 @@ import uuid
 
 import pytest
 
-from agentknock import cli as cli_mod
-from agentknock.core.mailbox import FileSystemDeadLetterStore, validate_sender
-from agentknock.core.registry import is_valid_alias
+from wakebit import cli as cli_mod
+from wakebit.core.mailbox import FileSystemDeadLetterStore, validate_sender
+from wakebit.core.registry import is_valid_alias
 
 
 def test_alias_and_sender_reject_nl() -> None:

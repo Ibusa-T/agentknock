@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The shipped runner (`agentknock.ops`) and the thin entry points around it."""
+"""The shipped runner (`wakebit.ops`) and the thin entry points around it."""
 from __future__ import annotations
 
 import json
@@ -32,7 +32,7 @@ def _payload(tmp_path: Path, payload: object) -> str:
 def test_run_op_is_the_ops_module():
     """Patching `run_op.<name>` must keep reaching the code that runs."""
     import run_op
-    from agentknock import ops
+    from wakebit import ops
 
     assert run_op is ops
 
@@ -67,7 +67,7 @@ def test_run_op_help_keeps_its_name(tmp_path):
 def test_op_matches_run_op(tmp_path, payload):
     path = _payload(tmp_path, payload)
     old = _run(["run_op.py", "--payload", path], tmp_path)
-    new = _run(["-m", "agentknock", "op", "--payload", path], tmp_path)
+    new = _run(["-m", "wakebit", "op", "--payload", path], tmp_path)
     assert old.stdout.strip()
     assert (new.returncode, new.stdout) == (old.returncode, old.stdout)
 
@@ -75,7 +75,7 @@ def test_op_matches_run_op(tmp_path, payload):
 def test_op_prints_utf8_when_piped_on_cp932(tmp_path):
     path = _payload(tmp_path, {"action": "絵文字🦀"})
     proc = _run(
-        ["-m", "agentknock", "op", "--payload", path], tmp_path, PYTHONIOENCODING="cp932"
+        ["-m", "wakebit", "op", "--payload", path], tmp_path, PYTHONIOENCODING="cp932"
     )
     assert proc.returncode == 1
     assert json.loads(proc.stdout.decode("utf-8"))["action"] == "絵文字🦀"
@@ -99,7 +99,7 @@ def test_op_passes_the_output_locale(tmp_path):
         },
     )
     proc = _run(
-        ["-m", "agentknock", "op", "--payload", path, "--output-locale", "ja"], tmp_path
+        ["-m", "wakebit", "op", "--payload", path, "--output-locale", "ja"], tmp_path
     )
     out = json.loads(proc.stdout.decode("utf-8"))
     assert out["error_type"] == "alias_conflict"
@@ -107,11 +107,11 @@ def test_op_passes_the_output_locale(tmp_path):
 
 
 def test_op_without_payload_exits_2(tmp_path):
-    proc = _run(["-m", "agentknock", "op"], tmp_path)
+    proc = _run(["-m", "wakebit", "op"], tmp_path)
     assert proc.returncode == 2
     assert proc.stdout == b""
 
 
 def test_console_script_is_declared():
     text = (ROOT / "pyproject.toml").read_text("utf-8")
-    assert '[project.scripts]\nagentknock = "agentknock.cli:main"\n' in text
+    assert '[project.scripts]\nwakebit = "wakebit.cli:main"\n' in text

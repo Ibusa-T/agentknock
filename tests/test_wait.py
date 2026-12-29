@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-Tests (a)-(k) for read-only `agentknock.core.wait` and `python -m agentknock wait`.
+Tests (a)-(k) for read-only `wakebit.core.wait` and `python -m wakebit wait`.
 """
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ import uuid
 
 import pytest
 
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.wait import WaitUsageError, list_unread, wait_for_unread
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.wait import WaitUsageError, list_unread, wait_for_unread
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -33,7 +33,7 @@ def _run_wait_cli(
     if env:
         merged_env.update(env)
     return subprocess.run(
-        [sys.executable, "-m", "agentknock", "wait", *args],
+        [sys.executable, "-m", "wakebit", "wait", *args],
         cwd=str(REPO_ROOT),
         env=merged_env,
         capture_output=True,
@@ -100,7 +100,7 @@ def test_b_wakes_when_message_arrives_during_wait(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """(b) Deterministically posts m1 after pre-check and m2 during coalesce window."""
-    import agentknock.core.wait as wait_mod
+    import wakebit.core.wait as wait_mod
 
     brain_dir = tmp_path / "brain"
     mailbox = Mailbox(root_dir=brain_dir)
@@ -403,7 +403,7 @@ def test_g2_reparse_attribute_bit_and_fail_closed_guard(
     """Verify FILE_ATTRIBUTE_REPARSE_POINT detection logic fails closed even without OS symlink privileges."""
     import stat as _stat
     from types import SimpleNamespace
-    import agentknock.core.wait as wait_mod
+    import wakebit.core.wait as wait_mod
 
     brain_dir = tmp_path / "brain"
     target_id = str(uuid.uuid4())
@@ -486,11 +486,11 @@ def test_j_usage_errors_return_exit_code_2(tmp_path: Path, bad_args: list[str]) 
 
 
 def test_k_existing_run_op_actions_and_watch_help_unchanged() -> None:
-    """(k) `agentknock.ops` actions remain unchanged and `agentknock watch --help` stays unchanged."""
-    ops_path = REPO_ROOT / "agentknock" / "ops.py"
+    """(k) `wakebit.ops` actions remain unchanged and `wakebit watch --help` stays unchanged."""
+    ops_path = REPO_ROOT / "wakebit" / "ops.py"
     tree = ast.parse(ops_path.read_text(encoding="utf-8"), filename=str(ops_path))
 
-    # Collect string literals compared to `action == "..."` in agentknock/ops.py
+    # Collect string literals compared to `action == "..."` in wakebit/ops.py
     actions: set[str] = set()
     for node in ast.walk(tree):
         if (
@@ -510,7 +510,7 @@ def test_k_existing_run_op_actions_and_watch_help_unchanged() -> None:
     assert "wait" not in actions
 
     watch_help = subprocess.run(
-        [sys.executable, "-m", "agentknock", "watch", "--help"],
+        [sys.executable, "-m", "wakebit", "watch", "--help"],
         cwd=str(REPO_ROOT),
         capture_output=True,
         text=True,
@@ -547,9 +547,12 @@ def test_k_existing_run_op_actions_and_watch_help_unchanged() -> None:
         check=False,
     )
     if main_cli.returncode == 0:
+        main_src = main_cli.stdout.replace("from agentknock", "from wakebit").replace(
+            'prog="agentknock"', 'prog="wakebit"'
+        )
         probe = (
             "import contextlib, io, types\n"
-            f"src = {main_cli.stdout!r}\n"
+            f"src = {main_src!r}\n"
             "mod = types.ModuleType('main_cli')\n"
             "exec(compile(src, 'main:agentknock/cli.py', 'exec'), mod.__dict__)\n"
             "buf = io.StringIO()\n"
@@ -578,8 +581,8 @@ def test_l_coalesce_race_acked_returns_to_wait_and_handles_timeout_or_new_mail(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """(3a) If unread mail is acked during 0.5s coalesce, discard empty snapshot and keep waiting."""
-    from agentknock.core.mailbox_ops import ack_messages
-    import agentknock.core.wait as wait_mod
+    from wakebit.core.mailbox_ops import ack_messages
+    import wakebit.core.wait as wait_mod
 
     brain_dir = tmp_path / "brain"
     mailbox = Mailbox(root_dir=brain_dir)
@@ -656,7 +659,7 @@ def test_m_max_scan_skips_read_and_ignored_entries_and_hard_limit_fails_closed(
 ) -> None:
     """(3c) Read/--ignore markers >1000 don't hide unread mail regardless of scandir order; hard entry limit fails closed."""
     import contextlib
-    import agentknock.core.wait as wait_mod
+    import wakebit.core.wait as wait_mod
 
     brain_dir = tmp_path / "brain"
     mailbox = Mailbox(root_dir=brain_dir)
@@ -729,7 +732,7 @@ def test_n_unregistered_alias_warns_to_stderr_only_while_uuid_and_registered_sil
     tmp_path: Path,
 ) -> None:
     """(3e) Unregistered alias prints 1-line warning to stderr while keeping 1-line JSON stdout; UUID/registered stay silent."""
-    from agentknock.core.registry import FileSystemAliasRegistry
+    from wakebit.core.registry import FileSystemAliasRegistry
 
     home_dir = tmp_path / "home"
     brain_dir = tmp_path / "brain"
@@ -821,9 +824,9 @@ def test_o_untrusted_fields_title_warning_in_mail_and_help_but_not_timeout(
     assert "title" not in res_no_title["unread"][0]
     assert "untrusted_fields" not in res_no_title
 
-    # `agentknock wait --help` documents that title is sender-supplied display text, not a command
+    # `wakebit wait --help` documents that title is sender-supplied display text, not a command
     wait_help = subprocess.run(
-        [sys.executable, "-m", "agentknock", "wait", "--help"],
+        [sys.executable, "-m", "wakebit", "wait", "--help"],
         cwd=str(REPO_ROOT),
         capture_output=True,
         text=True,

@@ -1,12 +1,12 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock CLI & Resident Watch Daemon Runtime (RT1 Implementation).
+wakebit CLI & Resident Watch Daemon Runtime (RT1 Implementation).
 
 Provides:
-- `agentknock op --payload <file>`: One operation from a JSON file (see `agentknock.ops`).
-- `agentknock wait --target <id>`: Block read-only until unread mail arrives, then print one JSON line.
-- `python -m agentknock watch`: Resident background daemon for receiving messages.
+- `wakebit op --payload <file>`: One operation from a JSON file (see `wakebit.ops`).
+- `wakebit wait --target <id>`: Block read-only until unread mail arrives, then print one JSON line.
+- `python -m wakebit watch`: Resident background daemon for receiving messages.
 - Subscribes `create_notifier()` to target mailbox `undelivered/` directory.
 - Dispatches via `ResidentWatcher.enqueue` -> `DeliveryAdapter.wake`.
 - R-M1: Supports external process non-destructive marker lifecycle.
@@ -24,26 +24,26 @@ import threading
 import time
 from typing import Callable, Literal, Optional
 
-from agentknock import ops
-from agentknock._contract import (
+from wakebit import ops
+from wakebit._contract import (
     AGY_BASE_SUBDIR,
     UUID_REGEX,
     DeliveryAdapter,
     Notifier,
 )
-from agentknock.adapters.agy import AgyDeliveryAdapter
-from agentknock.adapters.callback import CallbackDeliveryAdapter
-from agentknock.adapters.outbox import OutboxDeliveryAdapter
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.notifier import create_notifier
-from agentknock.core.registry import FileSystemAliasRegistry, is_valid_alias
-from agentknock.core.wait import (
+from wakebit.adapters.agy import AgyDeliveryAdapter
+from wakebit.adapters.callback import CallbackDeliveryAdapter
+from wakebit.adapters.outbox import OutboxDeliveryAdapter
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.notifier import create_notifier
+from wakebit.core.registry import FileSystemAliasRegistry, is_valid_alias
+from wakebit.core.wait import (
     DEFAULT_WAIT_INTERVAL_SEC,
     DEFAULT_WAIT_TIMEOUT_SEC,
     WaitUsageError,
     wait_for_unread,
 )
-from agentknock.core.watcher import ResidentWatcher
+from wakebit.core.watcher import ResidentWatcher
 
 
 class WatchDaemon:
@@ -215,8 +215,8 @@ def run_watch_daemon(
 
 def main(argv: Optional[list[str]] = None) -> Optional[int]:
     parser = argparse.ArgumentParser(
-        prog="agentknock",
-        description="agentknock - Focus-free CLI Agent Transport & Resident Watch Daemon",
+        prog="wakebit",
+        description="wakebit - Focus-free CLI Agent Transport & Resident Watch Daemon",
     )
     subparsers = parser.add_subparsers(dest="subcommand", help="Subcommand to execute")
 
@@ -330,7 +330,7 @@ def main(argv: Optional[list[str]] = None) -> Optional[int]:
     if args.subcommand == "op":
         return ops.run_from_args(args)
     if args.subcommand == "watch":
-        print(f"Starting agentknock resident watch daemon (adapter={args.adapter}, target={args.target})...")
+        print(f"Starting wakebit resident watch daemon (adapter={args.adapter}, target={args.target})...")
         run_watch_daemon(
             target=args.target,
             adapter_type=args.adapter,

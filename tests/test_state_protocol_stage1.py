@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Stage 1 tests for agentknock state protocol and golden backward-compatibility."""
+"""Stage 1 tests for wakebit state protocol and golden backward-compatibility."""
 from __future__ import annotations
 
 import ast
@@ -23,17 +23,17 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import run_op  # noqa: E402
-from agentknock._contract import (  # noqa: E402
+from wakebit._contract import (  # noqa: E402
     AGY_BASE_SUBDIR,
     DEAD_LETTER_DIRNAME,
     REGISTRY_DIRNAME,
     UUID_REGEX,
 )
-from agentknock.adapters import agy as agy_mod  # noqa: E402
-from agentknock.core import mailbox_ops, state_file as state_file_mod  # noqa: E402
-from agentknock.core.mailbox import Mailbox  # noqa: E402
-from agentknock.core.registry import FileSystemAliasRegistry  # noqa: E402
-from agentknock.core.state_file import (  # noqa: E402
+from wakebit.adapters import agy as agy_mod  # noqa: E402
+from wakebit.core import mailbox_ops, state_file as state_file_mod  # noqa: E402
+from wakebit.core.mailbox import Mailbox  # noqa: E402
+from wakebit.core.registry import FileSystemAliasRegistry  # noqa: E402
+from wakebit.core.state_file import (  # noqa: E402
     ALLOWED_TRANSITIONS,
     StateProtocolError,
     VALID_STATES,
@@ -41,7 +41,7 @@ from agentknock.core.state_file import (  # noqa: E402
     read_peer_state,
     touch_state,
 )
-from agentknock.testing import assert_send_closure_cannot_reach  # noqa: E402
+from wakebit.testing import assert_send_closure_cannot_reach  # noqa: E402
 
 
 _AGY_CID = "11111111-2222-4333-8444-555555555555"
@@ -1034,14 +1034,14 @@ def test_ast_readonly_write_failure_and_r2_isolation(
 
     assert (
         _scan_func(
-            REPO_ROOT / "agentknock" / "core" / "state_file.py",
+            REPO_ROOT / "wakebit" / "core" / "state_file.py",
             {"read_peer_state", "_parse_and_classify"},
         )
         == set()
     )
     assert (
         _scan_func(
-            REPO_ROOT / "agentknock" / "core" / "mailbox_ops.py",
+            REPO_ROOT / "wakebit" / "core" / "mailbox_ops.py",
             {"count_unread", "_is_reparse_or_symlink", "_reject_links_along_path"},
         )
         == set()
@@ -1074,13 +1074,13 @@ def test_ast_readonly_write_failure_and_r2_isolation(
 
     # R2: core send closure never touches adapters, _win_console, state_file, or mailbox_ops
     closure = assert_send_closure_cannot_reach(
-        REPO_ROOT / "agentknock" / "__init__.py",
+        REPO_ROOT / "wakebit" / "__init__.py",
         "send",
         package_root=REPO_ROOT,
-        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+        extra_roots=(("send", "Wakebit"), ("post", "Mailbox")),
     )
-    assert "agentknock.core.state_file" not in closure
-    assert "agentknock.core.mailbox_ops" not in closure
+    assert "wakebit.core.state_file" not in closure
+    assert "wakebit.core.mailbox_ops" not in closure
 
 
 

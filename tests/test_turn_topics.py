@@ -15,12 +15,12 @@ import uuid
 
 import pytest
 
-from agentknock import AgentKnock
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.probe import AlwaysAliveProbe, CallableLivenessProbe
-from agentknock.core.registry import FileSystemAliasRegistry, InMemoryAliasRegistry
-import agentknock.topics as topics_mod
-from agentknock.topics import (
+from wakebit import Wakebit
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe, CallableLivenessProbe
+from wakebit.core.registry import FileSystemAliasRegistry, InMemoryAliasRegistry
+import wakebit.topics as topics_mod
+from wakebit.topics import (
     DEFAULT_MAX_TURNS,
     ReplyToNotice,
     TURN_LIMIT_NOTICE_TEXT,
@@ -75,7 +75,7 @@ class _Env:
                 return val
             return topics_mod.default_short_generator()
 
-        self.client = AgentKnock(
+        self.client = Wakebit(
             mailbox=self.mailbox,
             registry=self.registry,
             probe=self.probe,
@@ -931,7 +931,7 @@ def test_17_answered_id_markers(tmp_path: Path) -> None:
     # Frozen identical timestamp: new message ID is still detected as unanswered
     frozen = datetime(2026, 12, 24, 2, 0, 0, tzinfo=timezone.utc)
     env_b = _Env(tmp_path / "part_b")
-    env_b.client = AgentKnock(
+    env_b.client = Wakebit(
         mailbox=env_b.mailbox,
         registry=env_b.registry,
         probe=env_b.probe,

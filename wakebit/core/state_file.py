@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock core.state_file — Per-alias State File Protocol Subroutines.
+wakebit core.state_file — Per-alias State File Protocol Subroutines.
 
 Implements the 8-state transition table (T1..T10 + internal T6b), Rewrite
 two-phase publishing, atomic `os.replace` writes, fail-closed read
@@ -23,13 +23,13 @@ import time
 from typing import Any, Callable, Collection, Final, Optional, Sequence
 import uuid
 
-from agentknock.core.mailbox_ops import count_unread, peek_control
-from agentknock.core.pathsafe import (
+from wakebit.core.mailbox_ops import count_unread, peek_control
+from wakebit.core.pathsafe import (
     ensure_within_root,
     is_safe_path_id,
     require_safe_path_id,
 )
-from agentknock.core.registry import (
+from wakebit.core.registry import (
     AliasConflictError,
     FileSystemAliasRegistry,
     _parse_iso_utc,

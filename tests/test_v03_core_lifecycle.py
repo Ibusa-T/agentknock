@@ -1,5 +1,5 @@
 """
-Unit tests for agentknock v0.3 Core & Lifecycle (T-A and T-B).
+Unit tests for wakebit v0.3 Core & Lifecycle (T-A and T-B).
 
 Verifies acceptance criteria:
 1. Pure Python core tests pass without _win_console.
@@ -21,29 +21,29 @@ import uuid
 
 import pytest
 
-from agentknock._contract import Capabilities, DeliveryAdapter
-from agentknock.core.mailbox import (
+from wakebit._contract import Capabilities, DeliveryAdapter
+from wakebit.core.mailbox import (
     FileSystemDeadLetterStore,
     Mailbox,
     attributed_title,
     sanitize_title,
     validate_sender,
 )
-from agentknock.core.notifier import (
+from wakebit.core.notifier import (
     PollingNotifier,
     create_notifier,
 )
-from agentknock.core.probe import (
+from wakebit.core.probe import (
     AlwaysAliveProbe,
     CallableLivenessProbe,
     FileLockLivenessProbe,
 )
-from agentknock.core.registry import (
+from wakebit.core.registry import (
     FileSystemAliasRegistry,
     InMemoryAliasRegistry,
     is_valid_alias,
 )
-from agentknock.core.watcher import ResidentWatcher
+from wakebit.core.watcher import ResidentWatcher
 
 
 # -----------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock.testing — R2 Verification Testing Utilities (B1 仕様).
+wakebit.testing — R2 Verification Testing Utilities (B1 仕様).
 
 アダプタ作者およびコア開発者が、send() の AST コールグラフが
 禁止シンボル (CONIN$, AttachConsole, _adapter, _win_console 等) に
@@ -84,9 +84,9 @@ def assert_send_cannot_reach(
 ) -> None:
     """
     【浅い検査】対象関数「自身の本文のみ」を検査する（呼び出し先は辿らない）。
-    薄い委譲ラッパー（例: `agentknock.send` → `_default_client.send`）に対しては
+    薄い委譲ラッパー（例: `wakebit.send` → `_default_client.send`）に対しては
     実装本体を検査しないため、実装系の保証には `assert_send_closure_cannot_reach` を使うこと。
-    entry_class を指定すると、そのクラス内メソッド（例: AgentKnock.send）を検査する。
+    entry_class を指定すると、そのクラス内メソッド（例: Wakebit.send）を検査する。
 
     指定ファイルの entry_func_name の AST を静的解析し、
     1. forbidden_symbols への関数呼び出し・属性アクセス・import が存在しないこと
@@ -282,7 +282,7 @@ def _module_level_nodes(tree: ast.Module) -> list[ast.AST]:
 def _resolve_package_module(
     package_root: Path, dotted: str
 ) -> list[Path]:
-    """`agentknock.core.mailbox` -> 親パッケージの __init__.py とモジュールファイルの一覧（存在するもの）。"""
+    """`wakebit.core.mailbox` -> 親パッケージの __init__.py とモジュールファイルの一覧（存在するもの）。"""
     parts = dotted.split(".")
     found: list[Path] = []
     cur = package_root
@@ -305,7 +305,7 @@ def _module_name_of(package_root: Path, path: Path) -> str:
 
 
 def _imports_of(tree: ast.Module, module_name: str, is_pkg: bool) -> list[str]:
-    """tree が import する agentknock.* の絶対モジュール名一覧（相対 import を解決）。"""
+    """tree が import する wakebit.* の絶対モジュール名一覧（相対 import を解決）。"""
     base_parts = module_name.split(".") if is_pkg else module_name.split(".")[:-1]
     result: list[str] = []
     for n in ast.walk(tree):
@@ -322,7 +322,7 @@ def _imports_of(tree: ast.Module, module_name: str, is_pkg: bool) -> list[str]:
                 result.append(mod)
                 for alias in n.names:  # `from pkg import submodule`
                     result.append(f"{mod}.{alias.name}")
-    return [m for m in result if m.split(".")[0] == "agentknock"]
+    return [m for m in result if m.split(".")[0] == "wakebit"]
 
 
 def assert_send_closure_cannot_reach(
@@ -337,7 +337,7 @@ def assert_send_closure_cannot_reach(
     """
     R2 推移閉包検査: entry 関数を根に、次を検査する（違反時 AssertionError, fail-closed）。
 
-    1. module_path から import で辿れる agentknock.* の全モジュール（親パッケージの
+    1. module_path から import で辿れる wakebit.* の全モジュール（親パッケージの
        __init__ を含む）の「import 時に実行される部分」が禁止シンボル/動的 import に触れない。
     2. entry 関数本体、およびそこから（名前一致で）到達しうる関数・メソッド
        （閉包内モジュールで同名の def / クラス名なら __init__）の本体が、禁止シンボル

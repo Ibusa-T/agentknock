@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock core.registry — Opt-in Discovery Registry (A3 / R1 Invariant).
+wakebit core.registry — Opt-in Discovery Registry (A3 / R1 Invariant).
 
 Implements AliasRegistry:
 - FileSystemAliasRegistry: Filesystem-backed opt-in self-advertisement registry.
@@ -20,7 +20,7 @@ import threading
 from typing import Final, Optional
 import uuid
 
-from agentknock._contract import (
+from wakebit._contract import (
     AGY_BASE_SUBDIR,
     ALIAS_PATTERN,
     REGISTRY_DIRNAME,
@@ -31,7 +31,7 @@ from agentknock._contract import (
     Recipient,
     RegistryEntry,
 )
-from agentknock.core.pathsafe import is_safe_path_id, require_safe_path_id
+from wakebit.core.pathsafe import is_safe_path_id, require_safe_path_id
 
 _ALIAS_RE: Final[re.Pattern[str]] = re.compile(ALIAS_PATTERN)
 _UUID_RE: Final[re.Pattern[str]] = re.compile(UUID_REGEX, re.IGNORECASE)

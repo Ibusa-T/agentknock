@@ -19,8 +19,8 @@ import uuid
 
 import pytest
 
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.watcher import ResidentWatcher
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.watcher import ResidentWatcher
 
 BUSY = ["not_at_input_prompt", "deferred_user_typing"]
 
@@ -244,11 +244,11 @@ def test_command_line_output_survives_a_japanese_code_page(tmp_path, args):
     env = {**os.environ, "PYTHONIOENCODING": "cp932", "PYTHONUTF8": "0"}
     env["USERPROFILE"] = env["HOME"] = str(tmp_path)
     proc = subprocess.run(
-        [sys.executable, "-m", "agentknock", *args],
+        [sys.executable, "-m", "wakebit", *args],
         cwd=Path(__file__).resolve().parent.parent,
         env=env,
         capture_output=True,
         timeout=30,
     )
     assert b"UnicodeEncodeError" not in proc.stderr
-    assert b"agentknock" in proc.stdout
+    assert b"wakebit" in proc.stdout

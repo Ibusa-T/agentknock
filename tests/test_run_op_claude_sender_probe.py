@@ -17,11 +17,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import run_op  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, LivenessProbe, REGISTRY_DIRNAME  # noqa: E402
-from agentknock.adapters import agy as agy_mod  # noqa: E402
-from agentknock.core.mailbox import Mailbox  # noqa: E402
-from agentknock.core.probe import AlwaysAliveProbe  # noqa: E402
-from agentknock.core.registry import FileSystemAliasRegistry  # noqa: E402
+from wakebit._contract import AGY_BASE_SUBDIR, LivenessProbe, REGISTRY_DIRNAME  # noqa: E402
+from wakebit.adapters import agy as agy_mod  # noqa: E402
+from wakebit.core.mailbox import Mailbox  # noqa: E402
+from wakebit.core.probe import AlwaysAliveProbe  # noqa: E402
+from wakebit.core.registry import FileSystemAliasRegistry  # noqa: E402
 
 _TEST_CLAUDE_ID = "00000000-0000-4000-8000-0000000000c1"
 _TEST_GEMINI_A_ID = "00000000-0000-4000-8000-0000000000a1"

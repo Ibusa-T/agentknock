@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from agentknock.adapters import _win_console_ctypes as wc
+from wakebit.adapters import _win_console_ctypes as wc
 
 
 def resolve_process_start_time(target_pid: int) -> tuple[int, str | None]:

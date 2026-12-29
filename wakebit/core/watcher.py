@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock core.watcher — Resident Watcher with In-Memory Cooldown & Safe Marker Lifecycle.
+wakebit core.watcher — Resident Watcher with In-Memory Cooldown & Safe Marker Lifecycle.
 
 Implements R-M1〜R-M4 Lifecycle Invariants:
 - R-M1: If `adapter.consumes_marker_on_wake == False`, Watcher NEVER unlinks
@@ -30,13 +30,13 @@ import threading
 import time
 from typing import Any, Callable, Dict, NamedTuple, Optional, Set
 
-from agentknock._contract import (
+from wakebit._contract import (
     AGY_BASE_SUBDIR,
     DeliveryAdapter,
     Notifier,
 )
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.pathsafe import is_safe_path_id
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.pathsafe import is_safe_path_id
 
 # `last_wake_detail["reason"]` values that mean the agent is alive but its owner has
 # to finish something first: answer a question on screen, or stop typing.
@@ -102,7 +102,7 @@ class ResidentWatcher:
             self._running = True
             self._worker_thread = threading.Thread(
                 target=self._worker_loop,
-                name="agentknock-watcher-worker",
+                name="wakebit-watcher-worker",
                 daemon=True,
             )
             self._worker_thread.start()

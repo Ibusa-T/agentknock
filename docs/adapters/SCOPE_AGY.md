@@ -3,7 +3,7 @@
 **English** | [日本語](#日本語)
 
 This document is the scope contract (**B4**) of the reference adapter
-`agentknock.adapters.agy.AgyDeliveryAdapter`. It states explicitly what the
+`wakebit.adapters.agy.AgyDeliveryAdapter`. It states explicitly what the
 adapter supports, what it does not, and why — so users and audit reviewers can
 tell by reading alone whether their setup is in scope, without diagnosing
 "mysteriously flaky" behavior.
@@ -16,14 +16,14 @@ adapter.
 
 ## Install form
 
-Opt-in extra: `pip install "agentknock[win32]"`. Uses the native Cython
+Opt-in extra: `pip install "wakebit[win32]"`. Uses the native Cython
 extension (`_win_console.pyd`) when built, and **since v0.3.1 ships an integrated
-pure-Python `ctypes` fallback (`agentknock.adapters._win_console_ctypes`)** inside
+pure-Python `ctypes` fallback (`wakebit.adapters._win_console_ctypes`)** inside
 the package alongside `AgyLockLivenessProbe` (without runtime `pyximport` or a root
 `_win_console.py` shim), so the adapter runs out-of-the-box even without a C
 compiler or `.pyd` binary. If neither `_win_console` backend is available,
 `AgyLockLivenessProbe.is_alive()` returns `False` (fail-closed) rather than
-assuming lock presence alone indicates liveness. **The agentknock core is not
+assuming lock presence alone indicates liveness. **The wakebit core is not
 touched by this extra** — installing it only *adds* the agy adapter; removing it
 does not break anything else.
 
@@ -103,7 +103,7 @@ AgyDeliveryAdapter(wake_locale="ja", output_locale="ja")
 Resolution order (sender input is never consulted):
 
 1. `CONINJECT_WAKE_LOCALE` / `CONINJECT_OUTPUT_LOCALE` / `CONINJECT_LOCALE`
-   (read directly by `agentknock/adapters/agy.py`)
+   (read directly by `wakebit/adapters/agy.py`)
 2. Constructor arguments (`wake_locale=`, `output_locale=`)
 3. `"en"` — fail-closed on any unknown or invalid value.
 
@@ -111,18 +111,18 @@ Supported locales: `en, ja, zh, ko, es, fr, de`.
 
 ## R2 test (B1 / S1)
 
-Enforced by `agentknock.testing.assert_send_cannot_reach(..., entry_class=...)`, `assert_send_closure_cannot_reach`, and `DEFAULT_FORBIDDEN_SYMBOLS` across `tests/test_t_c_adapters.py::test_b1_assert_send_cannot_reach_passes`, `tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`, and `tests/test_v031_toctou_security.py::test_r2_forbidden_symbols_include_v031_toctou_symbols` (`assert_send_closure_cannot_reach` inspects import closures of `agentknock.*` and name-matched call targets; intentional receiver-side wake runners such as `run_op.run_send` remain outside the send closure):
+Enforced by `wakebit.testing.assert_send_cannot_reach(..., entry_class=...)`, `assert_send_closure_cannot_reach`, and `DEFAULT_FORBIDDEN_SYMBOLS` across `tests/test_t_c_adapters.py::test_b1_assert_send_cannot_reach_passes`, `tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`, and `tests/test_v031_toctou_security.py::test_r2_forbidden_symbols_include_v031_toctou_symbols` (`assert_send_closure_cannot_reach` inspects import closures of `wakebit.*` and name-matched call targets; intentional receiver-side wake runners such as `run_op.run_send` remain outside the send closure):
 
 ```python
 from pathlib import Path
-from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
+from wakebit.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
 
 def test_r2_send_cannot_reach_agy_adapter():
     assert_send_closure_cannot_reach(
-        Path("agentknock/__init__.py"),
+        Path("wakebit/__init__.py"),
         entry_func_name="send",
         package_root=Path("."),
-        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+        extra_roots=(("send", "Wakebit"), ("post", "Mailbox")),
         forbidden_symbols=DEFAULT_FORBIDDEN_SYMBOLS | frozenset({
             "AgyDeliveryAdapter",
         }),
@@ -157,13 +157,13 @@ Win32 territory is an R2 violation by construction.
 
 ## 日本語
 
-本ドキュメントはリファレンスアダプタ `agentknock.adapters.agy.AgyDeliveryAdapter` の scope contract（**B4**）です。アダプタが何をサポートし、何を*しない*のか、そしてその理由を明示することで、利用者・監査レビュー者がドキュメントを読むだけで「自分の環境が scope 内か」を判別でき、"なぜか不安定" な挙動を解析せずに済むことを目的とします。
+本ドキュメントはリファレンスアダプタ `wakebit.adapters.agy.AgyDeliveryAdapter` の scope contract（**B4**）です。アダプタが何をサポートし、何を*しない*のか、そしてその理由を明示することで、利用者・監査レビュー者がドキュメントを読むだけで「自分の環境が scope 内か」を判別でき、"なぜか不安定" な挙動を解析せずに済むことを目的とします。
 
 すべてのアダプタ作者は、自身のアダプタの隣にこの形式のドキュメントを公開します（`ADAPTER_AUTHORING.md` 参照）。本ファイルは agy アダプタ版です。
 
 ### インストール形態
 
-opt-in extra: `pip install "agentknock[win32]"`。ネイティブ Cython 拡張（`_win_console.pyd`）が利用可能な場合は優先ロードし、未コンパイル環境向けに pure-Python `ctypes` フォールバック（`agentknock/adapters/_win_console_ctypes.py`）と `AgyLockLivenessProbe`（Win32 バックエンド無効時や検証不能時は `False` に fail-closed）を組み込んでいます。**agentknock の core はこの extra によって一切変化しません**——インストールは agy アダプタを*追加*するだけで、アンインストールしても他に影響しません。
+opt-in extra: `pip install "wakebit[win32]"`。ネイティブ Cython 拡張（`_win_console.pyd`）が利用可能な場合は優先ロードし、未コンパイル環境向けに pure-Python `ctypes` フォールバック（`wakebit/adapters/_win_console_ctypes.py`）と `AgyLockLivenessProbe`（Win32 バックエンド無効時や検証不能時は `False` に fail-closed）を組み込んでいます。**wakebit の core はこの extra によって一切変化しません**——インストールは agy アダプタを*追加*するだけで、アンインストールしても他に影響しません。
 
 ### Capability 宣言
 
@@ -220,7 +220,7 @@ AgyDeliveryAdapter(wake_locale="ja", output_locale="ja")
 解決順（送信者入力は決して参照しない）:
 
 1. `CONINJECT_WAKE_LOCALE` / `CONINJECT_OUTPUT_LOCALE` / `CONINJECT_LOCALE`
-   （`agentknock/adapters/agy.py` の実コードが直接参照）
+   （`wakebit/adapters/agy.py` の実コードが直接参照）
 2. コンストラクタ引数（`wake_locale=`, `output_locale=`）
 3. `"en"` — 未知／不正な値には fail-closed。
 
@@ -228,18 +228,18 @@ AgyDeliveryAdapter(wake_locale="ja", output_locale="ja")
 
 ### R2 テスト（B1 / S1）
 
-`agentknock.testing.assert_send_cannot_reach(..., entry_class=...)`、`assert_send_closure_cannot_reach` と `DEFAULT_FORBIDDEN_SYMBOLS` を用い、`tests/test_t_c_adapters.py::test_b1_assert_send_cannot_reach_passes`、`tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`、`tests/test_v031_toctou_security.py::test_r2_forbidden_symbols_include_v031_toctou_symbols` で検証（`assert_send_closure_cannot_reach` は `agentknock.*` の import 閉包＋名前一致到達を検査。意図的な起床経路 `run_op.run_send` 等は閉包外）:
+`wakebit.testing.assert_send_cannot_reach(..., entry_class=...)`、`assert_send_closure_cannot_reach` と `DEFAULT_FORBIDDEN_SYMBOLS` を用い、`tests/test_t_c_adapters.py::test_b1_assert_send_cannot_reach_passes`、`tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`、`tests/test_v031_toctou_security.py::test_r2_forbidden_symbols_include_v031_toctou_symbols` で検証（`assert_send_closure_cannot_reach` は `wakebit.*` の import 閉包＋名前一致到達を検査。意図的な起床経路 `run_op.run_send` 等は閉包外）:
 
 ```python
 from pathlib import Path
-from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
+from wakebit.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
 
 def test_r2_send_cannot_reach_agy_adapter():
     assert_send_closure_cannot_reach(
-        Path("agentknock/__init__.py"),
+        Path("wakebit/__init__.py"),
         entry_func_name="send",
         package_root=Path("."),
-        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+        extra_roots=(("send", "Wakebit"), ("post", "Mailbox")),
         forbidden_symbols=DEFAULT_FORBIDDEN_SYMBOLS | frozenset({
             "AgyDeliveryAdapter",
         }),

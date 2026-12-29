@@ -1,15 +1,15 @@
 # Message format and the limits of trust
 
-This page describes what a message looks like on disk, what agentknock checks, and what it does **not** check. It describes version 0.6.0 (the code after v0.3.8), read from the code and checked by running it. Where something was not verified, the page says so.
+This page describes what a message looks like on disk, what wakebit checks, and what it does **not** check. It describes version 0.6.0 (the code after v0.3.8), read from the code and checked by running it. Where something was not verified, the page says so.
 
 ## The short version
 
-- agentknock does **not** verify who sent a message. There is no cryptographic signature and no MAC. Nothing in the package verifies a sender cryptographically (there is no `hmac` or `hashlib` import in `agentknock/`).
+- wakebit does **not** verify who sent a message. There is no cryptographic signature and no MAC. Nothing in the package verifies a sender cryptographically (there is no `hmac` or `hashlib` import in `wakebit/`).
 - `sender` is a string the sender chooses. It is an attribution claim, not an authentication.
-- Any program running as the same operating-system user can write to the registry and to every mailbox directory. agentknock does not defend against that.
+- Any program running as the same operating-system user can write to the registry and to every mailbox directory. wakebit does not defend against that.
 - Earlier versions of the documentation called the message file "signed JSON" and the mailbox the "signed channel". That wording was wrong. The file is a format-checked JSON file with a `sender` claim; nothing is signed. One name still carries the word: the Outbox adapter's trust label `OUTBOX_SIGNED_PAYLOAD` (kept unchanged for compatibility). It is a historical name and does not mean a signature exists.
 
-What agentknock does give you: atomic writes, a format check on load, an optional sender allow-list, and a clear separation between the *wake* (a doorbell that carries no sender-controlled text) and the *letter* (the JSON file the receiver reads on purpose).
+What wakebit does give you: atomic writes, a format check on load, an optional sender allow-list, and a clear separation between the *wake* (a doorbell that carries no sender-controlled text) and the *letter* (the JSON file the receiver reads on purpose).
 
 ## What a message looks like
 
@@ -20,9 +20,9 @@ What agentknock does give you: atomic writes, a format check on load, an optiona
 <root>/<recipient-id>/.system_generated/messages/undelivered/<message-id>   (empty marker file)
 ```
 
-`<root>` defaults to a `brain` directory under the user's home directory (see `AGY_BASE_SUBDIR` in `agentknock/_contract.py`); pass `Mailbox(root_dir=...)` to use another one.
+`<root>` defaults to a `brain` directory under the user's home directory (see `AGY_BASE_SUBDIR` in `wakebit/_contract.py`); pass `Mailbox(root_dir=...)` to use another one.
 
-The JSON object has these fields (`Mailbox.post` in `agentknock/core/mailbox.py`, `MessagePayload` in `agentknock/_contract.py`):
+The JSON object has these fields (`Mailbox.post` in `wakebit/core/mailbox.py`, `MessagePayload` in `wakebit/_contract.py`):
 
 | Field | Value |
 | :--- | :--- |
@@ -45,7 +45,7 @@ The JSON object has these fields (`Mailbox.post` in `agentknock/core/mailbox.py`
 
 - `sender` must match `^[a-zA-Z0-9_-]{1,64}$` as a whole (a value with a trailing newline, such as `alice\n`, is rejected), must not be `user` (any letter case), and, if `CONINJECT_ALLOWED_SENDERS` is set (comma-separated), must be in that list.
 - `content` must be a non-empty string that is not only whitespace.
-- The recipient id and a caller-supplied message id must be a single safe path component, and the resulting path must stay inside the mailbox root (`agentknock/core/pathsafe.py`).
+- The recipient id and a caller-supplied message id must be a single safe path component, and the resulting path must stay inside the mailbox root (`wakebit/core/pathsafe.py`).
 - `send()` additionally requires the recipient to be a valid alias that resolves in the registry (not expired, and alive according to the probe).
 
 **When reading** (`Mailbox.validate_marker`, used by the watcher):
@@ -54,7 +54,7 @@ The JSON object has these fields (`Mailbox.post` in `agentknock/core/mailbox.py`
 - `sender` must pass the same check as above, including the allow-list if one is configured.
 - `recipient` must be present and be a safe identifier (1 to 128 of `a-z A-Z 0-9 _ -`, the whole value). The watcher checks it a second time before calling `wake()`.
 - `renderDetails` must be an object, and the key `content` must be present.
-- If any check fails (including a missing or unsafe `recipient`), the watcher moves the message to `dead_letter/` with the reason `validation_failed` and records a `DEAD_LETTER` event in the audit log (`agentknock/core/watcher.py`, `on_undelivered`). `wake()` is not called. By default the quarantined file goes to `~/.gemini/antigravity-cli/dead_letter/` under the home directory, **even if you passed `Mailbox(root_dir=...)`** (the recipient is unknown at that point, so the "central" location is used). To move it, pass `Mailbox(root_dir=..., dead_letter_store=FileSystemDeadLetterStore(agy_base_dir=..., brain_dir=...))`; the file then goes to `<agy_base_dir>/dead_letter/`.
+- If any check fails (including a missing or unsafe `recipient`), the watcher moves the message to `dead_letter/` with the reason `validation_failed` and records a `DEAD_LETTER` event in the audit log (`wakebit/core/watcher.py`, `on_undelivered`). `wake()` is not called. By default the quarantined file goes to `~/.gemini/antigravity-cli/dead_letter/` under the home directory, **even if you passed `Mailbox(root_dir=...)`** (the recipient is unknown at that point, so the "central" location is used). To move it, pass `Mailbox(root_dir=..., dead_letter_store=FileSystemDeadLetterStore(agy_base_dir=..., brain_dir=...))`; the file then goes to `<agy_base_dir>/dead_letter/`.
 
 **Not checked on read** (verified by running the example below):
 
@@ -79,7 +79,7 @@ Nothing stops a caller from choosing another party's name. Treat `sender` as a l
 
 ## Alias conflicts are caught; they are not authenticated
 
-`FileSystemAliasRegistry.register` refuses to give an alias that is still valid to a different target id: it raises `AliasConflictError` (`agentknock/core/registry.py`). The same id registering again just extends the expiry, and `replace_from=<owner's full id>` hands the alias over. See the README ("Alias conflicts").
+`FileSystemAliasRegistry.register` refuses to give an alias that is still valid to a different target id: it raises `AliasConflictError` (`wakebit/core/registry.py`). The same id registering again just extends the expiry, and `replace_from=<owner's full id>` hands the alias over. See the README ("Alias conflicts").
 
 What this does **not** do:
 
@@ -96,7 +96,7 @@ The message body is **untrusted input**, even when it passed validation:
 1. **A wake is a doorbell, not an order.** The wake carries only the target id; no text from the sender can reach it. See `docs/AGENTS.md` ("The rule: wake, not command").
 2. **Read the letter on purpose.** Instructions come from the message file the marker points to, not from anything that appears in the console around the wake.
 3. **Render the title as untrusted.** It already carries the `[sender-supplied]` prefix.
-4. **Do not rely on `sender` for authorization.** If an action needs a real decision, ask a human or use a separate mechanism; agentknock does not provide one.
+4. **Do not rely on `sender` for authorization.** If an action needs a real decision, ask a human or use a separate mechanism; wakebit does not provide one.
 5. **Consume the marker yourself.** The watcher deletes the marker after `wake()` only if the adapter declares `consumes_marker_on_wake == True`; for an adapter that declares `False` (an out-of-process receiver), you delete `undelivered/<message-id>` and record the id in `read.json` after acting (see `docs/AGENTS.md`, "Marker ownership").
 
 ## Reproducing the checks
@@ -106,15 +106,15 @@ The following uses only temporary directories and a fake id. It does not touch a
 ```python
 import json, tempfile
 from pathlib import Path
-from agentknock import AgentKnock
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.probe import AlwaysAliveProbe
-from agentknock.core.registry import AliasConflictError, FileSystemAliasRegistry
+from wakebit import Wakebit
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import AliasConflictError, FileSystemAliasRegistry
 
 work = Path(tempfile.mkdtemp())
 mailbox = Mailbox(work / "brain")
 registry = FileSystemAliasRegistry(work / "registry")
-client = AgentKnock(mailbox, registry, AlwaysAliveProbe())
+client = Wakebit(mailbox, registry, AlwaysAliveProbe())
 
 bob = "11111111-1111-4111-8111-111111111111"
 client.register_self("bob", bob)

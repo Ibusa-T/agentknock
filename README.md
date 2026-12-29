@@ -1,4 +1,4 @@
-# agentknock
+# wakebit_
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
 
@@ -7,15 +7,17 @@
 
 **English** | [日本語](./README.ja.md)
 
-**agentknock** is a **standalone OSS transport layer for
-desktop multi-agent orchestration**: a *notified mailbox* — `send()` writes a
-JSON message file to a directory, the receiver's local watcher fires a
-callback (or a pluggable adapter) on arrival — plus four small DI extension
-points (`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`) for
-environment-specific concerns.
+**wakebit_** (package & CLI name: **`wakebit`**) is a **standalone OSS transport
+layer for desktop multi-agent orchestration on Windows — built to wake
+already-running, unmodifiable console AI agents** (not an unrelated tool of the
+same name such as an Android alarm clock app or sleep-prevention utility). It is
+a *notified mailbox* — `send()` writes a JSON message file to a directory, the
+receiver's local watcher fires a callback (or a pluggable adapter) on arrival —
+plus four small DI extension points (`Notifier`, `DeliveryAdapter`,
+`AliasRegistry`, `LivenessProbe`) for environment-specific concerns.
 
 The core is **pure Python with no external dependencies**. `pip install
-agentknock` + a shared directory is enough for two agents on the same machine
+wakebit` + a shared directory is enough for two agents on the same machine
 to exchange messages with a wake callback — no `watchdog`, no
 `agy.exe`. `AgyDeliveryAdapter` (Windows-only `CONIN$` injection
 using pure-Python `ctypes`, no compiler required) is included in the standard
@@ -32,11 +34,11 @@ assumes a *foreground window*. This tool assumes neither.
 
 ## Who this README is for
 
-- **OSS users** — the person or agent who will *send* through agentknock from
+- **OSS users** — the person or agent who will *send* through wakebit from
   code, an LLM function call, or an MCP tool. Start with
   **[Install & Quickstart](#install--quickstart-qs1)**, then
   **[The API](#the-api-oss-users)**.
-- **Adapter authors** — someone extending agentknock to a new target agent
+- **Adapter authors** — someone extending wakebit to a new target agent
   beyond `agy.exe`. Read **[The capability contract](#the-capability-contract-adapter-authors)**
   and the **[Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md)**.
 
@@ -51,9 +53,9 @@ guide, and Threat model sections below.
 
 | Install form                       | External deps          | What you get |
 |------------------------------------|------------------------|--------------|
-| `pip install agentknock`           | **none** (stdlib only) | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe`, plus `AgyDeliveryAdapter` (`AttachConsole` + `WriteConsoleInputW` into `CONIN$`) and `AgyLockLivenessProbe` (Restart Manager API) via pure-Python `ctypes` (no compiler required; wake/probe operations are Windows-only). |
-| `pip install "agentknock[watch]"`  | `watchdog>=4.0`        | ... + `WatchdogNotifier` (Windows: `ReadDirectoryChangesW`, Linux: `inotify`, macOS: `FSEvents`). Automatic fallback to `PollingNotifier` when `watchdog` isn't importable. |
-| `pip install "agentknock[win32]"`  | **none** (empty compat extra) | Same as `pip install agentknock` (`win32 = []` kept for backwards compatibility; `AgyDeliveryAdapter` and `AgyLockLivenessProbe` are already included in the standard install with no compiler required). |
+| `pip install wakebit`           | **none** (stdlib only) | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe`, plus `AgyDeliveryAdapter` (`AttachConsole` + `WriteConsoleInputW` into `CONIN$`) and `AgyLockLivenessProbe` (Restart Manager API) via pure-Python `ctypes` (no compiler required; wake/probe operations are Windows-only). |
+| `pip install "wakebit[watch]"`  | `watchdog>=4.0`        | ... + `WatchdogNotifier` (Windows: `ReadDirectoryChangesW`, Linux: `inotify`, macOS: `FSEvents`). Automatic fallback to `PollingNotifier` when `watchdog` isn't importable. |
+| `pip install "wakebit[win32]"`  | **none** (empty compat extra) | Same as `pip install wakebit` (`win32 = []` kept for backwards compatibility; `AgyDeliveryAdapter` and `AgyLockLivenessProbe` are already included in the standard install with no compiler required). |
 
 `[watch]` is optional, and `[win32]` is kept solely as an empty compatibility
 extra. **All core features work without any extra** — no C compiler is required.
@@ -61,19 +63,19 @@ extra. **All core features work without any extra** — no C compiler is require
 ### Quickstart: round-trip with zero external deps
 
 Two Python processes on the same machine, using nothing but `pip install
-agentknock`. No `agy.exe`, no Windows kernel calls.
+wakebit`. No `agy.exe`, no Windows kernel calls.
 
 **Receiver** (`recv.py`):
 
 ```python
 from pathlib import Path
-import agentknock
-from agentknock.adapters.callback import CallbackDeliveryAdapter
-from agentknock.cli import WatchDaemon
-from agentknock.core.mailbox import Mailbox
+import wakebit
+from wakebit.adapters.callback import CallbackDeliveryAdapter
+from wakebit.cli import WatchDaemon
+from wakebit.core.mailbox import Mailbox
 
 # 1. Self-register under an alias with a stable target id (opt-in R1).
-agentknock.register_self("hello-recv", target_id="recv-1", role="greeter")
+wakebit.register_self("hello-recv", target_id="recv-1", role="greeter")
 
 # 2. Define the wake callback.
 # A1 type-level R2 invariant: wake receives ONLY target_id (a 1-bit doorbell).
@@ -104,20 +106,20 @@ finally:
 **Sender** (`send.py`), in another terminal:
 
 ```python
-import agentknock
-from agentknock.core.probe import AlwaysAliveProbe
+import wakebit
+from wakebit.core.probe import AlwaysAliveProbe
 
 # The default liveness probe (FileLockLivenessProbe) treats a target as alive only
 # if a presence lock file exists for it. This self-contained example has none,
 # so use AlwaysAliveProbe (the receiver must still be registered).
-agentknock.configure_default(probe=AlwaysAliveProbe())
+wakebit.configure_default(probe=AlwaysAliveProbe())
 
 # 1. Discover reachable targets (R1: opt-in registry + liveness).
-for r in agentknock.list_recipients():
+for r in wakebit.list_recipients():
     print(r["alias"], r["role"], r["capabilities"])
 
 # 2. Send a JSON message to that alias.
-msg_id = agentknock.send(
+msg_id = wakebit.send(
     recipient="hello-recv",
     content="hello from the OSS Quickstart",
     sender="quickstart-sender",
@@ -152,10 +154,10 @@ For standalone deployment or automated agent environments, run the resident watc
 
 ```bash
 # Watch an Antigravity target (agy.exe) with focus-free CONIN$ wake:
-python -m agentknock watch --target <alias-or-uuid> --adapter agy
+python -m wakebit watch --target <alias-or-uuid> --adapter agy
 
 # Watch with custom delivery adapter and polling backend:
-python -m agentknock watch --target my-agent --adapter callback --notifier polling --poll-interval 0.5
+python -m wakebit watch --target my-agent --adapter callback --notifier polling --poll-interval 0.5
 ```
 
 | Option | Description | Default |
@@ -170,13 +172,13 @@ python -m agentknock watch --target my-agent --adapter callback --notifier polli
 | `--audit-log` | Custom `audit.jsonl` log path (the watcher appends one JSON line per event). | `~/.gemini/antigravity-cli/audit.jsonl` |
 | `--once` | Exit after waking the first detected message (for testing/CI). | False |
 
-### One operation per command (`agentknock op`)
+### One operation per command (`wakebit op`)
 
-`agentknock op` runs one operation from a JSON file and prints one line of JSON.
+`wakebit op` runs one operation from a JSON file and prints one line of JSON.
 It exits with 0 when `ok` is true.
 
 ```bash
-agentknock op --payload request.json
+wakebit op --payload request.json
 ```
 
 ```json
@@ -197,13 +199,13 @@ be listed in `~/.gemini/antigravity-cli/claude_ids.json`, for example
 
 When used as an **Agent Skill** (e.g. via `SKILL.md` in Antigravity or Claude Code), autonomous agents interact through three coordinated steps:
 
-1. **Discovery & Dispatch**: The sender agent inspects peers with `agentknock.list_recipients()` and posts requests using `agentknock.send(recipient=..., content=..., sender=...)`.
+1. **Discovery & Dispatch**: The sender agent inspects peers with `wakebit.list_recipients()` and posts requests using `wakebit.send(recipient=..., content=..., sender=...)`.
 2. **Focus-Free, Typing-Safe Wake (User-Typing Collision Guard)**: The background `WatchDaemon` detects the incoming marker in `undelivered/` and invokes `adapter.wake(target_id)` (e.g. injecting a benign wake nudge into `CONIN$` without stealing desktop focus). In `AgyDeliveryAdapter` (`v0.3.4`, `respect_user_typing=True` by default), if the human owner is typing in the console, the wake nudge automatically waits or is skipped (`deferred_user_typing`) so in-progress prompts are never corrupted.
 3. **Autonomous Ingestion ([`docs/AGENTS.md`](./docs/AGENTS.md))**: The woken agent acknowledges the wake doorbell, actively loads the instruction from the `<SYSTEM_MESSAGE>` payload (the JSON message file), deletes the marker from `undelivered/`, and records the message ID in `read.json` (R-M1).
 
 ---
 
-## How agentknock differs from launcher-based orchestrators
+## How wakebit differs from launcher-based orchestrators
 
 The desktop multi-agent space is active (e.g. [hcom], CLI Agent Orchestrator,
 agentpipe). Those are **launch-wrappers**: you start the agent *through* them
@@ -212,13 +214,13 @@ start. They can only wake an agent **they themselves launched** — on Windows,
 by writing into their *own* ConPTY, never by attaching to a console they did
 not create.
 
-agentknock is the complementary half: **attach-to-existing**. The agent was
-started **normally** — no wrapper, no hooks, no relaunch — and agentknock finds
+wakebit is the complementary half: **attach-to-existing**. The agent was
+started **normally** — no wrapper, no hooks, no relaunch — and wakebit finds
 that already-running, unmodifiable process through its opt-in `AliasRegistry`
 entry, resolves its internal target id, and reaches it through a pluggable
 `DeliveryAdapter`. If you can relaunch every agent through a wrapper, use a
 launcher. If you need to reach an agent that is **already running and cannot be
-modified or restarted**, that is the gap agentknock fills. The two are
+modified or restarted**, that is the gap wakebit fills. The two are
 complementary, not competing.
 
 [hcom]: https://github.com/aannoo/hcom
@@ -269,29 +271,29 @@ you drop into any target without forking the core.
 | **`AliasRegistry`** | opt-in self-advertisement directory, **independent of the Mailbox** (A3). Exposes `register` / `unregister` / `resolve` / `list_active`. | `FileSystemAliasRegistry` under `~/.gemini/antigravity-cli/registry/<alias>.json`; `InMemoryAliasRegistry` for tests. | ... want to use a shared SQLite or network-backed registry across machines. |
 | **`LivenessProbe`** | Decides whether a target is alive (A2). `is_alive(target_id) -> bool`. | `FileLockLivenessProbe` (library default: a `<presence_dir>/<target_id>.lock` file must exist); `AlwaysAliveProbe` (trivial pass-through; the Quickstart sender selects it via `configure_default`); `AgyLockLivenessProbe` (included; Windows-only pure-Python `ctypes` Restart Manager-backed). | ... need HTTP ping, pidfile-based, or cluster-aware liveness. |
 
-The `AgentKnock` class is the DI container that wires these four together.
+The `Wakebit` class is the DI container that wires these four together.
 See the API section below.
 
 ---
 
 ## The API (OSS users)
 
-### Two-layer facade (B5): `AgentKnock` class + top-level sugar
+### Two-layer facade (B5): `Wakebit` class + top-level sugar
 
 Use the DI class when you need explicit wiring, or the top-level sugar for
 default-configuration single-liners.
 
 ```python
 from pathlib import Path
-from agentknock import AgentKnock
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.registry import FileSystemAliasRegistry
-from agentknock.core.probe import AlwaysAliveProbe
+from wakebit import Wakebit
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.registry import FileSystemAliasRegistry
+from wakebit.core.probe import AlwaysAliveProbe
 
 # DI container — explicit wiring.
 # These paths are the library defaults, written out for clarity.
 base = Path.home() / ".gemini" / "antigravity-cli"
-client = AgentKnock(
+client = Wakebit(
     mailbox=Mailbox(root_dir=base / "brain"),
     registry=FileSystemAliasRegistry(registry_dir=base / "registry"),
     probe=AlwaysAliveProbe(),
@@ -304,15 +306,15 @@ msg_id = client.send("peer-agent", "hello", sender="my-agent")
 ```
 
 ```python
-# Top-level sugar — delegates to a process-wide default AgentKnock
-import agentknock
-agentknock.configure_default(mailbox=..., registry=..., probe=...)  # optional
-agentknock.register_self("my-agent", target_id="agent-1", role="worker")
-msg_id = agentknock.send("peer-agent", "hello", sender="my-agent")
-agentknock.unregister_self("my-agent")  # kill switch
+# Top-level sugar — delegates to a process-wide default Wakebit
+import wakebit
+wakebit.configure_default(mailbox=..., registry=..., probe=...)  # optional
+wakebit.register_self("my-agent", target_id="agent-1", role="worker")
+msg_id = wakebit.send("peer-agent", "hello", sender="my-agent")
+wakebit.unregister_self("my-agent")  # kill switch
 ```
 
-Public top-level surface (`agentknock/__init__.py`):
+Public top-level surface (`wakebit/__init__.py`):
 
 ```python
 def send(recipient: str, content: str, *, sender: str) -> str: ...
@@ -349,7 +351,7 @@ the wake channel. The capability is simply not there to be invoked.
 ### MCP tool schemas
 
 Each public function is also exposed as an MCP tool (via
-`python -m agentknock.mcp_server --stdio`). **What appears in the schema is
+`python -m wakebit.mcp_server --stdio`). **What appears in the schema is
 what a sender can send; nothing else reaches the adapter.** This is where the
 capability contract becomes machine-enforceable: a field a target's adapter
 declares it cannot honor (e.g. a locale hint when `surface_custom_json: No`)
@@ -393,9 +395,9 @@ restarts (it lives in the registry); internal target ids typically are not.
 ### R1 — rendezvous-only targeting
 
 **A target is addressable only via artifacts the target itself published.**
-agentknock resolves recipients from the **`AliasRegistry`** (opt-in,
+wakebit resolves recipients from the **`AliasRegistry`** (opt-in,
 self-advertisement) and the **`LivenessProbe`** (is this target still alive?),
-together. agentknock **never** enumerates processes, windows, or network peers
+together. wakebit **never** enumerates processes, windows, or network peers
 to find candidates — no `Process32First`, no `tasklist` sweep, no "wake any
 process that happens to be holding a lock."
 
@@ -419,9 +421,9 @@ Default configurations:
 
 | Config | AliasRegistry | LivenessProbe |
 |:---|:---|:---|
-| `pip install agentknock` Quickstart | `FileSystemAliasRegistry` at `~/.gemini/antigravity-cli/registry/` | Library default is `FileLockLivenessProbe` (requires `<presence_dir>/<target_id>.lock` to treat a target as alive); Quickstart sender switches to `AlwaysAliveProbe` (always true) via `configure_default` |
+| `pip install wakebit` Quickstart | `FileSystemAliasRegistry` at `~/.gemini/antigravity-cli/registry/` | Library default is `FileLockLivenessProbe` (requires `<presence_dir>/<target_id>.lock` to treat a target as alive); Quickstart sender switches to `AlwaysAliveProbe` (always true) via `configure_default` |
 | File-locked peer agents | same | `FileLockLivenessProbe` (an `.lock` file + OS-level liveness check) |
-| `pip install agentknock` with `AgyDeliveryAdapter` (Windows-only, `[win32]` compat extra) | same | `AgyLockLivenessProbe` (Restart Manager reverse lookup of `presence/<cid>.lock`) |
+| `pip install wakebit` with `AgyDeliveryAdapter` (Windows-only, `[win32]` compat extra) | same | `AgyLockLivenessProbe` (Restart Manager reverse lookup of `presence/<cid>.lock`) |
 
 ### Registry entry schema
 
@@ -431,7 +433,7 @@ An agent that wishes to be reachable publishes:
 ~/.gemini/antigravity-cli/registry/<alias>.json
 {
   "alias": "hello-recv",
-  "conversation_id": "recv-1",                // the target id; adapter-internal, never leaves agentknock
+  "conversation_id": "recv-1",                // the target id; adapter-internal, never leaves wakebit
   "role": "greeter",
   "capabilities": {                           // mirrors adapter capability contract
     "surface_custom_json": true,
@@ -443,7 +445,7 @@ An agent that wishes to be reachable publishes:
 ```
 
 Registration is **self-advertisement by design**: an agent registers itself.
-(agentknock does not check who calls `register_self`; see the limits below.)
+(wakebit does not check who calls `register_self`; see the limits below.)
 `unregister_self(alias)` is the **kill switch** — one call drops the entry, and
 discovery / sending both stop immediately. Expired entries also drop off
 automatically.
@@ -451,19 +453,19 @@ automatically.
 ### Alias conflicts: one alias, one conversation
 
 An alias belongs to one conversation (target id) at a time. `register_self`
-behaves like this (read from `agentknock/core/registry.py` and run in a
+behaves like this (read from `wakebit/core/registry.py` and run in a
 temporary directory):
 
 - The alias is free or expired (24 hours by default): it is registered.
 - The same target id registers again: the expiry is extended; no error.
 - A **different** target id registers while the entry is still valid: it raises
-  `AliasConflictError` (import it from `agentknock.core.registry`; it is not in
+  `AliasConflictError` (import it from `wakebit.core.registry`; it is not in
   the top-level `__all__`, and it is **not** a `ValueError`). Through the MCP `register_self` tool it comes back as a result with `isError: true`.
 
 ```python
-from agentknock.core.registry import AliasConflictError
+from wakebit.core.registry import AliasConflictError
 try:
-    agentknock.register_self("alice", "agent-b-0002")
+    wakebit.register_self("alice", "agent-b-0002")
 except AliasConflictError as e:
     print(e.error_type)                  # alias_conflict
     print(e.extra["owner_id_prefix"])    # first 8 characters of the owner's id only
@@ -476,7 +478,7 @@ Three ways forward:
 1. Use a different alias.
 2. The current owner calls `unregister_self("alice")`, then you register.
 3. Pass `replace_from=<the current owner's full target id>`:
-   `agentknock.register_self("alice", "agent-b-0002", replace_from="agent-a-0001")`.
+   `wakebit.register_self("alice", "agent-b-0002", replace_from="agent-a-0001")`.
    The error shows only the first 8 characters, so you can use this only if you
    already know the full id. A wrong `replace_from` is still a conflict.
 
@@ -545,7 +547,7 @@ the checklist. The obligations:
    out-of-process? R-M1).
 4. Publish a `SCOPE_<ADAPTER>.md` next to your adapter (B4).
 5. Ship an R2 structural test using
-   `agentknock.testing.assert_send_closure_cannot_reach(...)` (or
+   `wakebit.testing.assert_send_closure_cannot_reach(...)` (or
    `assert_send_cannot_reach(...)`) with your adapter's forbidden set (B1).
 
 ---
@@ -575,22 +577,22 @@ from its own constructor-time locale settings).
 On top of that, `send()`'s static call graph does not reach any
 `DeliveryAdapter` at all. The AST test
 [`tests/test_d4_r2_r1_invariants.py::test_r2_send_callgraph_no_win_console_conin`](./tests/test_d4_r2_r1_invariants.py)
-walks the `agentknock.*` import closure starting from `send()` (including
-`AgentKnock.send`, `Mailbox.post`, `FileSystemAliasRegistry.resolve`, and
+walks the `wakebit.*` import closure starting from `send()` (including
+`Wakebit.send`, `Mailbox.post`, `FileSystemAliasRegistry.resolve`, and
 `FileLockLivenessProbe.is_alive`) and checks name-matched call targets,
 failing closed if any forbidden symbol, `"CONIN$"` literal, or dynamic import
 appears. For **any new adapter**, the recommended closure test helper is:
 
 ```python
 from pathlib import Path
-from agentknock.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
+from wakebit.testing import DEFAULT_FORBIDDEN_SYMBOLS, assert_send_closure_cannot_reach
 
 def test_r2_for_my_adapter():
     assert_send_closure_cannot_reach(
-        Path("agentknock/__init__.py"),
+        Path("wakebit/__init__.py"),
         entry_func_name="send",
         package_root=Path("."),
-        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+        extra_roots=(("send", "Wakebit"), ("post", "Mailbox")),
         forbidden_symbols=DEFAULT_FORBIDDEN_SYMBOLS | frozenset({"my_adapter", "my_wake_api"}),
     )
 ```
@@ -598,7 +600,7 @@ def test_r2_for_my_adapter():
 `assert_send_cannot_reach(module_path, entry_func_name=..., entry_class=...)`
 is a shallow single-function/class-method AST check (it inspects only the
 specified function or method body without following callees), whereas
-`assert_send_closure_cannot_reach(...)` covers transitive `agentknock.*`
+`assert_send_closure_cannot_reach(...)` covers transitive `wakebit.*`
 closures. Shipping an R2 test alongside your adapter is an **obligation** of
 the Adapter Authoring Checklist (B1).
 
@@ -665,7 +667,7 @@ prevents.
 A background reaper cleans orphan markers only after `stale_marker_ttl_sec`
 (default **300 s**) or on evidence that the receiver already recorded the
 message as consumed. The watcher writes these `audit.jsonl` events (read from
-`agentknock/core/watcher.py`; there is no `CREATED` event, because `send()`
+`wakebit/core/watcher.py`; there is no `CREATED` event, because `send()`
 does not touch the log):
 
 | `event` | Written when | `reason` values |
@@ -687,7 +689,7 @@ For sequence-level detail see [`docs/WORK_FLOW.md`](./docs/WORK_FLOW.md).
 
 ## Scope contract — per-adapter
 
-The agentknock core is cross-platform (pure Python, no Win32). Each delivery
+The wakebit core is cross-platform (pure Python, no Win32). Each delivery
 adapter publishes its own scope contract:
 
 - **[`docs/adapters/SCOPE_AGY.md`](./docs/adapters/SCOPE_AGY.md)** — scope of
@@ -715,7 +717,7 @@ can travel in the JSON metadata through the attributable channel, where the
 agent can read it without R2 implications.
 
 For `AgyDeliveryAdapter` specifically, the catalog and resolution rules live
-in `agentknock/adapters/agy.py`:
+in `wakebit/adapters/agy.py`:
 
 ```python
 # Local override only — sender input is NEVER consulted:
@@ -846,9 +848,9 @@ Agents may self-publish lifecycle states (`Idle`, `Reception`, `Elaboration`, `R
 
 ## License
 
-`agentknock` is released under the **[GNU Affero General Public License v3.0 (AGPL-3.0-or-later)](./LICENSE)**.
+`wakebit` is released under the **[GNU Affero General Public License v3.0 (AGPL-3.0-or-later)](./LICENSE)**.
 
-- **Personal & Local Use**: You are completely free to run, study, and customize `agentknock` on your own local machines and personal workflows.
+- **Personal & Local Use**: You are completely free to run, study, and customize `wakebit` on your own local machines and personal workflows.
 - **Modifications & Network/Cloud Derivatives**: Any redistributed modifications, or any derivative work offered as a hosted/cloud or network-accessible service, must also be made available as open-source software under the same **AGPL-3.0** license with proper copyright attribution.
 
-If you try `agentknock` in your multi-agent workflow, we would love to hear how it works for you — leaving a ⭐ **Star** on GitHub or opening an **Issue / Discussion** with your feedback, ideas, or use cases is always warmly appreciated!
+If you try `wakebit` in your multi-agent workflow, we would love to hear how it works for you — leaving a ⭐ **Star** on GitHub or opening an **Issue / Discussion** with your feedback, ideas, or use cases is always warmly appreciated!

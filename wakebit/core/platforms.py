@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock core.platforms — is this conversation Claude Code?
+wakebit core.platforms — is this conversation Claude Code?
 
 Claude Code holds no presence lock and must never be woken: it is mailbox-only.
 Which conversations are Claude Code is local data, never part of the code:
@@ -18,8 +18,8 @@ import json
 from pathlib import Path
 from typing import Final, Optional
 
-from agentknock._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME
-from agentknock.core.registry import FileSystemAliasRegistry
+from wakebit._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME
+from wakebit.core.registry import FileSystemAliasRegistry
 
 CLAUDE_IDS_FILENAME: Final[str] = "claude_ids.json"
 

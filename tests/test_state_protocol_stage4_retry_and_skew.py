@@ -20,9 +20,9 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import run_op  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME  # noqa: E402
-from agentknock.core.registry import FileSystemAliasRegistry  # noqa: E402
-from agentknock.core.state_file import (  # noqa: E402
+from wakebit._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME  # noqa: E402
+from wakebit.core.registry import FileSystemAliasRegistry  # noqa: E402
+from wakebit.core.state_file import (  # noqa: E402
     DEFAULT_MAX_FUTURE_SKEW_SEC,
     DEFAULT_STATE_READ_RETRY_DELAYS_SEC,
     DEFAULT_STATE_WRITE_RETRY_DELAYS_SEC,

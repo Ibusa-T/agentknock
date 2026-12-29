@@ -1,10 +1,10 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock Public API Surface (v0.3.0 / BR1-SPEC B5 & QS1).
+wakebit Public API Surface (v0.3.0 / BR1-SPEC B5 & QS1).
 
 特徴:
-1. DI クラス `AgentKnock`:
+1. DI クラス `Wakebit`:
    Mailbox / AliasRegistry / LivenessProbe を任意に差し替え可能なコンテナ。
 2. トップレベル糖衣関数:
    send, list_recipients, register_self, unregister_self, configure_default (既定インスタンスへ委譲)。
@@ -18,30 +18,30 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from agentknock._contract import (
+from wakebit._contract import (
     AliasRegistry,
     Capabilities,
     DeliveryAdapter,
     LivenessProbe,
     Recipient,
 )
-from agentknock.core.mailbox import Mailbox, validate_content
-from agentknock.core.probe import FileLockLivenessProbe
-from agentknock.core.registry import (
+from wakebit.core.mailbox import Mailbox, validate_content
+from wakebit.core.probe import FileLockLivenessProbe
+from wakebit.core.registry import (
     DEFAULT_TTL_SEC,
     FileSystemAliasRegistry,
     is_valid_alias,
 )
-from agentknock.topics import (
+from wakebit.topics import (
     DEFAULT_MAX_TURNS,
     TopicMessenger,
     _set_default_messenger,
 )
 
 
-class AgentKnock:
+class Wakebit:
     """
-    agentknock DI クライアント (B5).
+    wakebit DI クライアント (B5).
     Mailbox / Registry / LivenessProbe を任意に組み合わせてエージェント間通信を行う。
     """
 
@@ -159,17 +159,17 @@ class AgentKnock:
 # ============================================================================
 # 既定インスタンス ＆ トップレベル糖衣ファサード (B5 確定仕様)
 # ============================================================================
-_default_client: AgentKnock = AgentKnock()
+_default_client: Wakebit = Wakebit()
 _set_default_messenger(_default_client._topics)
 
 
 def send(recipient: str, content: str, *, sender: str) -> str:
-    """トップレベル糖衣: 既定 AgentKnock インスタンスへ委譲してメッセージを送信。"""
+    """トップレベル糖衣: 既定 Wakebit インスタンスへ委譲してメッセージを送信。"""
     return _default_client.send(recipient, content, sender=sender)
 
 
 def list_recipients() -> list[Recipient]:
-    """トップレベル糖衣: 既定 AgentKnock インスタンスへ委譲して有効 recipient 一覧を取得。"""
+    """トップレベル糖衣: 既定 Wakebit インスタンスへ委譲して有効 recipient 一覧を取得。"""
     return _default_client.list_recipients()
 
 
@@ -182,7 +182,7 @@ def register_self(
     ttl_sec: float = DEFAULT_TTL_SEC,
     replace_from: Optional[str] = None,
 ) -> None:
-    """トップレベル糖衣: 既定 AgentKnock インスタンスへ委譲して自身を登録。"""
+    """トップレベル糖衣: 既定 Wakebit インスタンスへ委譲して自身を登録。"""
     _default_client.register_self(
         alias,
         target_id,
@@ -194,7 +194,7 @@ def register_self(
 
 
 def unregister_self(alias: str) -> bool:
-    """トップレベル糖衣: 既定 AgentKnock インスタンスへ委譲して自身を登録解除 (Kill Switch)。"""
+    """トップレベル糖衣: 既定 Wakebit インスタンスへ委譲して自身を登録解除 (Kill Switch)。"""
     return _default_client.unregister_self(alias)
 
 
@@ -206,9 +206,9 @@ def configure_default(
     short_generator: Optional[Callable[[], str]] = None,
     clock: Optional[Callable[[], datetime]] = None,
 ) -> None:
-    """既定 AgentKnock インスタンスを再構成する。"""
+    """既定 Wakebit インスタンスを再構成する。"""
     global _default_client
-    _default_client = AgentKnock(
+    _default_client = Wakebit(
         mailbox=mailbox,
         registry=registry,
         probe=probe,
@@ -219,7 +219,7 @@ def configure_default(
 
 
 __all__ = [
-    "AgentKnock",
+    "Wakebit",
     "send",
     "list_recipients",
     "register_self",
@@ -229,5 +229,5 @@ __all__ = [
 
 
 def __dir__() -> list[str]:
-    """dir(agentknock) に内部アダプタや inject/win_console を露出させない。"""
+    """dir(wakebit) に内部アダプタや inject/win_console を露出させない。"""
     return list(__all__)

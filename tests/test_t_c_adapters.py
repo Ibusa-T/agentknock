@@ -1,5 +1,5 @@
 """
-agentknock T-C Acceptance Criteria Test Suite (A1, B1, BR1).
+wakebit T-C Acceptance Criteria Test Suite (A1, B1, BR1).
 """
 import inspect
 from pathlib import Path
@@ -7,17 +7,17 @@ import sys
 import uuid
 import pytest
 
-# Ensure agentknock directory is in sys.path
-_AGENTKNOCK_DIR = Path(__file__).resolve().parent.parent
-if str(_AGENTKNOCK_DIR) not in sys.path:
-    sys.path.insert(0, str(_AGENTKNOCK_DIR))
+# Ensure wakebit directory is in sys.path
+_WAKEBIT_DIR = Path(__file__).resolve().parent.parent
+if str(_WAKEBIT_DIR) not in sys.path:
+    sys.path.insert(0, str(_WAKEBIT_DIR))
 
-from agentknock.adapters.callback import CallbackDeliveryAdapter
-from agentknock.adapters.agy import AgyDeliveryAdapter
-from agentknock.adapters.outbox import OutboxDeliveryAdapter, ClaudeSessionLivenessProbe
-from agentknock.testing import assert_send_cannot_reach, assert_send_closure_cannot_reach
-from agentknock.core.mailbox import Mailbox
-from agentknock.core.registry import FileSystemAliasRegistry
+from wakebit.adapters.callback import CallbackDeliveryAdapter
+from wakebit.adapters.agy import AgyDeliveryAdapter
+from wakebit.adapters.outbox import OutboxDeliveryAdapter, ClaudeSessionLivenessProbe
+from wakebit.testing import assert_send_cannot_reach, assert_send_closure_cannot_reach
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.registry import FileSystemAliasRegistry
 
 
 def test_a1_wake_signature_has_no_text_argument():
@@ -42,22 +42,22 @@ def test_a1_wake_signature_has_no_text_argument():
 def test_b1_assert_send_cannot_reach_passes():
     """
     【B1 受入条件】:
-    testing.py の検査を agentknock/__init__.py の send に実行して PASS することを確認する。
-    S1: 旧 console_injector.py ではなく、浅い検査（クラス内メソッド AgentKnock.send を含む）と
+    testing.py の検査を wakebit/__init__.py の send に実行して PASS することを確認する。
+    S1: 旧 console_injector.py ではなく、浅い検査（クラス内メソッド Wakebit.send を含む）と
     推移閉包検査（import 閉包＋名前一致の到達関数）の両方を実施する。
     """
     root_dir = Path(__file__).parent.parent
-    init_file = root_dir / "agentknock" / "__init__.py"
+    init_file = root_dir / "wakebit" / "__init__.py"
 
     assert_send_cannot_reach(init_file, entry_func_name="send")
-    assert_send_cannot_reach(init_file, entry_func_name="send", entry_class="AgentKnock")
+    assert_send_cannot_reach(init_file, entry_func_name="send", entry_class="Wakebit")
     closure = assert_send_closure_cannot_reach(
         init_file,
         "send",
         package_root=root_dir,
-        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+        extra_roots=(("send", "Wakebit"), ("post", "Mailbox")),
     )
-    assert "agentknock.core.mailbox" in closure
+    assert "wakebit.core.mailbox" in closure
 
 
 def test_br1_gemini_to_claude_outbox_roundtrip(tmp_path):

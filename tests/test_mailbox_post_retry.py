@@ -18,8 +18,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from agentknock.core.mailbox import DEFAULT_POST_RETRY_WAIT_SEC, Mailbox  # noqa: E402
-from agentknock.testing import assert_send_closure_cannot_reach  # noqa: E402
+from wakebit.core.mailbox import DEFAULT_POST_RETRY_WAIT_SEC, Mailbox  # noqa: E402
+from wakebit.testing import assert_send_closure_cannot_reach  # noqa: E402
 
 
 @pytest.fixture()
@@ -346,17 +346,17 @@ def test_post_success_compatibility_wait_timing_and_r2_closure(
     assert payload["content"] == "compat body"
     assert isinstance(payload["timestamp"], str) and payload["timestamp"].endswith("Z")
 
-    # R2: AgentKnock.send static closure must remain clean of adapters/_win_console/state_file/mailbox_ops
+    # R2: Wakebit.send static closure must remain clean of adapters/_win_console/state_file/mailbox_ops
     closure = assert_send_closure_cannot_reach(
-        REPO_ROOT / "agentknock" / "__init__.py",
+        REPO_ROOT / "wakebit" / "__init__.py",
         "send",
         package_root=REPO_ROOT,
-        extra_roots=(("send", "AgentKnock"), ("post", "Mailbox")),
+        extra_roots=(("send", "Wakebit"), ("post", "Mailbox")),
     )
     for forbidden in (
-        "agentknock._adapter",
-        "agentknock.core.state_file",
-        "agentknock.core.mailbox_ops",
+        "wakebit._adapter",
+        "wakebit.core.state_file",
+        "wakebit.core.mailbox_ops",
     ):
         assert forbidden not in closure
-    assert not any(m.startswith("agentknock.adapters") for m in closure)
+    assert not any(m.startswith("wakebit.adapters") for m in closure)

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock core.pathsafe — Safe single-path-component identifier validation (P2).
+wakebit core.pathsafe — Safe single-path-component identifier validation (P2).
 
 core 層は UUID 厳格一致を要求しない（OSS API / 既存テストは "target-123" 等の
 非 UUID 識別子を正規仕様として使う）。代わりに、識別子が「単一のパス要素」として

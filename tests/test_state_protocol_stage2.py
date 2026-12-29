@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Stage 2 tests for agentknock state protocol (`quarantine` & ack golden)."""
+"""Stage 2 tests for wakebit state protocol (`quarantine` & ack golden)."""
 from __future__ import annotations
 
 import ast
@@ -21,10 +21,10 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import run_op  # noqa: E402
-from agentknock._contract import AGY_BASE_SUBDIR, DEAD_LETTER_DIRNAME  # noqa: E402
-from agentknock.adapters import agy as agy_mod  # noqa: E402
-from agentknock.core import mailbox as mailbox_mod  # noqa: E402
-from agentknock.core.mailbox_ops import (  # noqa: E402
+from wakebit._contract import AGY_BASE_SUBDIR, DEAD_LETTER_DIRNAME  # noqa: E402
+from wakebit.adapters import agy as agy_mod  # noqa: E402
+from wakebit.core import mailbox as mailbox_mod  # noqa: E402
+from wakebit.core.mailbox_ops import (  # noqa: E402
     QUARANTINE_REASONS,
     ack_messages,
     count_unread,
@@ -339,13 +339,13 @@ def test_quarantine_idempotent_rerun_and_no_legacy_dead_letter_store(
                     assert alias.name != symbol
                     assert alias.asname != symbol
 
-    ast_text = (REPO_ROOT / "agentknock" / "core" / "mailbox_ops.py").read_text(encoding="utf-8")
+    ast_text = (REPO_ROOT / "wakebit" / "core" / "mailbox_ops.py").read_text(encoding="utf-8")
     _assert_no_symbol_or_import(ast_text, "FileSystemDeadLetterStore")
 
     # Mutation self-check: unused `from ... import FileSystemDeadLetterStore` must fail the AST guard
     for mutant in (
-        "from agentknock.core.mailbox import FileSystemDeadLetterStore\n",
-        "from agentknock.core.mailbox import FileSystemDeadLetterStore as DLS\n",
+        "from wakebit.core.mailbox import FileSystemDeadLetterStore\n",
+        "from wakebit.core.mailbox import FileSystemDeadLetterStore as DLS\n",
         "import FileSystemDeadLetterStore\n",
     ):
         with pytest.raises(AssertionError):
@@ -403,7 +403,7 @@ def test_quarantine_validation_and_p2_path_safety(
             quarantine_message(bad_self, bad_msg, "invalid_sender", brain_dir=dirs["brain"])
 
     # P2 symlink / reparse point rejection before writing dead_letter or acking
-    from agentknock.core import mailbox_ops as mops
+    from wakebit.core import mailbox_ops as mops
 
     dl_parent = dirs["brain"] / self_id / ".system_generated" / "messages"
     (dl_parent / "undelivered").mkdir(parents=True, exist_ok=True)
@@ -427,7 +427,7 @@ def test_fix1_brain_root_link_allowed_mock_and_child_rejected(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Deterministic test (always runs): linked brain root is allowed, child links are rejected."""
-    from agentknock.core import mailbox_ops as mops
+    from wakebit.core import mailbox_ops as mops
 
     dirs = stage2_dirs
     self_id = "66666666-6666-4666-8666-666666666661"
@@ -571,7 +571,7 @@ def test_fix2_quarantine_idempotency_preserves_first_record_overwrites_corrupt_a
         assert not (undelivered / mbad).exists()
 
     # C. Failure in Step 2 (ack) after Step 1 succeeded -> retry skips rewrite and completes ack
-    from agentknock.core import mailbox_ops as mops
+    from wakebit.core import mailbox_ops as mops
 
     m_rec = "msg-recover-ack"
     (undelivered / m_rec).write_text("", encoding="utf-8")

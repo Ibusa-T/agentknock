@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Fixed CLI runner for agentknock operations (status / register / send / start / reply / ack / quarantine / control / state / doctor).
+"""Fixed CLI runner for wakebit operations (status / register / send / start / reply / ack / quarantine / control / state / doctor).
 
 Implements Phase 1-A (single fixed entry point driven by payload.json),
 Phase 1-C (explicit locale opt-in; defaults to AgyDeliveryAdapter's "en"
@@ -22,20 +22,20 @@ import time
 from typing import Any, Mapping, Optional, Sequence
 import uuid
 
-from agentknock import AgentKnock
-from agentknock._contract import (
+from wakebit import Wakebit
+from wakebit._contract import (
     AGY_BASE_SUBDIR,
     DEAD_LETTER_DIRNAME,
     REGISTRY_DIRNAME,
     UUID_REGEX,
 )
-from agentknock.adapters import _win_console_ctypes
-from agentknock.adapters.agy import (
+from wakebit.adapters import _win_console_ctypes
+from wakebit.adapters.agy import (
     AgyDeliveryAdapter,
     get_native_status,
     resolve_effective_locales,
 )
-from agentknock.core.mailbox_ops import (
+from wakebit.core.mailbox_ops import (
     CONTROL_KINDS,
     ack_messages,
     claim_control,
@@ -44,18 +44,18 @@ from agentknock.core.mailbox_ops import (
     quarantine_message,
     resolve_control,
 )
-from agentknock.core.platforms import is_claude_id
-from agentknock.core.pathsafe import is_safe_path_id, require_safe_path_id
-from agentknock.core.probe import AlwaysAliveProbe, FileLockLivenessProbe
-from agentknock.core.registry import AliasConflictError, FileSystemAliasRegistry, is_valid_alias
-from agentknock.core.state_file import (
+from wakebit.core.platforms import is_claude_id
+from wakebit.core.pathsafe import is_safe_path_id, require_safe_path_id
+from wakebit.core.probe import AlwaysAliveProbe, FileLockLivenessProbe
+from wakebit.core.registry import AliasConflictError, FileSystemAliasRegistry, is_valid_alias
+from wakebit.core.state_file import (
     check_alias_ownership,
     publish_transition,
     read_peer_state,
     resolve_sender_candidates,
     touch_state,
 )
-from agentknock.topics import (
+from wakebit.topics import (
     DEFAULT_MAX_TURNS,
     TopicError,
 )
@@ -413,8 +413,8 @@ def run_send(
     )
     base_dir = Path.home() / AGY_BASE_SUBDIR
     registry = FileSystemAliasRegistry(registry_dir=base_dir / REGISTRY_DIRNAME)
-    agy_client = AgentKnock(registry=registry, probe=FileLockLivenessProbe())
-    claude_client = AgentKnock(registry=registry, probe=AlwaysAliveProbe())
+    agy_client = Wakebit(registry=registry, probe=FileLockLivenessProbe())
+    claude_client = Wakebit(registry=registry, probe=AlwaysAliveProbe())
     eff_state_dir = state_dir if state_dir is not None else (base_dir / STATES_DIRNAME)
     eff_wait_sec = _resolve_reknock_wait_sec(payload, reknock_wait_sec=reknock_wait_sec)
 
@@ -518,14 +518,14 @@ def run_send(
 _TOPIC_FIXED_MESSAGES: dict[str, dict[str, str]] = {
     "TurnLimitReached": {
         "ja": (
-            "[agentknock] ターン上限に達したため、この返信は送られませんでした。"
+            "[wakebit] ターン上限に達したため、この返信は送られませんでした。"
             "この話し合いは終了です。同じ内容を、start で新しい話題にして送り直したり、"
             "send や別の宛先・別の経路で送ったりしないでください。"
             "依頼者(または上位のエージェント)に、ここまでの結果と、"
             "上限に達したことを報告して、返事を待ってください。"
         ),
         "en": (
-            "[agentknock] This reply was NOT sent: the turn limit has been reached "
+            "[wakebit] This reply was NOT sent: the turn limit has been reached "
             "and this conversation is over. Do not resend the same content as a new topic "
             "with start, or through send, another recipient, or any other channel. "
             "Report the result so far, and that the limit was reached, to your requester "
@@ -534,7 +534,7 @@ _TOPIC_FIXED_MESSAGES: dict[str, dict[str, str]] = {
     },
     "TopicClosed": {
         "ja": (
-            "[agentknock] この話題は、ターン上限に達して閉じています"
+            "[wakebit] この話題は、ターン上限に達して閉じています"
             "(終了の知らせには、返信できません)。返信は送られませんでした。"
             "同じ内容を、start で新しい話題にして送り直したり、"
             "send や別の宛先・別の経路で送ったりしないでください。"
@@ -542,7 +542,7 @@ _TOPIC_FIXED_MESSAGES: dict[str, dict[str, str]] = {
             "上限に達したことを報告して、返事を待ってください。"
         ),
         "en": (
-            "[agentknock] This topic is closed (a turn-limit notice cannot be replied to). "
+            "[wakebit] This topic is closed (a turn-limit notice cannot be replied to). "
             "This reply was NOT sent. Do not resend the same content as a new topic "
             "with start, or through send, another recipient, or any other channel. "
             "Report the result so far, and that the limit was reached, to your requester "
@@ -551,7 +551,7 @@ _TOPIC_FIXED_MESSAGES: dict[str, dict[str, str]] = {
     },
     "ReplyToNotice": {
         "ja": (
-            "[agentknock] この話題は、ターン上限に達して閉じています"
+            "[wakebit] この話題は、ターン上限に達して閉じています"
             "(終了の知らせには、返信できません)。返信は送られませんでした。"
             "同じ内容を、start で新しい話題にして送り直したり、"
             "send や別の宛先・別の経路で送ったりしないでください。"
@@ -559,7 +559,7 @@ _TOPIC_FIXED_MESSAGES: dict[str, dict[str, str]] = {
             "上限に達したことを報告して、返事を待ってください。"
         ),
         "en": (
-            "[agentknock] This topic is closed (a turn-limit notice cannot be replied to). "
+            "[wakebit] This topic is closed (a turn-limit notice cannot be replied to). "
             "This reply was NOT sent. Do not resend the same content as a new topic "
             "with start, or through send, another recipient, or any other channel. "
             "Report the result so far, and that the limit was reached, to your requester "
@@ -568,24 +568,24 @@ _TOPIC_FIXED_MESSAGES: dict[str, dict[str, str]] = {
     },
     "TopicNotFound": {
         "ja": (
-            "[agentknock] 返信先の話題が見つかりません。"
+            "[wakebit] 返信先の話題が見つかりません。"
             "受け取ったメッセージの 1 行目の見出し `[agentknock topic=… ]` の `topic=` の値を、"
             "そのまま `topic` に写してください。"
             "見出しの無い(従来の)メッセージへの返事は、send を使ってください。"
         ),
         "en": (
-            "[agentknock] Reply topic not found. Copy the `topic=` value from the "
+            "[wakebit] Reply topic not found. Copy the `topic=` value from the "
             "line-1 header `[agentknock topic=...]` of the received message into `topic`. "
             "To reply to a legacy message without a header, use `send`."
         ),
     },
     "TopicAmbiguous": {
         "ja": (
-            "[agentknock] 同じ短い ID の話題が複数あり、決められません。"
+            "[wakebit] 同じ短い ID の話題が複数あり、決められません。"
             "見出しの `id=` の値を、`in_reply_to` に写してください。"
         ),
         "en": (
-            "[agentknock] Multiple topics share the same short ID and cannot be disambiguated. "
+            "[wakebit] Multiple topics share the same short ID and cannot be disambiguated. "
             "Copy the `id=` value from the header into `in_reply_to`."
         ),
     },
@@ -593,12 +593,12 @@ _TOPIC_FIXED_MESSAGES: dict[str, dict[str, str]] = {
 
 _REPLY_MAX_TURNS_REJECTED: dict[str, str] = {
     "ja": (
-        "[agentknock] reply では max_turns を指定できません。"
+        "[wakebit] reply では max_turns を指定できません。"
         "ターン上限は、話し合いを始めた start で決まり、返信は親から引き継ぎます。"
         "この返信は送られませんでした。max_turns を外して、reply をやり直してください。"
     ),
     "en": (
-        "[agentknock] reply does not accept max_turns: the turn limit is set by start "
+        "[wakebit] reply does not accept max_turns: the turn limit is set by start "
         "and inherited by every reply. This reply was NOT sent. "
         "Remove max_turns and call reply again."
     ),
@@ -674,8 +674,8 @@ def _run_topic_op(
     )
     base_dir = Path.home() / AGY_BASE_SUBDIR
     registry = FileSystemAliasRegistry(registry_dir=base_dir / REGISTRY_DIRNAME)
-    agy_client = AgentKnock(registry=registry, probe=_ClaudeRosterProbe())
-    claude_client = AgentKnock(registry=registry, probe=AlwaysAliveProbe())
+    agy_client = Wakebit(registry=registry, probe=_ClaudeRosterProbe())
+    claude_client = Wakebit(registry=registry, probe=AlwaysAliveProbe())
     eff_state_dir = state_dir if state_dir is not None else (base_dir / STATES_DIRNAME)
     eff_wait_sec = _resolve_reknock_wait_sec(payload, reknock_wait_sec=reknock_wait_sec)
 
@@ -1629,7 +1629,7 @@ def dispatch(
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    """Add the options shared by `agentknock op` and `run_op.py`."""
+    """Add the options shared by `wakebit op` and `run_op.py`."""
     parser.add_argument(
         "--payload",
         required=True,
@@ -1648,10 +1648,10 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def build_parser(prog: str = "agentknock op") -> argparse.ArgumentParser:
+def build_parser(prog: str = "wakebit op") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=prog,
-        description="Fixed CLI runner for agentknock operations (status / register / send / start / reply / ack / quarantine / control / state / doctor).",
+        description="Fixed CLI runner for wakebit operations (status / register / send / start / reply / ack / quarantine / control / state / doctor).",
     )
     add_arguments(parser)
     return parser
@@ -1695,6 +1695,6 @@ def run_from_args(args: argparse.Namespace) -> int:
 def main(
     argv: Optional[Sequence[str]] = None,
     *,
-    prog: str = "agentknock op",
+    prog: str = "wakebit op",
 ) -> int:
     return run_from_args(build_parser(prog).parse_args(argv))

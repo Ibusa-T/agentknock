@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock.core.wait — Read-only unread message inspection & blocking wait.
+wakebit.core.wait — Read-only unread message inspection & blocking wait.
 
 Provides `list_unread` and `wait_for_unread` for passive / self-wake consumers
 (e.g. Claude Code background tasks) without modifying mailbox state, markers,
@@ -17,8 +17,8 @@ import stat
 import time
 from typing import Any, Final, Mapping, Optional, Sequence
 
-from agentknock.core.mailbox import sanitize_title
-from agentknock.core.pathsafe import (
+from wakebit.core.mailbox import sanitize_title
+from wakebit.core.pathsafe import (
     ensure_within_root,
     is_safe_path_id,
     require_safe_path_id,

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock core.probe — LivenessProbe Default Implementations (A2 / R1 Invariant).
+wakebit core.probe — LivenessProbe Default Implementations (A2 / R1 Invariant).
 
 Implements LivenessProbe:
 - AlwaysAliveProbe: Unconditional alive status (for CI, test environments, and standalone outbox).
@@ -13,8 +13,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable, Optional
 
-from agentknock._contract import AGY_BASE_SUBDIR, LivenessProbe
-from agentknock.core.pathsafe import ensure_within_root, is_safe_path_id
+from wakebit._contract import AGY_BASE_SUBDIR, LivenessProbe
+from wakebit.core.pathsafe import ensure_within_root, is_safe_path_id
 
 
 class AlwaysAliveProbe(LivenessProbe):

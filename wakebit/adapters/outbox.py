@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock.adapters.outbox — Outbox Delivery Adapter & Claude Liveness Probe (BR1 仕様).
+wakebit.adapters.outbox — Outbox Delivery Adapter & Claude Liveness Probe (BR1 仕様).
 
 特徴:
 - Gemini (agy.exe) から Claude Code セッションへの軽量返信ブリッジ。
@@ -15,8 +15,8 @@ import json
 from pathlib import Path
 from typing import Callable, Optional
 
-from agentknock._contract import Capabilities, DeliveryAdapter, LivenessProbe
-from agentknock.core.pathsafe import ensure_within_root, is_safe_path_id
+from wakebit._contract import Capabilities, DeliveryAdapter, LivenessProbe
+from wakebit.core.pathsafe import ensure_within_root, is_safe_path_id
 
 CLAUDE_SESSIONS_DIR: Path = Path.home() / ".claude" / "sessions"
 

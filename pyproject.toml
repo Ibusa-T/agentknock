@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentknock"
+name = "wakebit"
 version = "0.6.0"
 description = "Attach to an already-running, unmodifiable Windows console AI agent and knock it awake — focus-free, by PID, via CONIN$. The attach-to-existing half of desktop multi-agent orchestration."
 readme = "README.md"
@@ -34,11 +34,11 @@ classifiers = [
 ]
 
 [project.scripts]
-agentknock = "agentknock.cli:main"
+wakebit = "wakebit.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/Ibusa-T/agentknock"
-Repository = "https://github.com/Ibusa-T/agentknock"
+Homepage = "https://github.com/Ibusa-T/wakebit"
+Repository = "https://github.com/Ibusa-T/wakebit"
 
 # OS ネイティブ FS 通知 (watchdog) は任意。未導入時は core 同梱の PollingNotifier に自動フォールバック (B6)。
 [project.optional-dependencies]
@@ -46,12 +46,12 @@ watch = ["watchdog>=4.0.0"]
 # 互換のための空の extra (AgyDeliveryAdapter / AgyLockLivenessProbe は標準で同梱・pure-Python ctypes 実装)
 win32 = []
 
-# agentknock (v0.4) は公開パッケージ agentknock/ (core/ adapters/ を含む) のみを配布する。
+# wakebit (v0.4) は公開パッケージ wakebit/ (core/ adapters/ を含む) のみを配布する。
 # 旧 v0.2 フラットモジュール (console_injector 等) は削除済みのため py-modules は空とする。
 # 同ディレクトリの agent_tools.py 等の無関係なファイルはパッケージに含めない。
 [tool.setuptools]
-packages = ["agentknock", "agentknock.core", "agentknock.adapters"]
+packages = ["wakebit", "wakebit.core", "wakebit.adapters"]
 py-modules = []
 
-# Windows のコンソール注入は pure-Python の ctypes 実装 (agentknock/adapters/_win_console_ctypes.py) で、
+# Windows のコンソール注入は pure-Python の ctypes 実装 (wakebit/adapters/_win_console_ctypes.py) で、
 # ビルド時にコンパイラは要らない。setup.py と Cython/C のソースは持たない。

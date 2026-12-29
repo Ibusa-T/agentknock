@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ibusa-T
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-agentknock core.notifier — Pluggable Notifier Implementations (B6 / Extension Point 4).
+wakebit core.notifier — Pluggable Notifier Implementations (B6 / Extension Point 4).
 
 Implements Notifier:
 - PollingNotifier: Zero-dependency fallback using standard library threading.
@@ -16,7 +16,7 @@ import threading
 import time
 from typing import Callable, Dict, Final, Literal, Optional, Set
 
-from agentknock._contract import Notifier
+from wakebit._contract import Notifier
 
 DEFAULT_POLL_INTERVAL_SEC: Final[float] = 0.5
 
@@ -66,7 +66,7 @@ class PollingNotifier(Notifier):
             self._running = True
             self._thread = threading.Thread(
                 target=self._poll_loop,
-                name="agentknock-polling-notifier",
+                name="wakebit-polling-notifier",
                 daemon=True,
             )
             self._thread.start()
@@ -123,7 +123,7 @@ class WatchdogNotifier(Notifier):
             from watchdog.observers import Observer
         except ImportError as e:
             raise ImportError(
-                "watchdog is not installed. Install via `pip install agentknock[watch]` "
+                "watchdog is not installed. Install via `pip install wakebit[watch]` "
                 "or use PollingNotifier."
             ) from e
 
