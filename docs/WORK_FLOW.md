@@ -189,7 +189,7 @@ sequenceDiagram
 | 19 | `ResidentWatcher.on_undelivered` | `undelivered_path: str\|Path` | `bool` | 同期エントリ: marker 残存確認 → in-memory cooldown (`_woken_at`) 重複抑止 → `mailbox.validate_marker(marker)` → 失敗時 dead_letter 隔離 → 成功時 `adapter.wake(cid)`（リトライ間でも marker 残存再確認）→ `consumes_marker_on_wake == True` のみ消費（`False` の `AgyDeliveryAdapter` では不消費・R-M1）→ `audit.jsonl` 追記 → 指数リトライ枯渇で dead_letter。オーナー待ちの理由 (`OWNER_BUSY_WAKE_REASONS`) なら隔離せず、すぐ `DEFERRED` とし、ワーカーが間隔を延ばしながら (最大 `max_backoff_sec`) 再確認 |
 | 20 | `ResidentWatcher.enqueue` | `undelivered_path` | `None` | 非同期キュー投入。バックグラウンドワーカーへ受け渡すだけ |
 | 21 | `ResidentWatcher.start` / `stop` | `timeout=2.0` | `None` | ワーカー・Reaper スレッド起動/停止 |
-| 22 | `notifier.create_notifier` (`WatchdogNotifier` / `PollingNotifier`) | `mode="auto", poll_interval_sec=0.5` | `Notifier` | env `AGENTKNOCK_NOTIFIER` / `AGENTKNOCK_POLL_INTERVAL_SEC` 対応。`watchdog` 未導入時は `PollingNotifier` へ自動フォールバック |
+| 22 | `notifier.create_notifier` (`WatchdogNotifier` / `PollingNotifier`) | `mode="auto", poll_interval_sec=0.5` | `Notifier` | env `WAKEBIT_NOTIFIER` / `WAKEBIT_POLL_INTERVAL_SEC` 対応（旧名 `AGENTKNOCK_NOTIFIER` / `AGENTKNOCK_POLL_INTERVAL_SEC` もフォールバックとして有効）。`watchdog` 未導入時は `PollingNotifier` へ自動フォールバック |
 
 ### 2.5 L1 — アダプタ層 (`wakebit/adapters/`)
 

@@ -207,7 +207,7 @@ v0.3 ではこの原則は**型レベル**でも強制されるようになり�
 
 | 拡張点 | 役割 | 既定実装 | 差し替えるのは... |
 |:---|:---|:---|:---|
-| **`Notifier`** | mailbox への新着マーカー検知 | `watchdog` が import 可能なら `WatchdogNotifier`、そうでなければ `PollingNotifier`（既定 500 ms、env `AGENTKNOCK_POLL_INTERVAL_SEC`）に自動フォールバック（B6） | カスタム FS イベント／Kafka 風トリガー／HTTP webhook 等をトリガー源にしたい時 |
+| **`Notifier`** | mailbox への新着マーカー検知 | `watchdog` が import 可能なら `WatchdogNotifier`、そうでなければ `PollingNotifier`（既定 500 ms、env `WAKEBIT_POLL_INTERVAL_SEC`、旧名 `AGENTKNOCK_POLL_INTERVAL_SEC` も有効；モード指定は `WAKEBIT_NOTIFIER`／旧名 `AGENTKNOCK_NOTIFIER`）に自動フォールバック（B6） | カスタム FS イベント／Kafka 風トリガー／HTTP webhook 等をトリガー源にしたい時 |
 | **`DeliveryAdapter`** | 検証済みメッセージ到着時にターゲットを起こす。**`wake(target_id: str) -> bool`** — text 引数なし（A1、型レベル R2） | `CallbackDeliveryAdapter`（インプロセス、Quickstart）／`OutboxDeliveryAdapter`（ファイルブリッジ配送、BR1: Gemini → Claude）／`AgyDeliveryAdapter`（標準同梱、pure-Python `ctypes`・Windows 専用の `CONIN$` 注入） | 新ターゲットエージェント対応時。[Adapter Authoring Checklist](./docs/adapters/ADAPTER_AUTHORING.md) 参照 |
 | **`AliasRegistry`** | opt-in 自己広告台帳、**Mailbox から独立（A3）**。`register` / `unregister` / `resolve` / `list_active` を公開 | `FileSystemAliasRegistry`（`~/.gemini/antigravity-cli/registry/<alias>.json`）／`InMemoryAliasRegistry`（テスト用） | 複数マシン間で共有 SQLite やネットワーク台帳を使いたい時 |
 | **`LivenessProbe`** | ターゲットの生存判定（A2）。`is_alive(target_id) -> bool` | `FileLockLivenessProbe`（ライブラリの既定。`<presence_dir>/<target_id>.lock` が必要）／`AlwaysAliveProbe`（常に true。Quickstart の送信側が `configure_default` で選ぶ）／`AgyLockLivenessProbe`（標準同梱、pure-Python `ctypes`・Restart Manager 由来、Windows 専用） | HTTP ping・pidfile 式・クラスタ対応生存判定が必要な時 |

@@ -174,6 +174,14 @@ class WatchdogNotifier(Notifier):
         self._observer.join(timeout=timeout)
 
 
+def _read_env_with_fallback(primary: str, legacy: str) -> str:
+    """Return stripped value of primary env var, or legacy fallback if unset/empty."""
+    val = os.environ.get(primary, "").strip()
+    if val:
+        return val
+    return os.environ.get(legacy, "").strip()
+
+
 def create_notifier(
     mode: Literal["auto", "watchdog", "polling"] = "auto",
     *,
@@ -181,14 +189,14 @@ def create_notifier(
 ) -> Notifier:
     """
     Factory creating a Notifier instance according to specified mode or env settings.
-    - Resolves mode from AGENTKNOCK_NOTIFIER env var ('auto' | 'watchdog' | 'polling') if set.
-    - Resolves interval from AGENTKNOCK_POLL_INTERVAL_SEC env var if set.
+    - Resolves mode from WAKEBIT_NOTIFIER (fallback: AGENTKNOCK_NOTIFIER) env var ('auto' | 'watchdog' | 'polling') if set.
+    - Resolves interval from WAKEBIT_POLL_INTERVAL_SEC (fallback: AGENTKNOCK_POLL_INTERVAL_SEC) env var if set.
     - Falls back gracefully to PollingNotifier if watchdog is not available in 'auto' mode.
     """
-    env_mode = os.environ.get("AGENTKNOCK_NOTIFIER", "").strip().lower()
+    env_mode = _read_env_with_fallback("WAKEBIT_NOTIFIER", "AGENTKNOCK_NOTIFIER").lower()
     effective_mode: str = env_mode if env_mode in ("auto", "watchdog", "polling") else mode
 
-    env_interval = os.environ.get("AGENTKNOCK_POLL_INTERVAL_SEC", "").strip()
+    env_interval = _read_env_with_fallback("WAKEBIT_POLL_INTERVAL_SEC", "AGENTKNOCK_POLL_INTERVAL_SEC")
     if poll_interval_sec is not None:
         interval = poll_interval_sec
     elif env_interval:
