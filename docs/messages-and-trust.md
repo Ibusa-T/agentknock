@@ -7,7 +7,7 @@ This page describes what a message looks like on disk, what agentknock checks, a
 - agentknock does **not** verify who sent a message. There is no cryptographic signature and no MAC. Nothing in the package verifies a sender cryptographically (there is no `hmac` or `hashlib` import in `agentknock/`).
 - `sender` is a string the sender chooses. It is an attribution claim, not an authentication.
 - Any program running as the same operating-system user can write to the registry and to every mailbox directory. agentknock does not defend against that.
-- Some of the documentation uses the words "signed JSON" or "signed channel". Read them as "a JSON file in the recipient's mailbox that was format-checked and carries a `sender` claim". They do not mean a verified signature.
+- Earlier versions of the documentation called the message file "signed JSON" and the mailbox the "signed channel". That wording was wrong. The file is a format-checked JSON file with a `sender` claim; nothing is signed. One name still carries the word: the Outbox adapter's trust label `OUTBOX_SIGNED_PAYLOAD` (kept unchanged for compatibility). It is a historical name and does not mean a signature exists.
 
 What agentknock does give you: atomic writes, a format check on load, an optional sender allow-list, and a clear separation between the *wake* (a doorbell that carries no sender-controlled text) and the *letter* (the JSON file the receiver reads on purpose).
 

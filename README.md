@@ -9,14 +9,14 @@
 
 **agentknock** is a **standalone, orochi-independent OSS transport layer for
 desktop multi-agent orchestration**: a *notified mailbox* — `send()` writes a
-signed JSON message to a directory, the receiver's local watcher fires a
+JSON message file to a directory, the receiver's local watcher fires a
 callback (or a pluggable adapter) on arrival — plus four small DI extension
 points (`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`) for
 environment-specific concerns.
 
 The core is **pure Python with no external dependencies**. `pip install
 agentknock` + a shared directory is enough for two agents on the same machine
-to exchange signed messages with a wake callback — no `watchdog`, no
+to exchange messages with a wake callback — no `watchdog`, no
 `agy.exe`, no `orochi`. `AgyDeliveryAdapter` (Windows-only `CONIN$` injection
 using pure-Python `ctypes`, no compiler required) is included in the standard
 install; FS-native notification (`[watch]`) is an **opt-in extra**, and
@@ -77,7 +77,7 @@ agentknock.register_self("hello-recv", target_id="recv-1", role="greeter")
 
 # 2. Define the wake callback.
 # A1 type-level R2 invariant: wake receives ONLY target_id (a 1-bit doorbell).
-# Instructions are fetched deliberately from the signed mailbox channel.
+# Instructions are fetched deliberately from the mailbox (the JSON message file).
 mailbox = Mailbox()
 
 def on_wake(target_id: str) -> bool:
@@ -116,7 +116,7 @@ agentknock.configure_default(probe=AlwaysAliveProbe())
 for r in agentknock.list_recipients():
     print(r["alias"], r["role"], r["capabilities"])
 
-# 2. Send a signed JSON message to that alias.
+# 2. Send a JSON message to that alias.
 msg_id = agentknock.send(
     recipient="hello-recv",
     content="hello from the OSS Quickstart",
@@ -176,7 +176,7 @@ When used as an **Agent Skill** (e.g. via `SKILL.md` in Antigravity or Claude Co
 
 1. **Discovery & Dispatch**: The sender agent inspects peers with `agentknock.list_recipients()` and posts requests using `agentknock.send(recipient=..., content=..., sender=...)`.
 2. **Focus-Free, Typing-Safe Wake (User-Typing Collision Guard)**: The background `WatchDaemon` detects the incoming marker in `undelivered/` and invokes `adapter.wake(target_id)` (e.g. injecting a benign wake nudge into `CONIN$` without stealing desktop focus). In `AgyDeliveryAdapter` (`v0.3.4`, `respect_user_typing=True` by default), if the human owner is typing in the console, the wake nudge automatically waits or is skipped (`deferred_user_typing`) so in-progress prompts are never corrupted.
-3. **Autonomous Ingestion ([`docs/AGENTS.md`](./docs/AGENTS.md))**: The woken agent acknowledges the wake doorbell, actively loads the instruction from the signed `<SYSTEM_MESSAGE>` payload, deletes the marker from `undelivered/`, and records the message ID in `read.json` (R-M1).
+3. **Autonomous Ingestion ([`docs/AGENTS.md`](./docs/AGENTS.md))**: The woken agent acknowledges the wake doorbell, actively loads the instruction from the `<SYSTEM_MESSAGE>` payload (the JSON message file), deletes the marker from `undelivered/`, and records the message ID in `read.json` (R-M1).
 
 ---
 
@@ -215,7 +215,7 @@ the agents being injected:
 
 | Arrival path | Provenance tag seen by the receiving agent | Trust |
 | :--- | :--- | :--- |
-| JSON message file (`<Message-ID>.json`) | `<SYSTEM_MESSAGE>` — `not sent by the user`, carries `sender` | **Signed / attributable** |
+| JSON message file (`<Message-ID>.json`) | `<SYSTEM_MESSAGE>` — `not sent by the user`, carries `sender` | **Attributable**: carries a `sender` label that the sender chose (not verified) |
 | `CONIN$` injection (non-attributable wake channel) | `source: USER_EXPLICIT` / `<USER_REQUEST>` — indistinguishable from the human owner's own keystrokes | **Zero** |
 
 Because a `CONIN$`-injected string arrives as if the **human owner typed it**,
@@ -223,8 +223,10 @@ letting a remote sender control that string is a form of **owner impersonation
 = de-facto privilege escalation**. Therefore:
 
 - The doorbell (`CONIN$`) carries only a **benign, locally-defined wake nudge**.
-- The letter (the actual instruction) travels the **signed JSON channel**,
-  which the agent reads *deliberately* and *attributably*.
+- The letter (the actual instruction) travels the **JSON message file**,
+  which the agent reads *deliberately* and which carries a `sender` label
+  (self-reported, not verified; see
+  [`docs/messages-and-trust.md`](./docs/messages-and-trust.md)).
 
 In v0.3 this is now enforced **at the type level**: `DeliveryAdapter.wake()`
 takes no text argument at all (see § R2 below).
@@ -307,7 +309,7 @@ class Recipient(TypedDict):
 | Field | Sender-controlled? | Notes |
 | :--- | :--- | :--- |
 | `recipient` | yes | Must be an alias returned by `list_recipients`: matches `ALIAS_PATTERN` AND does **not** match `UUID_REGEX`. Raw target ids are rejected both by `is_valid_alias()` and by the MCP schema. |
-| `content` | yes | Free-form string. The message body. Travels in the signed JSON channel. |
+| `content` | yes | Free-form string. The message body. Travels in the JSON message file. |
 | `sender` | yes | Self-reported identity (format: `^[a-zA-Z0-9_-]{1,64}$`). An attribution claim, not an authentication. |
 | wake nudge bytes | **no** | Resolved inside each DeliveryAdapter from local constants. **Type-level: `wake()` has no `text` argument** (A1). Senders cannot influence the bytes delivered to the receiver's wake channel. |
 | target `target_id` | **no** | Resolved inside `AliasRegistry` / `LivenessProbe`. Hidden from the public API entirely. |
@@ -440,14 +442,14 @@ An alias must:
 | :--- | :--- |
 | `surface_custom_json` | Does this agent surface custom JSON fields into its working context? If **No**, sender-supplied metadata (e.g. a locale hint) never reaches the agent and cannot be honored — regardless of what the sender sends. |
 | `honor_sender_locale` | Does this agent honor a sender-supplied output-locale preference? Only meaningful when `surface_custom_json: Yes`. **Default: No.** |
-| `injected_input_trust_label` | What trust label does the target assign to wake-channel-injected input (`USER_EXPLICIT` for `CONIN$`-style keystroke-equivalent delivery, `ATTRIBUTED_METADATA` for signed in-process callbacks / signed outbox JSON, `SYSTEM` for OS-level system message channels, …)? Determines how strict the agent-side convention (`AGENTS.md`) must be for this target. |
+| `injected_input_trust_label` | What trust label does the target assign to wake-channel-injected input (`USER_EXPLICIT` for `CONIN$`-style keystroke-equivalent delivery, `ATTRIBUTED_METADATA` for in-process callbacks / outbox JSON files that carry a `sender` label (the label is self-reported, not cryptographically verified), `SYSTEM` for OS-level system message channels, …)? Determines how strict the agent-side convention (`AGENTS.md`) must be for this target. |
 
 ### Reference adapters shipped in-tree
 
 | Adapter | Install form | `surface_custom_json` | `honor_sender_locale` | `injected_input_trust_label` |
 |:---|:---|:---|:---|:---|
 | `CallbackDeliveryAdapter` (`adapters/callback.py`) | base | Yes | Yes | `ATTRIBUTED_METADATA` |
-| `OutboxDeliveryAdapter` (`adapters/outbox.py`, BR1) | base | Yes | Yes | `ATTRIBUTED_METADATA` |
+| `OutboxDeliveryAdapter` (`adapters/outbox.py`, BR1) | base | Yes | Yes | `OUTBOX_SIGNED_PAYLOAD` (a historical name; there is no cryptographic signature) |
 | `AgyDeliveryAdapter` (`adapters/agy.py`) | base (Windows-only; `[win32]` compat) | No | No | `USER_EXPLICIT` |
 
 For the full scope contract of `AgyDeliveryAdapter`, see
@@ -539,8 +541,9 @@ module's public names.
 ### Wake-signal / payload separation
 
 The wake channel delivers only the wake signal. Sender-controlled content —
-the task, the title, any metadata — lives in the signed JSON file and is
-consumed through the attributable `<SYSTEM_MESSAGE>` channel.
+the task, the title, any metadata — lives in the JSON message file and is
+consumed through the `<SYSTEM_MESSAGE>` channel, which carries a `sender`
+label (self-reported, not verified).
 
 ### Governance / mechanism two-layer model
 
@@ -710,8 +713,8 @@ If typing is detected, the guard retries up to 2 times (0.4 s apart) and, if
 still active, skips the `CONIN$` injection cleanly with
 `(False, "deferred_user_typing", 0)` (failing closed with
 `(False, "user_typing_check_failed", win32_err)` on console inspection API
-errors, while injecting normally on a bare idle `> ` prompt). Because the signed
-JSON message and its `undelivered/` marker are already safely queued in the
+errors, while injecting normally on a bare idle `> ` prompt). Because the JSON
+message file and its `undelivered/` marker are already safely queued in the
 mailbox, deferred messages still reach the target when the active turn ends.
 
 The wake also requires `agy`'s own input box to be on screen with nothing typed
@@ -738,7 +741,7 @@ Agents may self-publish lifecycle states (`Idle`, `Reception`, `Elaboration`, `R
 > **constraints**: resolve recipients only from self-published artifacts
 > (R1 — never enumerate), the wake channel can carry only a local, benign,
 > single-bit wake signal (R2 — type-level: `wake()` has no text argument),
-> route every instruction through the signed channel, and keep the human
+> route every instruction through the JSON message file, and keep the human
 > able to see it and stop it.
 
 ---

@@ -30,7 +30,7 @@ MCP_TOOLS_SCHEMA: Final[tuple[Mapping[str, Any], ...]] = (
         {
             "name": "send",
             "description": (
-                "Send a signed asynchronous message to an opt-in registered CLI agent by alias. "
+                "Send an asynchronous message to an opt-in registered CLI agent by alias. "
                 "Writes only to the recipient's mailbox; wakeup is handled by the receiver-side watcher."
             ),
             "inputSchema": {
