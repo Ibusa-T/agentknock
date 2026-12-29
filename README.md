@@ -597,15 +597,22 @@ prevents.
 
 A background reaper cleans orphan markers only after `stale_marker_ttl_sec`
 (default **300 s**) or on evidence that the receiver already recorded the
-message as consumed. The `audit.jsonl` event sequence:
+message as consumed. The watcher writes these `audit.jsonl` events (read from
+`agentknock/core/watcher.py`; there is no `CREATED` event, because `send()`
+does not touch the log):
 
-```
-CREATED → WOKEN → CONSUMED            # happy path
-CREATED → WOKEN → RETRY → … → CONSUMED
-CREATED → WOKEN → RETRY → … → DEAD_LETTER
-CREATED → DEFERRED → … → WOKEN | CONSUMED  # waited for the owner
-CREATED → … → REAPED                  # orphan cleanup
-```
+| `event` | Written when | `reason` values |
+| :--- | :--- | :--- |
+| `WOKEN` | `adapter.wake()` returned true | `ok` |
+| `CONSUMED` | the adapter removed the marker right after waking (`consumed_by_adapter`), or the marker had already been removed before a wake attempt, e.g. by the receiver (`consumed_externally`) | `consumed_by_adapter`, `consumed_externally` |
+| `RETRY` | a wake failed and another attempt follows | `wake_failed_backoff_<seconds>s` |
+| `DEFERRED` | the wake was held back because the owner is busy (once per message) | `waiting_for_owner` |
+| `DEAD_LETTER` | the message was quarantined | `validation_failed`, `max_attempts_exhausted` |
+| `REAPED` | a stale marker was deleted by the reaper | `stale_marker_ttl_exceeded` |
+
+A message that was woken but whose receiver deletes the marker itself (the
+`consumes_marker_on_wake == False` case) leaves only a `WOKEN` line. A wake
+that is suppressed by the in-memory re-wake cooldown writes nothing.
 
 For sequence-level detail see [`docs/WORK_FLOW.md`](./docs/WORK_FLOW.md).
 
@@ -668,16 +675,29 @@ human owner is typing at the exact moment a wake fires. These three human-oversi
 controls are **operational requirements**, not optional extras, paired with the
 default collision guard on `AgyDeliveryAdapter`:
 
-### 1. Audit log (append-only)
+### 1. Audit log (appended to, but not tamper-proof)
 
-Every wake records `who → whom · when · message-id · result` to an
-**append-only**, tamper-evident log (`~/.gemini/antigravity-cli/audit.jsonl` by default).
-This is the non-repudiation record for an action that may leave no visible
-trace in the target window. The log is written by the receiver-side watcher.
+The receiver-side watcher appends one JSON line per event (`who → whom · when ·
+message-id · result`) to `~/.gemini/antigravity-cli/audit.jsonl` by default. It
+only ever opens the file in append mode; it never rewrites or deletes lines.
+The events are listed under "R-M3 / R-M4" above.
 
-```
-2026-11-12T12:14:07Z  event=WOKEN   sender=claude-code  recipient=gemini-ipc  msg=4b1e…  result=OK
-2026-11-12T12:14:09Z  event=CONSUMED  msg=4b1e…
+This is a **log, not tamper-evident evidence, and not a non-repudiation record**:
+
+- There is no hash chain, no signature and no write protection. Any program
+  running as the same OS user can edit or delete the file, and nothing detects it.
+- `sender` in a line is the self-reported label from the message file.
+- If a line cannot be written (for example the path is not writable), the
+  watcher ignores the error and carries on. The event is then not recorded.
+- Only the watcher writes it. If no watcher runs, or a wake is suppressed by the
+  cooldown, there is no line.
+
+A real log from a run in a temporary directory (one message, `sender` is the
+label that the sender chose):
+
+```json
+{"timestamp": "2026-12-29T07:38:01.390396Z", "event": "WOKEN", "message_id": "123e4567-e89b-12d3-a456-426614174000", "sender": "quickstart-sender", "recipient": "recv-1", "attempts": 1, "reason": "ok"}
+{"timestamp": "2026-12-29T07:38:01.396394Z", "event": "CONSUMED", "message_id": "123e4567-e89b-12d3-a456-426614174000", "sender": "quickstart-sender", "recipient": "recv-1", "attempts": 1, "reason": "consumed_by_adapter"}
 ```
 
 ### 2. Visible indicator
