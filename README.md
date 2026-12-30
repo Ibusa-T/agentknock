@@ -209,7 +209,7 @@ When used as an **Agent Skill** (e.g. via `SKILL.md` in Antigravity or Claude Co
 
 Several tools let coding agents on your own machine talk to each other. The notes
 below come from each project's README (and, for agentchattr, its source), read on
-2026-12-30. These projects move quickly, so check them for the current state.
+2026-12-30 (agent-intercom: 2026-12-31). These projects move quickly, so check them for the current state.
 
 - **[hcom]** covers far more ground than wakebit: 15 supported tools, a terminal
   dashboard, monitoring, event subscriptions, spawning agents, and links between
@@ -223,6 +223,10 @@ below come from each project's README (and, for agentchattr, its source), read o
   It starts each agent through a wrapper and types a prompt into its terminal when it is
   mentioned. On Windows it uses console input, as wakebit does; the text it types
   asks the agent to read the channel and respond.
+- **[agent-intercom]** connects Claude Code, Codex CLI and Antigravity through an MCP
+  mailbox. With its optional background process installed, it also pushes messages into
+  open sessions. It reaches `agy` through agy's own local messaging command, using that
+  session's token; its README says this route relies on undocumented internals.
 
 wakebit does less. It delivers a letter and rings a one-bit doorbell:
 
@@ -236,6 +240,9 @@ wakebit does less. It delivers a letter and rings a one-bit doorbell:
 - **It does not ring over you.** By default it waits, then skips the wake, while you are
   typing. It also does not ring while `agy` is showing an approval prompt. The letter
   stays in the mailbox either way.
+- **An `agy` can also listen for itself.** If it runs `wakebit wait --announce` in the
+  background, it notices a letter when that command ends, and `wakebit op` senders leave
+  its console alone. You have to ask it to start listening.
 
 If you want many tools, a dashboard or links between machines, and are happy to start
 agents through a launcher, hcom is the better fit. If you want to reach an `agy` that is
@@ -245,6 +252,7 @@ overlap in some places and complement each other in others.
 [hcom]: https://github.com/aannoo/hcom
 [agmsg]: https://github.com/fujibee/agmsg
 [agentchattr]: https://github.com/bcurts/agentchattr
+[agent-intercom]: https://github.com/iambashar/agent-intercom
 
 ---
 
