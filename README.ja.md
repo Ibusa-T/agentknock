@@ -31,6 +31,20 @@ git clone -b skil-windows https://github.com/Ibusa-T/wakebit
 agy plugin install ./wakebit
 ```
 
+**更新のしかた。** Claude Code の場合:
+
+```bash
+claude plugin marketplace update wakebit
+claude plugin update wakebit@wakebit
+```
+
+`agy` の場合は、clone したフォルダを新しくして、もう一度入れます。
+
+```bash
+git -C wakebit pull
+agy plugin install ./wakebit
+```
+
 開いているエージェントは、起動し直してください。起動し直したエージェントは登録し直しが必要なことがあり、前の名前がまだ使われているときは、別の名前を選ぶか、あなたに聞きます。次に、連絡を受けたい画面ごとに、こう頼みます。
 
 > wakebit に「coder」という名前で登録して。

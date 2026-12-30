@@ -38,6 +38,20 @@ git clone -b skil-windows https://github.com/Ibusa-T/wakebit
 agy plugin install ./wakebit
 ```
 
+**Updating.** For Claude Code:
+
+```bash
+claude plugin marketplace update wakebit
+claude plugin update wakebit@wakebit
+```
+
+For `agy`, get the new version in the folder you cloned and install it again:
+
+```bash
+git -C wakebit pull
+agy plugin install ./wakebit
+```
+
 Restart the agents you already have open. A restarted agent may need to register
 again; if its old name is still taken, it picks another one or asks you. Then, in
 each terminal that should be reachable, say:
