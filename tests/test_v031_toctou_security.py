@@ -355,7 +355,7 @@ def test_live_win32_lock_holder_start_time_exact_match_and_toctou_reject(tmp_pat
     proc = subprocess.Popen([sys.executable, "-c", child_code])
     try:
         deadline = time.time() + 5.0
-        while time.time() < deadline and not ready_file.is_file():
+        while time.time() < deadline and not (ready_file.is_file() and ready_file.stat().st_size):
             time.sleep(0.05)
         assert ready_file.is_file(), "Child process did not create ready marker"
         real_child_pid = int(ready_file.read_text(encoding="utf-8").strip())
