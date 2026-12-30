@@ -1,6 +1,6 @@
 ---
 name: wakebit
-description: Use when you need to send a request, reply or question to another AI agent running in a different terminal on this same PC (agy to agy, Claude Code to agy, agy to Claude Code), or when a console nudge tells you to check your wakebit mailbox. Not for Claude Code to Claude Code; use SendMessage there.
+description: Use when you need to send a request, reply or question to another AI agent running in a different terminal on this same PC (agy to agy, Claude Code to agy, agy to Claude Code), or when the prompt says that a new message arrived and to review your inbox, or when a message begins with `[topic=... turn=... id=...]` or the older `[agentknock topic=...]`, or when your user asks you to register with wakebit or to check your wakebit mailbox. Not for Claude Code to Claude Code; use SendMessage there.
 ---
 
 # wakebit_

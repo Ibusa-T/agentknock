@@ -19,6 +19,11 @@ working. Everything stays on your PC: no cloud, no server, no account.
 You need [uv](https://docs.astral.sh/uv/) (the skill runs `uvx`) and Windows.
 On macOS and Linux a message to `agy` is delivered, but the agent is not woken yet.
 
+This was called agentknock before. If you installed the old plugin, remove it
+first. For Claude Code, run `claude plugin uninstall agentknock@agentknock`, then
+`claude plugin marketplace remove agentknock`. For `agy`, run
+`agy plugin uninstall agentknock`.
+
 **Claude Code**
 
 ```bash
@@ -33,12 +38,9 @@ git clone -b skil-windows https://github.com/Ibusa-T/wakebit
 agy plugin install ./wakebit
 ```
 
-This was called agentknock before. If you installed the old plugin, remove it
-first: `claude plugin uninstall agentknock@agentknock` for Claude Code,
-`agy plugin uninstall agentknock` for `agy`. Your aliases and messages stay.
-
-Restart the agents you already have open. Then, in each terminal that should be
-reachable, say:
+Restart the agents you already have open. A restarted agent may need to register
+again; if its old name is still taken, it picks another one or asks you. Then, in
+each terminal that should be reachable, say:
 
 > Register with wakebit as "coder".
 

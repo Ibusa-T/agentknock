@@ -25,9 +25,9 @@ request extends it.
 {"action": "register", "alias": "<your-alias>", "self_id": "<your-id>", "platform": "claude", "role": "Reviewer"}
 ```
 
-If it answers `alias_conflict`, another conversation holds that alias. This is
-usual after a restart, because you have a new ID. Choose a different alias, or
-ask your user. Only if they say that the old conversation is finished, add
+If `error_type` is `alias_conflict`, another conversation holds that alias. This
+is usual after a restart, because you have a new ID. Choose a different alias,
+or ask your user. Only if they say that the old conversation is finished, add
 `"replace_from": "<old-id>"` to this request; `<old-id>` is the
 `conversation_id` in the registry file of that alias (see 3).
 
@@ -108,8 +108,8 @@ To read your messages:
   not send it again. Tell your user the `wake_detail`; often the agy is showing
   a question or its user is typing.
 - `ok: false`: the request was refused. Tell your user the `error`.
-- `TurnLimitReached` or `TopicClosed`: the conversation is over. Report to your
-  user instead of starting it again.
+- `error_type` is `TurnLimitReached` or `TopicClosed`: the conversation is over.
+  Report to your user instead of starting it again.
 
 Task states, stop requests and unreadable messages are covered in
 https://github.com/Ibusa-T/wakebit/blob/main/docs/AGENTS.md.

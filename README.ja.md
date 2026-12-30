@@ -15,6 +15,8 @@
 
 [uv](https://docs.astral.sh/uv/)（スキルが `uvx` を使います）と Windows が必要です。macOS と Linux では、`agy` へのメッセージは届きますが、まだ起こせません。
 
+以前の名前は agentknock です。古いプラグインを入れている人は、先に外してください。Claude Code では `claude plugin uninstall agentknock@agentknock`、続けて `claude plugin marketplace remove agentknock` を実行します。`agy` では `agy plugin uninstall agentknock` を実行します。
+
 **Claude Code**
 
 ```bash
@@ -29,9 +31,7 @@ git clone -b skil-windows https://github.com/Ibusa-T/wakebit
 agy plugin install ./wakebit
 ```
 
-以前の名前は agentknock です。古いプラグインを入れている人は、先に外してください。Claude Code は `claude plugin uninstall agentknock@agentknock`、`agy` は `agy plugin uninstall agentknock` です。登録した名前とメッセージは、そのまま残ります。
-
-開いているエージェントは、起動し直してください。次に、連絡を受けたい画面ごとに、こう頼みます。
+開いているエージェントは、起動し直してください。起動し直したエージェントは登録し直しが必要なことがあり、前の名前がまだ使われているときは、別の名前を選ぶか、あなたに聞きます。次に、連絡を受けたい画面ごとに、こう頼みます。
 
 > wakebit に「coder」という名前で登録して。
 

@@ -46,13 +46,20 @@ def _examples(name: str) -> list[dict]:
     return [json.loads(block) for block in blocks]
 
 
-def test_every_version_matches_pyproject():
-    version = re.search(r'^version = "([^"]+)"', _read(ROOT / "pyproject.toml"), re.M)[1]
+def test_manifests_carry_one_plugin_version():
+    # The plugin has its own version: installed users only get an update when it changes.
     claude, market, agy = (json.loads(_read(path)) for path in MANIFESTS)
-    found = [claude["version"], market["plugins"][0]["version"], agy["version"]]
+    found = {claude["version"], market["plugins"][0]["version"], agy["version"]}
+    assert len(found) == 1
+    assert re.fullmatch(r"\d+\.\d+\.\d+", found.pop())
+
+
+def test_pinned_library_version_matches_pyproject():
+    version = re.search(r'^version = "([^"]+)"', _read(ROOT / "pyproject.toml"), re.M)[1]
+    found = []
     for path in _skill_files():
         found += re.findall(r"wakebit==([^\s`]+)", _read(path))
-    assert len(found) >= 4
+    assert found
     assert set(found) == {version}
 
 
@@ -73,6 +80,21 @@ def test_skill_frontmatter():
     assert len(text.splitlines()) <= 60
 
 
+def test_description_matches_what_a_woken_agent_sees():
+    """The nudge has no product name, so the skill must trigger on its words."""
+    from wakebit.adapters.agy import WAKE_BODY_CATALOG
+    from wakebit.topics import format_topic_header
+
+    line = re.search(r"^description: (.*)$", _read(SKILL_DIR / "SKILL.md"), re.M)[1]
+    for words in ("new message arrived", "review your inbox"):
+        assert words in WAKE_BODY_CATALOG["en"].lower()
+        assert words in line.lower()
+    assert format_topic_header("t", 1, 6, "m").startswith("[topic=")
+    assert "[topic=" in line and "[agentknock topic=...]" in line
+    # Either of these would break the unquoted YAML value.
+    assert ": " not in line and " #" not in line
+
+
 def test_linked_references_exist():
     links = set(re.findall(r"references/[\w-]+\.md", _read(SKILL_DIR / "SKILL.md")))
     assert links == {"references/from-agy.md", "references/from-claude.md"}
@@ -84,6 +106,9 @@ def test_skill_has_no_private_strings():
     for path in [*_skill_files(), *MANIFESTS]:
         text = _read(path)
         assert not re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-", text), path
+    # The READMEs may show a sample ID, but no address and no user path.
+    for path in [*_skill_files(), *MANIFESTS, ROOT / "README.md", ROOT / "README.ja.md"]:
+        text = _read(path)
         assert not re.search(r"[\w.]+@[\w-]+\.\w+", text), path
         assert "Users\\" not in text and "/Users/" not in text, path
 
@@ -174,6 +199,25 @@ def test_readme_says_how_to_remove_the_old_plugin(name):
     assert "claude plugin uninstall agentknock@agentknock" in text
     assert "agy plugin uninstall agentknock" in text
     assert "claude plugin install wakebit@wakebit" in text
+    assert "claude plugin marketplace add Ibusa-T/wakebit@skil-windows" in text
+    uninstall = text.index("claude plugin uninstall agentknock@agentknock")
+    forget = text.index("claude plugin marketplace remove agentknock")
+    add = text.index("claude plugin marketplace add")
+    assert uninstall < forget < add
+    assert text.index("agy plugin uninstall agentknock") < add
+
+
+@pytest.mark.parametrize(
+    "name,again,claim",
+    [
+        ("README.md", "may need to register again", "aliases and messages stay"),
+        ("README.ja.md", "登録し直しが必要なことがあり", "そのまま残ります"),
+    ],
+)
+def test_readme_says_a_restarted_agent_may_register_again(name, again, claim):
+    text = " ".join(_read(ROOT / name).split())
+    assert again in text
+    assert claim not in text
 
 
 def test_guides_show_the_header_that_the_code_writes():
@@ -237,3 +281,46 @@ def test_guides_cover_restart_and_turn_limit(name):
     assert '"replace_from": "<old-id>"' in text
     assert text.index("reached its turn limit") < text.index("No such line")
     assert "Where that page says `run_op.py`" in text
+
+
+@pytest.mark.parametrize("name", ["from-agy.md", "from-claude.md"])
+def test_guides_name_the_error_types_that_the_code_returns(home, tmp_path, capsys, name):
+    registry = FileSystemAliasRegistry(home / AGY_BASE_SUBDIR / "registry")
+    registry.register("my-alias", ME, platform="claude")
+    registry.register("their-alias", PEER, platform="claude")
+    path = tmp_path / "payload.json"
+
+    def run(payload: dict) -> dict:
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        code = ops.main(["--payload", str(path)])
+        out = json.loads(capsys.readouterr().out)
+        assert code == (0 if out["ok"] else 1)
+        return out
+
+    def refused(payload: dict) -> str:
+        out = run(payload)
+        assert out["ok"] is False and out["error"]
+        return out["error_type"]
+
+    to_me = {"alias": "my-alias", "target_id": ME, "content": "hi"}
+    to_peer = {"alias": "their-alias", "target_id": PEER, "content": "hi"}
+    start = {"action": "start", "sender": PEER, "targets": [{**to_me, "max_turns": 1}]}
+    topic = run(start)["results"][0]["topic"]
+    mine = {"action": "reply", "sender": ME, "targets": [{**to_peer, "topic": topic}]}
+    theirs = {"action": "reply", "sender": PEER, "targets": [{**to_me, "topic": topic}]}
+    assert run(mine)["ok"] is True
+
+    register = {"action": "register", "alias": "their-alias", "self_id": ME, "platform": "agy"}
+    returned = [refused(register), refused(theirs), refused(mine)]
+    named = re.findall(r"`error_type` is `(\w+)`(?: or `(\w+)`)?", _flat(name))
+    assert [word for pair in named for word in pair if word] == returned
+
+
+def test_agy_guide_names_the_wake_detail_of_a_claude_recipient(home):
+    registry = FileSystemAliasRegistry(home / AGY_BASE_SUBDIR / "registry")
+    registry.register("their-alias", PEER, platform="claude")
+    target = {"alias": "their-alias", "target_id": PEER, "content": "hi"}
+    row = ops.dispatch({"action": "send", "sender": ME, "targets": [target]})["results"][0]
+    assert row["woke"] is False
+    assert row["wake_detail"] == "skipped_claude_mailbox_only"
+    assert f"`wake_detail` is `{row['wake_detail']}`" in _flat("from-agy.md")
