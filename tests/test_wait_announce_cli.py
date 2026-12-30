@@ -197,7 +197,10 @@ def test_t9_signal_only_via_cli_and_timeout_output(tmp_path: Path) -> None:
     Mailbox(root_dir=brain).get_undelivered_dir(other).mkdir(parents=True, exist_ok=True)
     proc2 = _run(["--target", other, "--mailbox", str(brain), "--timeout", "0.6", "--interval", "0.2", "--signal-only"])
     assert proc2.returncode == 10
-    assert json.loads(proc2.stdout)["unread"] == []
+    d2 = json.loads(proc2.stdout)
+    assert d2 == {"ok": True, "action": "wait", "result": "timeout", "unread": [], "truncated": False, "waited_sec": d2["waited_sec"]}
+    proc3 = _run(["--target", other, "--mailbox", str(brain), "--timeout", "0", "--signal-only"])
+    assert proc3.returncode == 2 and "signal_only" not in json.loads(proc3.stdout)
 
 
 def test_t9_signal_only_still_never_modifies_the_inbox(tmp_path: Path) -> None:
