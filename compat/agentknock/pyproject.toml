@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentknock"
-version = "0.7.0"
+version = "0.8.0"
 description = "agentknock was renamed to wakebit. This package only forwards to it."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Ibusa-T" }]
-dependencies = ["wakebit>=0.7.0,<0.8"]
+dependencies = ["wakebit>=0.8.0,<0.9"]
 
 [project.scripts]
 agentknock = "agentknock._compat_cli:main"

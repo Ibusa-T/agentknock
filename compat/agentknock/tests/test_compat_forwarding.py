@@ -28,9 +28,11 @@ _ALL_SUBMODULES = (
     "core.pathsafe",
     "core.platforms",
     "core.probe",
+    "core.procid",
     "core.registry",
     "core.state_file",
     "core.wait",
+    "core.waitnotice",
     "core.watcher",
     "adapters",
     "adapters._win_console_ctypes",
@@ -153,8 +155,8 @@ def test_compat_pyproject_metadata() -> None:
     data = tomllib.loads((COMPAT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     proj = data["project"]
     assert proj["name"] == "agentknock"
-    assert proj["version"] == "0.7.0"
-    assert "wakebit>=0.7.0,<0.8" in proj["dependencies"]
+    assert proj["version"] == "0.8.0"
+    assert "wakebit>=0.8.0,<0.9" in proj["dependencies"]
     assert proj["license"] == "AGPL-3.0-or-later"
     assert proj["scripts"]["agentknock"] == "agentknock._compat_cli:main"
     assert (COMPAT_ROOT / "LICENSE").is_file()
