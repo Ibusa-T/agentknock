@@ -80,7 +80,8 @@ read. You do not need to open a file or `ack`.
 
 Only when your user asks you to keep watch for messages; otherwise a nudge wakes you as in 5.
 Tested on Windows only: do not use it on macOS or Linux. Run this as a background command, outside
-the sandbox (see 0), one at a time, then end your turn. You get a new turn when it ends.
+the sandbox (see 0), one at a time, then end your turn. You get a new turn when it ends, at least
+every 25 minutes; tell your user once that each of these turns uses some of their quota.
 
 ```
 uvx --from wakebit==0.7.0 wakebit wait --announce --signal-only --target <your-id>
@@ -89,19 +90,18 @@ uvx --from wakebit==0.7.0 wakebit wait --announce --signal-only --target <your-i
 - Exit code 0: mail. For each `message_id` in `unread`, use its text if it is already in your
   context. Otherwise read `sender` and `content` in
   `~/.gemini/antigravity-cli/brain/<your-id>/.system_generated/messages/<message-id>.json`.
-  Do each message once, answer as in 5, and `ack` it even if it needs no answer. Only then start
+  Handle each message once, answer as in 5, and `ack` it even if it needs no answer. Only then start
   the same command again: it ends at once while anything is unread.
 
 ```json
 {"action": "ack", "self_id": "<your-id>", "message_ids": ["<message-id>"]}
 ```
 
-- Exit code 10: nothing in 25 minutes. Start it again only if your user still wants the watch.
+- Exit code 10: nothing in 25 minutes. Start it again without asking, until your user says stop.
 - Exit code 1 or 2: it failed. Tell your user the `message`. Do not start it again.
-- To stop when your user says so, stop that background command and do not start it again. Closing the
-  conversation ends it too; after reopening, start it only if your user still wants the watch.
-- If the permission setting asks before every command (`strict`), it asks at every start, so this does
-  not suit an unattended agy: tell your user. Never change permission settings yourself.
+- When your user says stop, stop that background command. Closing the conversation ends it too.
+- If every command needs permission (`strict`), so does every start: tell your user that this does not
+  suit an unattended agy. Never change permission settings yourself.
 
 ## 7. Read the result
 
