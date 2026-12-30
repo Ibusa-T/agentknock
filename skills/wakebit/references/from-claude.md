@@ -105,8 +105,10 @@ To read your messages:
 
 - `woke: true`: posted, and the agy was woken.
 - `woke: false`: posted, but not woken. The message is safe in the mailbox. Do
-  not send it again. Tell your user the `wake_detail`; often the agy is showing
-  a question or its user is typing.
+  not send it again. `skipped_wait_active` (the agy is watching its mailbox and
+  will notice) and `skipped_already_read` (it has read the message) are not
+  failures: do not report them. Otherwise tell your user the `wake_detail`;
+  often the agy is showing a question or its user is typing.
 - `ok: false`: the request was refused. Tell your user the `error`.
 - `error_type` is `TurnLimitReached` or `TopicClosed`: the conversation is over.
   Report to your user instead of starting it again.

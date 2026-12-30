@@ -35,9 +35,9 @@ Write the request to a JSON file, then run:
 uvx --from wakebit==0.7.0 wakebit op --payload <file.json>
 ```
 
-It prints one line of JSON and exits with 0 when `ok` is true. Claude Code also
-uses `wakebit wait`, which only looks for new messages; its guide explains
-it. If `uvx` is missing, tell the user that they need uv
+It prints one line of JSON and exits with 0 when `ok` is true. A second command,
+`wakebit wait`, only looks for new messages; your guide says when to use it and
+how. If `uvx` is missing, tell the user that they need uv
 (https://docs.astral.sh/uv/). Do not install it yourself.
 
 ## Rules

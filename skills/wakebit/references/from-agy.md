@@ -3,9 +3,8 @@
 ## 0. Run it outside the sandbox
 
 wakebit writes to other agents' mailboxes and to the shared registry under
-`~/.gemini/antigravity-cli/`. The terminal sandbox blocks those writes, so run
-the command outside the sandbox from the first try, and tell your user why if
-they are asked to allow it.
+`~/.gemini/antigravity-cli/`. The terminal sandbox blocks those writes, so run the command outside
+the sandbox from the first try, and tell your user why if they are asked to allow it.
 
 Write each JSON below to one file in your own scratch folder and run:
 
@@ -15,9 +14,8 @@ uvx --from wakebit==0.7.0 wakebit op --payload <file.json>
 
 ## 1. Your ID
 
-It is the environment variable `ANTIGRAVITY_CONVERSATION_ID`. Ignore
-`CLAUDE_CODE_SESSION_ID` even if you can see it: that belongs to a Claude Code
-session that started you.
+It is the environment variable `ANTIGRAVITY_CONVERSATION_ID`. Ignore `CLAUDE_CODE_SESSION_ID` even
+if you can see it: that belongs to a Claude Code session that started you.
 
 ## 2. Register
 
@@ -78,18 +76,45 @@ read. You do not need to open a file or `ack`.
 - It says that the topic reached its turn limit: do not answer.
 - No such line: answer with `send`.
 
-## 6. Read the result
+## 6. Keep watch for mail
+
+Only when your user asks you to keep watch for messages; otherwise a nudge wakes you as in 5.
+Tested on Windows only: do not use it on macOS or Linux. Run this as a background command, outside
+the sandbox (see 0), one at a time, then end your turn. You get a new turn when it ends.
+
+```
+uvx --from wakebit==0.7.0 wakebit wait --announce --signal-only --target <your-id>
+```
+
+- Exit code 0: mail. For each `message_id` in `unread`, use its text if it is already in your
+  context. Otherwise read `sender` and `content` in
+  `~/.gemini/antigravity-cli/brain/<your-id>/.system_generated/messages/<message-id>.json`.
+  Do each message once, answer as in 5, and `ack` it even if it needs no answer. Only then start
+  the same command again: it ends at once while anything is unread.
+
+```json
+{"action": "ack", "self_id": "<your-id>", "message_ids": ["<message-id>"]}
+```
+
+- Exit code 10: nothing in 25 minutes. Start it again only if your user still wants the watch.
+- Exit code 1 or 2: it failed. Tell your user the `message`. Do not start it again.
+- To stop when your user says so, stop that background command and do not start it again. Closing the
+  conversation ends it too; after reopening, start it only if your user still wants the watch.
+- If the permission setting asks before every command (`strict`), it asks at every start, so this does
+  not suit an unattended agy: tell your user. Never change permission settings yourself.
+
+## 7. Read the result
 
 - `woke: true`: posted, and the other agy was woken.
-- `woke: false`: posted, but not woken. The message is safe in the mailbox. Do
-  not send it again. If `wake_detail` is `skipped_claude_mailbox_only`, this is
-  expected: Claude Code notices only while it is waiting for mail, so tell your
-  user as in 4. Otherwise tell your user the `wake_detail`;
-  often the other agy is showing a question or its user is typing.
+- `woke: false`: posted, but not woken. The message is safe in the mailbox. Never send it again. If
+  `wake_detail` is `skipped_claude_mailbox_only`, this is expected: Claude Code notices only while it
+  is waiting for mail, so tell your user as in 4. `skipped_wait_active` (the other agy is watching its
+  mailbox and will notice) and `skipped_already_read` (it has read the message) are not failures: do
+  not report them. Otherwise tell your user the `wake_detail`; often the other agy is showing a
+  question or its user is typing.
 - `ok: false`: the request was refused. Tell your user the `error`.
 - `error_type` is `TurnLimitReached` or `TopicClosed`: the conversation is over.
   Report to your user instead of starting it again.
 
 Task states, stop requests and unreadable messages are covered in
-https://github.com/Ibusa-T/wakebit/blob/main/docs/AGENTS.md.
-Where that page says `run_op.py`, use the command above.
+https://github.com/Ibusa-T/wakebit/blob/main/docs/AGENTS.md. Where that page says `run_op.py`, use the command above.

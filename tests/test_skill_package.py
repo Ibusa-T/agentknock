@@ -324,3 +324,167 @@ def test_agy_guide_names_the_wake_detail_of_a_claude_recipient(home):
     assert row["woke"] is False
     assert row["wake_detail"] == "skipped_claude_mailbox_only"
     assert f"`wake_detail` is `{row['wake_detail']}`" in _flat("from-agy.md")
+
+
+# --- `wait` as agy runs it (from-agy.md, "Keep watch for mail") ---
+
+wait_notice_is_windows_only = pytest.mark.skipif(
+    sys.platform != "win32", reason="the notice that `--announce` leaves exists on Windows only"
+)
+
+
+def _agy_wait_argv() -> list[str]:
+    """The arguments of the one `wait` line in the agy guide, as written there."""
+    lines = re.findall(
+        r"^uvx \S+ \S+ wakebit (wait .*)$", _read(REFERENCES / "from-agy.md"), re.M
+    )
+    assert len(lines) == 1
+    return lines[0].replace("<your-id>", ME).split()
+
+
+def _run_wait(argv: list[str], capsys) -> tuple[int, str]:
+    from wakebit import cli
+
+    try:
+        code = cli.main(argv) or 0
+    except SystemExit as stop:
+        code = stop.code
+    return code, capsys.readouterr().out
+
+
+@pytest.fixture
+def agy_me(home, monkeypatch) -> Path:
+    """`ME` is a live agy that must never be woken; returns its `.system_generated`."""
+    monkeypatch.setattr(ops.FileLockLivenessProbe, "is_alive", lambda self, tid: True)
+    monkeypatch.setattr(
+        ops.AgyDeliveryAdapter, "wake", lambda self, tid: pytest.fail("must not be woken")
+    )
+    registry = FileSystemAliasRegistry(home / AGY_BASE_SUBDIR / "registry")
+    registry.register("my-alias", ME, platform="agy")
+    folder = home / AGY_BASE_SUBDIR / "brain" / ME / ".system_generated"
+    folder.mkdir(parents=True)
+    return folder
+
+
+def _post_to_me(action: str, **extra) -> dict:
+    target = {"alias": "my-alias", "target_id": ME, "content": "SENDER-WORDS", **extra}
+    out = ops.dispatch({"action": action, "sender": PEER, "targets": [target]})
+    assert out["ok"] is True, out
+    return out["results"][0]
+
+
+def test_agy_guide_watches_for_mail_as_it_says(home, agy_me, capsys):
+    """Follow section 6: nothing, mail, read, `ack`, start again."""
+    from wakebit.core.wait import DEFAULT_WAIT_TIMEOUT_SEC
+
+    text = _flat("from-agy.md")
+    argv = _agy_wait_argv()
+    short = [*argv, "--timeout", "0.05"]
+
+    code, out = _run_wait(short, capsys)
+    assert code == 10 and "Exit code 10: nothing in 25 minutes" in text
+    assert json.loads(out)["result"] == "timeout"
+    assert DEFAULT_WAIT_TIMEOUT_SEC == 25 * 60
+
+    sent = _post_to_me("start", wake=False)
+    code, out = _run_wait(argv, capsys)
+    assert code == 0 and "Exit code 0: mail" in text
+    assert json.loads(out)["unread"] == [{"message_id": sent["msg_id"], "turn": sent["turn"]}]
+
+    # The same mail without `--signal-only` does show what the sender chose.
+    _, plain = _run_wait(["wait", "--target", ME], capsys)
+    item = json.loads(plain)["unread"][0]
+    assert item["topic"] == sent["topic"]
+    for words in (item["sender"], item["title"], '"topic"', "SENDER-WORDS"):
+        assert words not in out
+
+    path = re.search(r"`~/(\S+/<message-id>\.json)`", text)[1]
+    path = path.replace("<your-id>", ME).replace("<message-id>", sent["msg_id"])
+    message = json.loads(_read(home / path))
+    assert message["sender"] == PEER and "SENDER-WORDS" in message["content"]
+
+    # Without the `ack` it ends at once again; after it, there is nothing to report.
+    assert _run_wait(short, capsys)[0] == 0
+    [ack] = [example for example in _examples("from-agy.md") if example["action"] == "ack"]
+    ack = json.loads(
+        json.dumps(ack).replace("<your-id>", ME).replace("<message-id>", sent["msg_id"])
+    )
+    for _ in range(2):  # the second one is for a message that is already read
+        assert ops.dispatch(ack)["ok"] is True
+        assert _run_wait(short, capsys)[0] == 10
+
+
+def test_agy_guide_names_the_failure_of_wait(agy_me, capsys):
+    code, out = _run_wait([*_agy_wait_argv(), "--timeout", "99999"], capsys)
+    assert code == 2 and "Exit code 1 or 2: it failed. Tell your user the `message`" in _flat(
+        "from-agy.md"
+    )
+    assert json.loads(out)["message"]
+
+
+@wait_notice_is_windows_only
+def test_senders_do_not_wake_an_agy_that_keeps_watch(agy_me, monkeypatch, capsys):
+    """Mail sent while the guide's own `wait` runs gives the detail both guides name."""
+    from wakebit import cli
+
+    real_wait = cli.wait_for_unread
+    rows, notices = [], []
+
+    def wait_and_get_mail(target, **options):
+        from wakebit.core.waitnotice import check_wait_notice, notice_path
+
+        brain = options["brain_dir"]
+        notices.append(notice_path(target, brain_dir=brain))
+        assert notices[0].is_file()
+        assert check_wait_notice(target, brain_dir=brain) == {"active": True, "reason": "ok"}
+        rows.extend([_post_to_me("send"), _post_to_me("start")])
+        return real_wait(target, **options)
+
+    monkeypatch.setattr(cli, "wait_for_unread", wait_and_get_mail)
+    code, out = _run_wait(_agy_wait_argv(), capsys)
+    assert code == 0
+    assert [(row["woke"], row["wake_detail"]) for row in rows] == [
+        (False, "skipped_wait_active")
+    ] * 2
+    assert {item["message_id"] for item in json.loads(out)["unread"]} == {
+        row["msg_id"] for row in rows
+    }
+    assert not notices[0].exists()
+    for name in ("from-agy.md", "from-claude.md"):
+        assert "`skipped_wait_active`" in _flat(name)
+
+
+@wait_notice_is_windows_only
+def test_senders_do_not_wake_an_agy_that_has_read_the_message(agy_me, monkeypatch, capsys):
+    """An old notice is left behind and the message is read before the sender would wake."""
+    from wakebit import cli
+
+    real_wait, real_state = cli.wait_for_unread, ops.read_peer_state
+    left = {}
+
+    def wait_and_keep_notice(target, **options):
+        from wakebit.core.waitnotice import notice_path
+
+        left["path"] = notice_path(target, brain_dir=options["brain_dir"])
+        left["notice"] = json.loads(_read(left["path"]))
+        return real_wait(target, **options)
+
+    monkeypatch.setattr(cli, "wait_for_unread", wait_and_keep_notice)
+    code, _ = _run_wait([*_agy_wait_argv(), "--timeout", "0.05"], capsys)
+    assert code == 10
+    old = {"started_at": "2020-01-01T00:00:00Z", "expires_at": "2020-01-01T00:25:00Z"}
+    left["path"].write_text(json.dumps({**left["notice"], **old}), encoding="utf-8")
+
+    def read_first(alias, **options):
+        # Runs after the message is posted and before the sender decides to wake.
+        unread = [path.name for path in (agy_me / "messages" / "undelivered").iterdir()]
+        assert len(unread) == 1
+        ops.dispatch({"action": "ack", "self_id": ME, "message_ids": unread})
+        return real_state(alias, **options)
+
+    monkeypatch.setattr(ops, "read_peer_state", read_first)
+    for action in ("send", "start"):
+        row = _post_to_me(action)
+        assert (row["woke"], row["wake_detail"]) == (False, "skipped_already_read")
+    for name in ("from-agy.md", "from-claude.md"):
+        assert "`skipped_already_read`" in _flat(name)
