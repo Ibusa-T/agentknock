@@ -644,7 +644,9 @@ def test_guides_name_the_linux_wake_reasons_that_the_code_returns(monkeypatch):
     for name in ("from-agy.md", "from-claude.md"):
         text = _flat(name)
         assert "`reason` in `wake_detail` is `no_pane` or `unmarked_pane`" in text
-        assert "`tmux_unavailable`" in text
+        # The code gives these reasons in rarer cases too, so the guides must not be certain.
+        assert "was probably not started with `wakebit launch agy`" in text
+        assert "`tmux_unavailable` usually means that tmux is missing" in text
         assert "Never install tmux or restart an agent yourself" in text
 
 

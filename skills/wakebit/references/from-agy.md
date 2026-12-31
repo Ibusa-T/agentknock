@@ -95,10 +95,10 @@ in this folder. Otherwise a nudge wakes you as in 5.
   mailbox and will notice) and `skipped_already_read` (it has read the message) are not failures: do
   not report them. Otherwise tell your user the `wake_detail`; often the other agy is showing a
   question or its user is typing.
-- On Linux, if `reason` in `wake_detail` is `no_pane` or `unmarked_pane`, that agy was not started with
-  `wakebit launch agy`; `tmux_unavailable` means that tmux is missing. Tell your user: an agy started
-  with `wakebit launch agy` can be woken, and any agy can keep watch for mail instead. Never install
-  tmux or restart an agent yourself.
+- On Linux, if `reason` in `wake_detail` is `no_pane` or `unmarked_pane`, that agy was probably not
+  started with `wakebit launch agy`; `tmux_unavailable` usually means that tmux is missing. Tell your
+  user: an agy started with `wakebit launch agy` can be woken, and any agy can keep watch for mail
+  instead. Never install tmux or restart an agent yourself.
 - `ok: false`: the request was refused. Tell your user the `error`.
 - `error_type` is `TurnLimitReached` or `TopicClosed`: the conversation is over.
   Report to your user instead of starting it again.
