@@ -72,7 +72,10 @@ def test_t2_announce_writes_expected_content(env) -> None:
     raw = path.read_bytes()
     assert len(raw) <= 4096 and not raw.startswith(b"\xef\xbb\xbf")
     data = json.loads(raw.decode("utf-8"))
-    assert set(data) == {"version", "target_id", "owner", "pid", "start_time", "started_at", "expires_at"}
+    expected_keys = {"version", "target_id", "owner", "pid", "start_time", "started_at", "expires_at"}
+    if procid.get_boot_id() is not None:
+        expected_keys.add("boot_id")  # Linux only
+    assert set(data) == expected_keys
     assert data["version"] == 1 and data["target_id"] == tid
     assert re.fullmatch(r"[0-9a-f]{32}", data["owner"])
     assert (data["pid"], data["start_time"]) == IDENT
@@ -529,3 +532,84 @@ def test_close_does_not_delete_through_a_junction(tmp_path: Path) -> None:
     _make_junction(brain / tid, real)
     handle.close()
     assert (real / ".system_generated" / NOTICE_FILENAME).is_file()
+
+
+# ---------------------------------------------------------------- Linux additions (L5, L6)
+GOOD_BOOT = "0f8fad5b-d9cb-469f-a165-70867728950e"
+
+
+def test_l5_boot_id_is_written_when_the_os_has_one(env, monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, tid, path = env
+    monkeypatch.setattr(procid, "get_boot_id", lambda: GOOD_BOOT)
+    _write(brain, tid)
+    assert json.loads(path.read_text(encoding="utf-8"))["boot_id"] == GOOD_BOOT
+
+
+def test_l5_no_boot_id_key_when_the_os_has_none(env, monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, tid, path = env
+    monkeypatch.setattr(procid, "get_boot_id", lambda: None)
+    _write(brain, tid)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert "boot_id" not in data
+    assert list(data) == ["version", "target_id", "owner", "pid", "start_time", "started_at", "expires_at"]
+
+
+def test_l5_unknown_extra_fields_are_not_rejected(env) -> None:
+    brain, tid, path = env
+    _write(brain, tid)
+    _mutate(path, brand_new_field="x", another={"a": 1})
+    assert _check(brain, tid) == {"active": True, "reason": "ok"}
+
+
+@pytest.mark.parametrize("bad", [1, True, [], {}, "", "NOT-A-UUID", "0F8FAD5B-D9CB-469F-A165-70867728950E", "x" * 64])
+def test_l5_bad_boot_id_is_malformed(env, bad: object) -> None:
+    brain, tid, path = env
+    _write(brain, tid)
+    _mutate(path, boot_id=bad)
+    assert _check(brain, tid) == {"active": False, "reason": "malformed"}
+
+
+def test_l5_boot_id_is_checked_by_the_default_process_check(env, monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, tid, path = env
+    monkeypatch.setattr(procid, "get_boot_id", lambda: GOOD_BOOT)
+    _write(brain, tid)
+    seen: list[tuple] = []
+
+    def fake(pid: int, start: int, boot_id=None):
+        seen.append((pid, start, boot_id))
+        return (True, "ok")
+
+    monkeypatch.setattr(procid, "process_matches", fake)
+    assert check_wait_notice(tid, brain_dir=brain, now=NOW) == {"active": True, "reason": "ok"}
+    assert seen == [(IDENT[0], IDENT[1], GOOD_BOOT)]
+
+
+def test_l6_notice_owned_by_someone_else_is_unsafe(env, monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, tid, path = env
+    _write(brain, tid)
+    me = os.lstat(path).st_uid
+    monkeypatch.setattr(os, "geteuid", lambda: me + 1, raising=False)
+    assert _check(brain, tid) == {"active": False, "reason": "unsafe_path"}
+
+
+def test_l6_notice_owned_by_this_user_is_accepted(env, monkeypatch: pytest.MonkeyPatch) -> None:
+    brain, tid, path = env
+    _write(brain, tid)
+    me = os.lstat(path).st_uid
+    monkeypatch.setattr(os, "geteuid", lambda: me, raising=False)
+    assert _check(brain, tid) == {"active": True, "reason": "ok"}
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux-only")
+def test_l5_linux_real_roundtrip(env) -> None:
+    brain, tid, path = env
+    handle, why = announce_waiting(tid, brain_dir=brain, timeout_sec=30)
+    assert why == "ok" and handle is not None
+    assert os.stat(path).st_mode & 0o777 == 0o600
+    assert check_wait_notice(tid, brain_dir=brain) == {"active": True, "reason": "ok"}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["boot_id"] == procid.get_boot_id()
+    data["boot_id"] = "00000000-0000-4000-8000-000000000000"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert check_wait_notice(tid, brain_dir=brain) == {"active": False, "reason": "process_mismatch"}
+    handle.close()
