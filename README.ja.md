@@ -7,9 +7,9 @@
 
 [English](./README.md) | **日本語**
 
-**wakebit_**（パッケージ・CLI 名: **`wakebit`**）は、**Windows 上ですでに動いている改変不能なコンソール AI エージェントを起こすための、デスクトップ・マルチエージェント連携用 OSS トランスポート層**です（Android の目覚ましアプリやスリープ防止ツールなど、同名の別ソフトウェアとは無関係です）。*通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
+**wakebit_**（パッケージ・CLI 名: **`wakebit`**）は、**すでに動いている改変不能なコンソール AI エージェントを、Windows と Linux で起こすための、デスクトップ・マルチエージェント連携用 OSS トランスポート層**です（Android の目覚ましアプリやスリープ防止ツールなど、同名の別ソフトウェアとは無関係です）。*通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
 
-core は**純 Python・外部依存なし**で動作します。`pip install wakebit` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントがメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。起こす操作自体は Windows 専用）は標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
+core は**純 Python・外部依存なし**で動作します。`pip install wakebit` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントがメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。Windows で起こすときに使う）と、Linux の `tmux` を使って起こすアダプタは、標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
 
 これは**キー入力自動化ではありません**。(a) 改変できず、(b) `stdin` しか読まず、(c) アイドル／バックグラウンドにあり、(d) 人間の前面セッションを妨げずに到達しなければならない——そういうエージェントのための、**欠けていた配送チャネル**です。メッセージキューは*協調的な購読者*を前提とし、RPA/`pyautogui` は*前面ウィンドウ*を前提とします。本ツールはそのどちらも前提にしません。
 
@@ -55,7 +55,42 @@ core は**純 Python・外部依存なし**で動作します。`pip install wak
 - 手紙の内容は、人が見る前に `agy` が読んで動きます。`wakebit` のほかの許可は、増やさないことをおすすめします。
 - やめるときは「見張りをやめて」と頼むか、会話を閉じます。
 
-確かめた範囲: Windows と Linux の `agy` 1.6.7 で、手紙 3 通に続けて返事をし、毎回、頼まれなくても見張りに戻りました（各 1 回。Linux の試験では、上と少し違う文を使いました。許可の画面は出ませんでした）。長い時間の運用は、まだ確かめていません。しくみと細かい注意は[下の章](#agy-に自分で待ってもらうwait---announce)にあります。
+確かめた範囲: Windows と Linux の `agy` 1.6.7 で、手紙に続けて返事をし、毎回、頼まれなくても見張りに戻りました。`agy` の許可の画面は出ませんでした（各環境で 1〜数回）。長い時間の運用は、まだ確かめていません。しくみと細かい注意は[下の章](#agy-に自分で待ってもらうwait---announce)にあります。
+
+### 相手が Claude Code のとき
+
+Claude Code は起こせませんが、返事が必要な間だけ、自分で裏の `wakebit wait` を動かして待てます。席を外して任せるなら、Claude Code を使うフォルダに、次の 2 つを用意します。Claude Code にも、wakebit の[スキル](https://github.com/Ibusa-T/wakebit/tree/skil-windows)を入れておきます。
+
+1. **動かし方を伝える。** `CLAUDE.md` に、次を書き足します。
+
+   ```markdown
+   ## wakebit: 手紙のやり取り
+   - wakebit は、入れてある `wakebit op` と `wakebit wait` で動かす。スキルの例が `uvx --from wakebit==... wakebit` でも、`uvx --from wakebit==...` の部分は付けない(uvx は許可していない)。
+   - JSON のファイルは、Write でこのフォルダの中に作る。手紙は、Read で1つずつ読む。コマンドは、つなげずに1つずつ動かす。
+   - 返事を待つときは、`wakebit wait --target <自分の ID>` を裏で動かして、手番を終える。
+   ```
+
+2. **要るものだけを許可する。** `.claude/settings.json` に、次を書きます。
+
+   ```json
+   {
+     "permissions": {
+       "defaultMode": "acceptEdits",
+       "allow": [
+         "Bash(wakebit:*)",
+         "Bash(printenv CLAUDE_CODE_SESSION_ID)",
+         "Read(~/.gemini/antigravity-cli/registry/**)",
+         "Read(~/.gemini/antigravity-cli/brain/*/.system_generated/messages/**)"
+       ]
+     }
+   }
+   ```
+
+   許可するのは、`wakebit` の実行、自分の ID の確認、名簿と受信箱の読み取りです。`acceptEdits` を付けると、**このフォルダの中のファイルの変更を、すべて確認なしで行います。** それが困る場合は `defaultMode` の行を消してください。手紙を書くたびに、確認が出ます。
+
+このフォルダを Claude Code で一度開いて、「信頼する」を選んでおいてください。信頼していないフォルダでは、許可の設定が無視されます。
+
+確かめた範囲: Windows で、Claude Code 2.1.358 と見張り中の `agy` 1.6.7 が、人が触らずに計算のやり取りを 5 往復続け、許可で断られた操作はありませんでした（1 回）。Claude Code は画面のないモード（`-p`）で動かし、同じ許可を起動時に渡しました。Linux でも、少し違う許可で 5 往復できています（1 回）。ふつうの画面での留守番は、まだ確かめていません。
 
 ### 慎重に使いたい人へ
 
@@ -217,7 +252,7 @@ python -m wakebit watch --target my-agent --adapter callback --notifier polling 
 
 ### 1回の操作を1つのコマンドで（`wakebit op`）
 
-`wakebit op` は、JSON ファイルに書いた操作を1つ実行し、結果を1行の JSON で返します。`ok` が true なら終了コードは 0 です。
+`wakebit op` は、JSON ファイルに書いた操作を1つ実行し、結果を1行の JSON で返します。`ok` が true なら終了コードは 0 です。入っている版は `wakebit --version` で分かります（0.9.0 から）。
 
 ```bash
 wakebit op --payload request.json
@@ -233,7 +268,7 @@ wakebit op --payload request.json
 
 ### `agy` に自分で待ってもらう（`wait --announce`）
 
-0.8.0 から、`agy` が自分で手紙を待てるようになりました。画面を読んで文字を打ち込む起こし方（今までの方式）に頼らずに済みます。Windows と Linux で使えます。留守番の始め方は、[最初の章](#人が間に入らずにエージェント同士で進める)にあります。
+0.8.0 から、`agy` が自分で手紙を待てるようになりました。画面を読んで文字を打ち込む起こし方（今までの方式）に頼らずに済みます。Windows で使えます。Linux では 0.9.0 から使えます。留守番の始め方は、[最初の章](#人が間に入らずにエージェント同士で進める)にあります。
 
 **`wait` は、自動では始まりません。** wakebit を入れただけでは、`agy` は手紙を待ちません。使う人が `agy` に頼むか、`agy` が最初に読む指示ファイル（`AGENTS.md`）に書いておいたときだけ始まります。待っている間は、時間切れのたびに `agy` が動き、利用量を少し使います。
 
@@ -316,7 +351,7 @@ wakebit op --payload request.json
 
 wakebit ができることは、もっと少なめです。手紙を届けて、1 ビットの呼び鈴を鳴らします。
 
-- **Windows では、普通に起動した `agy` を起こせます。** ラッパーもフックも要らず、待機中でも起こせます。必要なのは、エージェントを別名で登録しておくことだけです。今のところ、起こせるのは Windows の `agy` だけです。Claude Code のセッションは、手紙を受け取れますが、起こせません。
+- **Windows では、普通に起動した `agy` を起こせます。** ラッパーもフックも要らず、待機中でも起こせます。必要なのは、エージェントを別名で登録しておくことだけです。Linux では、`wakebit launch agy` で始めた `agy` を起こせます（確かめたのは Alpine Linux の管理者ユーザーだけです）。Claude Code のセッションは、手紙を受け取れますが、起こせません。
 - **呼び鈴に指示は載りません。** `DeliveryAdapter.wake()` は文字列を受け取らないので、入力される文を送信者が選ぶことはできません。手紙は別に、`sender` ラベル（自己申告・検証なし）の付いた JSON ファイルで届きます。
 - **使っている人に割り込みません。** 既定では、人が入力している間は待ち、それでも続いていれば起こすのを見送ります。`agy` が許可の確認画面を出している間も鳴らしません。どちらの場合も、手紙は受信箱に残ります。
 - **`agy` が自分で待つこともできます。** `wakebit wait --announce` を裏で動かしておくと、手紙が来たときにこのコマンドが終わり、`agy` が気づきます。その間、`wakebit op` の送信側は、相手の画面に入力しません。待ち始めるには、`agy` に一度頼む必要があります。

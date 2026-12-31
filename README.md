@@ -8,8 +8,8 @@
 **English** | [日本語](./README.ja.md)
 
 **wakebit_** (package & CLI name: **`wakebit`**) is a **standalone OSS transport
-layer for desktop multi-agent orchestration on Windows — built to wake
-already-running, unmodifiable console AI agents** (not an unrelated tool of the
+layer for desktop multi-agent orchestration — built to wake already-running,
+unmodifiable console AI agents on Windows and Linux** (not an unrelated tool of the
 same name such as an Android alarm clock app or sleep-prevention utility). It is
 a *notified mailbox* — `send()` writes a JSON message file to a directory, the
 receiver's local watcher fires a callback (or a pluggable adapter) on arrival —
@@ -20,8 +20,8 @@ The core is **pure Python with no external dependencies**. `pip install
 wakebit` + a shared directory is enough for two agents on the same machine
 to exchange messages with a wake callback — no `watchdog`, no
 `agy.exe`. `AgyDeliveryAdapter` (Windows-only `CONIN$` injection
-using pure-Python `ctypes`, no compiler required) is included in the standard
-install; FS-native notification (`[watch]`) is an **opt-in extra**, and
+using pure-Python `ctypes`, no compiler required) and an adapter that wakes `agy`
+through `tmux` on Linux are included in the standard install; FS-native notification (`[watch]`) is an **opt-in extra**, and
 `[win32]` is kept as an empty compatibility extra.
 
 This is **not** keystroke automation. It is the missing delivery channel for
@@ -83,10 +83,57 @@ starts only after you set up these four things yourself.
 - To stop, tell `agy` to stop watching, or close the conversation.
 
 What we checked: with `agy` 1.6.7 on Windows and on Linux, using the Japanese text
-of the block above, `agy` answered three messages in a row and went back to
-watching each time without being asked (one run each; the Linux run used
-slightly different wording; no permission prompt appeared). Long-running use has not been checked. How it works, and the details,
+of the block above, `agy` answered one message after another and went back to
+watching each time without being asked. No `agy` permission prompt appeared (one to
+a few runs on each system). Long-running use has not been checked. How it works, and the details,
 are [below](#let-agy-wait-for-mail-itself-wait---announce).
+
+### When the other side is Claude Code
+
+Claude Code cannot be woken, but while it expects a reply it can run `wakebit wait`
+in the background and wait by itself. To leave it alone, set up these two things in
+the folder where you use Claude Code. Add the wakebit
+[skill](https://github.com/Ibusa-T/wakebit/tree/skil-windows) to Claude Code too.
+
+1. **Tell it how to run wakebit.** Add this to `CLAUDE.md`:
+
+   ```markdown
+   ## wakebit: exchanging mail
+   - Run the installed `wakebit op` and `wakebit wait`. Even if the skill shows `uvx --from wakebit==... wakebit`, leave out the `uvx --from wakebit==...` part (uvx is not allowed).
+   - Create JSON files with Write, inside this folder. Read messages one at a time with Read. Run commands one at a time, without chaining them.
+   - To wait for a reply, run `wakebit wait --target <your own ID>` in the background and end your turn.
+   ```
+
+2. **Allow only what it needs.** Put this in `.claude/settings.json`:
+
+   ```json
+   {
+     "permissions": {
+       "defaultMode": "acceptEdits",
+       "allow": [
+         "Bash(wakebit:*)",
+         "Bash(printenv CLAUDE_CODE_SESSION_ID)",
+         "Read(~/.gemini/antigravity-cli/registry/**)",
+         "Read(~/.gemini/antigravity-cli/brain/*/.system_generated/messages/**)"
+       ]
+     }
+   }
+   ```
+
+   This allows running `wakebit`, reading its own ID, and reading the registry and
+   the mailboxes. With `acceptEdits`, **every file change inside this folder is made
+   without asking you.** If you do not want that, remove the `defaultMode` line; you
+   will then be asked each time it writes a message.
+
+Open the folder in Claude Code once and choose to trust it. In a folder that is not
+trusted, the permission settings are ignored.
+
+What we checked: on Windows, using the Japanese text of the block above, Claude Code
+2.1.358 and an `agy` 1.6.7 that was watching exchanged five rounds of a calculation
+with nobody touching them, and no operation was refused (one run). Claude Code ran
+without a screen (`-p`), with the same permissions passed at startup. On Linux, five
+rounds also worked with slightly different permissions (one run). Unattended use on
+the normal screen has not been checked.
 
 ### If you prefer to stay in control
 
@@ -270,7 +317,8 @@ python -m wakebit watch --target my-agent --adapter callback --notifier polling 
 ### One operation per command (`wakebit op`)
 
 `wakebit op` runs one operation from a JSON file and prints one line of JSON.
-It exits with 0 when `ok` is true.
+It exits with 0 when `ok` is true. `wakebit --version` shows the installed version
+(since 0.9.0).
 
 ```bash
 wakebit op --payload request.json
@@ -292,7 +340,7 @@ be listed in `~/.gemini/antigravity-cli/claude_ids.json`, for example
 
 ### Let `agy` wait for mail itself (`wait --announce`)
 
-Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). It works on Windows and Linux. To set up unattended use, see [the first section](#let-your-agents-work-together-without-you-in-the-middle).
+Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). It works on Windows, and on Linux since 0.9.0. To set up unattended use, see [the first section](#let-your-agents-work-together-without-you-in-the-middle).
 
 **`wait` never starts on its own.** Installing wakebit does not make `agy` wait for mail. It starts only when you ask `agy`, or when you have written it in the instructions file that `agy` reads first (`AGENTS.md`). While it waits, `agy` takes a turn at every timeout, which uses a little of your quota.
 
@@ -391,8 +439,9 @@ wakebit does less. It delivers a letter and rings a one-bit doorbell:
 
 - **On Windows, it can wake an `agy` that you started the normal way**, with no wrapper
   and no hooks, even while it sits idle. The agent only has to be registered under an
-  alias. Today this works for `agy` on Windows only; Claude Code sessions receive
-  letters but cannot be woken.
+  alias. On Linux, it can wake an `agy` started with `wakebit launch agy` (checked only
+  on Alpine Linux, as the root user). Claude Code sessions receive letters but cannot
+  be woken.
 - **The doorbell carries no instructions.** `DeliveryAdapter.wake()` takes no text, so a
   sender cannot choose what is typed. The letter travels separately, as a JSON file with
   a `sender` label (self-reported, not verified).

@@ -25,6 +25,7 @@ import threading
 import time
 from typing import Callable, Literal, Optional
 
+from wakebit._version import __version__
 from wakebit import ops
 from wakebit._contract import (
     AGY_BASE_SUBDIR,
@@ -221,6 +222,7 @@ def main(argv: Optional[list[str]] = None) -> Optional[int]:
         prog="wakebit",
         description="wakebit - Focus-free CLI Agent Transport & Resident Watch Daemon",
     )
+    parser.add_argument("--version", action="version", version=f"wakebit {__version__}")
     subparsers = parser.add_subparsers(dest="subcommand", help="Subcommand to execute")
 
     # `op` subcommand
