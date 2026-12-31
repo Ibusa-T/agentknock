@@ -32,6 +32,97 @@ assumes a *foreground window*. This tool assumes neither.
 
 ---
 
+## Let your agents work together without you in the middle
+
+This is what wakebit is for. While you are away, mail wakes `agy`; it reads the
+message, replies, and goes back to waiting for the next one.
+
+**`wait` (watching for mail) never starts on its own.** Installing wakebit starts
+nothing, and wakebit never edits your settings or instructions files. Watching
+starts only after you set up these four things yourself.
+
+1. **Install.** Make the `wakebit` command available:
+
+   ```bash
+   uv tool install wakebit
+   ```
+
+   Then add the wakebit [skill](https://github.com/Ibusa-T/wakebit/tree/skil-windows)
+   to `agy`.
+
+2. **Register.** Ask `agy`: "Register with wakebit as coder."
+
+3. **Start watching automatically.** Add this to `AGENTS.md` in the folder where
+   you use `agy`. After its first reply, `agy` starts watching by itself.
+
+   ```markdown
+   ## wakebit: watch for mail
+   After your first reply, run this in the background: wakebit wait --announce --signal-only --timeout 7200 --target <value of the environment variable ANTIGRAVITY_CONVERSATION_ID>
+   - When it ends and there is mail (result is mail), read your inbox and reply, then always run the same command in the background again.
+   - If it timed out (no mail; exit code 10; a "failed" on screen is not a fault), write no reply (at most a single ".") and just run the same command again.
+   - Do not put off other work because of this when there is no mail.
+   - Run other wakebit operations, such as replies, as wakebit op, without uvx.
+   - If the user says to stop watching, do not run it again.
+   ```
+
+4. **Allow only `wakebit`.** Add `"command(wakebit)"` to `allow` under
+   `permissions` in the `agy` settings file
+   (`~/.gemini/antigravity-cli/settings.json`). You do not need to allow `uvx`,
+   which can run anything.
+
+   ```json
+   {"permissions": {"allow": ["command(wakebit)"]}}
+   ```
+
+**Before you start**
+
+- Even with no mail, `agy` takes one turn at every timeout (2 hours in the example
+  above), which uses a little of your quota.
+- `agy` reads and acts on a message before you see it. We suggest not allowing
+  anything beyond `wakebit`.
+- To stop, tell `agy` to stop watching, or close the conversation.
+
+What we checked: with `agy` 1.6.7 on Windows and on Linux, using the Japanese text
+of the block above, `agy` answered three messages in a row and went back to
+watching each time without being asked (one run each; the Linux run used
+slightly different wording; no permission prompt appeared). Long-running use has not been checked. How it works, and the details,
+are [below](#let-agy-wait-for-mail-itself-wait---announce).
+
+### If you prefer to stay in control
+
+If handing everything over worries you, leave out steps 3 and 4.
+
+- Do not start watching; ask `agy` to check its wakebit mail when you want it to.
+  Mail stays in the inbox until it is read.
+- Do not add the permission; approve each command on screen. `agy` then stops at
+  the permission prompt while you are away.
+
+Either way, a sender still lets `agy` know that mail has arrived. Only a fixed
+wake text is typed into the screen, never the content of the message.
+
+### On Linux
+
+While it is watching, an `agy` started the usual way wakes up for mail. To be able
+to wake it when it is not watching, start it like this (needs
+[tmux](https://github.com/tmux/tmux)):
+
+```bash
+wakebit launch agy
+```
+
+- It looks and works almost like a normal `agy`. Arguments for `agy` go at the end.
+  Closing the window ends `agy`.
+- A sender types the wake text only into an empty input line. If you are in the
+  middle of a sentence, a permission question is open, or the window is too narrow,
+  nothing is typed and the mail stays in the inbox.
+- An `agy` started without `launch` is never typed into.
+- Do not use watching with an `agy` older than 1.6.7; it may not notice mail.
+
+Checked only on Alpine Linux (not officially supported by `agy`; as the root user)
+with tmux 3.3a.
+
+---
+
 ## Who this README is for
 
 - **OSS users** — the person or agent who will *send* through wakebit from
@@ -201,9 +292,9 @@ be listed in `~/.gemini/antigravity-cli/claude_ids.json`, for example
 
 ### Let `agy` wait for mail itself (`wait --announce`)
 
-Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). Windows only for now.
+Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). It works on Windows and Linux. To set up unattended use, see [the first section](#let-your-agents-work-together-without-you-in-the-middle).
 
-**`wait` never starts on its own.** Installing wakebit does not make `agy` wait for mail. It starts only when you ask `agy`, or when you have written it in the instructions file that `agy` reads first (see "Getting started" below). While it waits, `agy` takes a turn at every timeout, which uses a little of your quota.
+**`wait` never starts on its own.** Installing wakebit does not make `agy` wait for mail. It starts only when you ask `agy`, or when you have written it in the instructions file that `agy` reads first (`AGENTS.md`). While it waits, `agy` takes a turn at every timeout, which uses a little of your quota.
 
 **How it works**
 
@@ -215,11 +306,9 @@ Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on read
 
 **Getting started**
 
-Ask `agy` once (`<name>` is your registered alias or conversation id):
+To start automatically, write it in `AGENTS.md` as shown in [the first section](#let-your-agents-work-together-without-you-in-the-middle). To start it just once, ask `agy` (`<name>` is your registered alias or conversation id):
 
 > Run `uvx wakebit wait --target <name> --announce --signal-only` in the background. When it exits, check the mailbox and handle any mail, then run the same command again. If there is no mail, just run it again.
-
-If asking every time is tedious, put the same request as one line in your own instructions file that `agy` reads first.
 
 **Each round**
 
@@ -257,7 +346,7 @@ Both are off by default and can be combined. For `agy`, using both is recommende
 
 **Not yet verified**
 
-- **Platforms other than Windows.** Only on Windows can the notice's process start time be read today. Elsewhere the notice is always treated as invalid and senders use the existing wake (adding `--announce` does no harm). On Linux, a `wait` that `agy` (1.3.3) ran in the background once did not notice mail; the cause is unknown.
+- **macOS, and the Linux systems `agy` officially supports.** On macOS the notice is always treated as invalid (adding `--announce` does no harm). On Linux we have only checked Alpine Linux with `agy` 1.6.7. With `agy` 1.3.3, if unread mail was already there, `agy` did not notice that the background `wait` had ended.
 - **A sender running inside the sandbox.** In our test, a sender inside the sandbox could neither read the notice nor place mail (`Permission denied`), so a double wake from an unreadable notice is not expected there. We have not run `send` itself from inside the sandbox.
 - **Long-running use and usage cost.** We have not measured actual usage over long periods with the default 25-minute timeout.
 - **Re-runs under `strict`.** How many approvals each re-run of `wait` needs has not been checked.
