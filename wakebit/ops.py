@@ -43,9 +43,14 @@ from wakebit.core.mailbox_ops import (
     put_control,
     quarantine_message,
     resolve_control,
+    _reject_links_along_path,
 )
 from wakebit.core.platforms import is_claude_id
-from wakebit.core.pathsafe import is_safe_path_id, require_safe_path_id
+from wakebit.core.pathsafe import (
+    ensure_within_root,
+    is_safe_path_id,
+    require_safe_path_id,
+)
 from wakebit.core.probe import AlwaysAliveProbe, FileLockLivenessProbe
 from wakebit.core.registry import AliasConflictError, FileSystemAliasRegistry, is_valid_alias
 from wakebit.core.state_file import (
@@ -55,6 +60,7 @@ from wakebit.core.state_file import (
     resolve_sender_candidates,
     touch_state,
 )
+from wakebit.core.waitnotice import check_wait_notice
 from wakebit.topics import (
     DEFAULT_MAX_TURNS,
     TopicError,
@@ -390,6 +396,88 @@ def _target_role(target: Mapping[str, Any], registry: FileSystemAliasRegistry) -
     return registry.registered_role(target["alias"], target["target_id"]) or "Agent"
 
 
+def _is_message_already_read(
+    target_id: str,
+    msg_id: str,
+    *,
+    brain_dir: Path,
+) -> bool:
+    """Check whether a single `msg_id` has already been read (by marker absence or read.json)."""
+    require_safe_path_id(target_id, what="target_id")
+    require_safe_path_id(msg_id, what="msg_id")
+
+    msg_dir = brain_dir / target_id / ".system_generated" / "messages"
+    undelivered_dir = msg_dir / "undelivered"
+    marker_path = undelivered_dir / msg_id
+    read_file = msg_dir / "read.json"
+
+    ensure_within_root(brain_dir, marker_path, what="undelivered marker")
+    ensure_within_root(brain_dir, read_file, what="read.json")
+    _reject_links_along_path(brain_dir, marker_path, what="undelivered marker")
+    _reject_links_along_path(brain_dir, read_file, what="read.json")
+
+    if undelivered_dir.exists() and not undelivered_dir.is_dir():
+        raise OSError("undelivered path is not a directory")
+
+    read_map: dict[str, Any] = {}
+    if read_file.exists():
+        if not read_file.is_file():
+            raise OSError("read.json is not a regular file")
+        raw = read_file.read_bytes()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            raw = raw[3:]
+        try:
+            loaded = json.loads(raw.decode("utf-8"))
+            if isinstance(loaded, dict):
+                read_map = loaded
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            read_map = {}
+
+    if read_map.get(msg_id) is True:
+        return True
+    if not marker_path.exists():
+        return True
+    if not marker_path.is_file():
+        raise OSError("undelivered marker is not a regular file")
+    return False
+
+
+def _wait_notice_row_if_active(
+    target_id: str,
+    *,
+    msg_id: Optional[str] = None,
+    base_dir: Path,
+    presence_dir: Optional[Path] = None,
+) -> Optional[str]:
+    """Return skip wake_detail if target has active wait notice or invalid-notice already-read msg."""
+    brain_dir = base_dir / "brain"
+    try:
+        if presence_dir is not None:
+            notice = check_wait_notice(
+                target_id, brain_dir=brain_dir, presence_dir=presence_dir
+            )
+        else:
+            notice = check_wait_notice(target_id, brain_dir=brain_dir)
+    except Exception:
+        return None
+
+    if not isinstance(notice, Mapping):
+        return None
+    if notice.get("active"):
+        return "skipped_wait_active"
+
+    reason = notice.get("reason")
+    if reason in ("missing", "invalid_target_id") or not msg_id:
+        return None
+
+    try:
+        if _is_message_already_read(target_id, msg_id, brain_dir=brain_dir):
+            return "skipped_already_read"
+    except Exception:
+        return None
+    return None
+
+
 def run_send(
     payload: dict[str, Any],
     *,
@@ -482,6 +570,21 @@ def run_send(
                     "woke": False,
                     "wake_detail": "skipped_peer_state",
                     "peer_state": peer_kind,
+                }
+            )
+            continue
+
+        wait_skip_detail = _wait_notice_row_if_active(
+            tid, msg_id=msg_id, base_dir=base_dir
+        )
+        if wait_skip_detail is not None:
+            results.append(
+                {
+                    "alias": alias,
+                    "target_id": tid,
+                    "msg_id": msg_id,
+                    "woke": False,
+                    "wake_detail": wait_skip_detail,
                 }
             )
             continue
@@ -763,6 +866,20 @@ def _run_topic_op(
             "woke": False,
             "wake_detail": "skipped_peer_state",
             "peer_state": peer_kind,
+            **topic_extra,
+        }
+        return {"ok": True, "action": action_name, "results": [row]}
+
+    wait_skip_detail = _wait_notice_row_if_active(
+        tid, msg_id=msg_id, base_dir=base_dir
+    )
+    if wait_skip_detail is not None:
+        row = {
+            "alias": alias,
+            "target_id": tid,
+            "msg_id": msg_id,
+            "woke": False,
+            "wake_detail": wait_skip_detail,
             **topic_extra,
         }
         return {"ok": True, "action": action_name, "results": [row]}

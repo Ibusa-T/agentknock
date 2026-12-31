@@ -10,6 +10,11 @@ from agentknock.cli import main as _wakebit_main
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Print a one-line rename notice to stderr and forward to `wakebit.cli.main`."""
-    print("agentknock は wakebit に改名されました", file=sys.stderr, flush=True)
+    """Print a short rename notice to stderr and forward to `wakebit.cli.main`."""
+    print(
+        "agentknock は wakebit に改名されました（旧名のサポートは 2027-03-31 まで）\n"
+        "agentknock was renamed to wakebit (support for the old name ends on 2027-03-31)",
+        file=sys.stderr,
+        flush=True,
+    )
     return _wakebit_main(argv)

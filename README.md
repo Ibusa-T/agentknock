@@ -137,6 +137,10 @@ guide, and Threat model sections below.
 `[watch]` is optional, and `[win32]` is kept solely as an empty compatibility
 extra. **All core features work without any extra** — no C compiler is required.
 
+wakebit was called `agentknock` before 0.7.0. The old package name still forwards to
+wakebit, and is supported until **2027-03-31**. If you installed `agentknock`, please
+switch to `pip install wakebit`.
+
 ### Quickstart: round-trip with zero external deps
 
 Two Python processes on the same machine, using nothing but `pip install
@@ -280,13 +284,81 @@ sender posts the message and wakes the other agent in one command
 were posted without a wake. Protocol details for agents are in
 [`docs/AGENTS.md`](./docs/AGENTS.md).
 
+With the skill, you do not need to give `agy` the command for keeping watch
+(the next section). Ask it to "keep watch for wakebit messages"; it goes on until you tell it to
+stop.
+
+### Let `agy` wait for mail itself (`wait --announce`)
+
+Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). Windows only for now.
+
+**How it works**
+
+- `agy` runs `wakebit wait --announce` in the background. When mail arrives, the command exits and `agy` notices.
+- With `--announce`, `wait` leaves a small "waiting" notice only while it runs. The notice holds only a minimal set of fields (the target conversation id, a one-time owner token, and the `wait` process's own pid, start time and expiry). No sender-written text goes into it.
+- After placing a message, the sending side (`wakebit op` `send`, `start`, `reply`) checks the notice. If it is valid, it does not type into the recipient's screen and reports `"woke": false`, `"wake_detail": "skipped_wait_active"`.
+- If the notice is missing, expired, malformed, or its process is no longer running, the sender falls back to the existing wake. One exception: if a notice file exists but is invalid and that message has already been read, the sender does not type and reports `"wake_detail": "skipped_already_read"`.
+- `wait` without `--announce`, and sends to recipients without a notice, behave exactly as in 0.7.0.
+
+**Getting started**
+
+Ask `agy` once (`<name>` is your registered alias or conversation id):
+
+> Run `uvx wakebit wait --target <name> --announce --signal-only` in the background. When it exits, check the mailbox and handle any mail, then run the same command again. If there is no mail, just run it again.
+
+If asking every time is tedious, put the same request as one line in your own instructions file that `agy` reads first.
+
+**Each round**
+
+1. `wait` exits (exit code 0 = unread mail, 10 = timed out with no mail).
+2. Read and handle the mail.
+3. Mark it read. In `agy`, the message body is handed over and marked read automatically. Elsewhere, mark it read with `ack`.
+4. Run `wait` again.
+
+If unread mail is left, the next `wait` exits immediately.
+
+**`--announce` vs `--signal-only`**
+
+| Option | What it does |
+| :--- | :--- |
+| `--announce` | Leaves a "waiting" notice while it waits, so senders stop typing into the screen. |
+| `--signal-only` | Prints only message ids (and an integer `turn` if present). No `title`, `topic` or `sender`, so nothing a sender chose as text appears in `wait`'s output. When there is mail, the output also has `"signal_only": true` (not on timeout or error output). |
+
+Both are off by default and can be combined. For `agy`, using both is recommended.
+
+**Stopping**
+
+- Ask `agy` to stop re-running `wait`, or stop the background command. When `wait` ends, it removes only its own notice.
+- Closing the conversation also ends `wait` (observed on a real machine).
+- If a notice is left behind (for example after a forced kill), the pid and start time no longer match, so it is treated as invalid and senders go back to the existing wake.
+
+**Things to know**
+
+- **It must be allowed to run outside the sandbox.** Inside the sandbox, `uvx` stopped before starting (it could not open uv's lock file); `agy` re-ran it outside.
+- **The ask-every-time permission mode (`strict`) is not suited to unattended use.** In `strict`, a permission prompt appears for each command; starting `wait` took four approvals. While a prompt is open, `agy` does not move on even if mail arrives.
+- **We observed that closing the conversation ends `wait`** (`/exit`, closing the window, and killing `agy.exe`, once each; `wait` was gone within 3 seconds each time). After that, senders fall back to the existing wake.
+- **Each timeout makes the model run once.** The default timeout is 25 minutes (1500 s), up to 2 hours (7200 s, set with `--timeout`). Even with no mail, `agy` re-runs `wait` after each timeout, and that usage counts.
+- If `--timeout` is out of range (0 or less, or over 7200 s), `wait` exits with an error (exit code 2) without writing a notice. Exit code 2 means a usage error: errors `wait` itself detects (such as an out-of-range `--timeout`) are printed as one JSON line on stdout; command-line syntax errors (such as a missing `--target`) are printed as plain text on stderr.
+- If the notice cannot be written (for example, the folder does not exist), `wait` keeps waiting and prints one line to stderr: `Warning: wait notice not written (<reason>)`. Senders then use the existing wake.
+- The notice lives next to the mail (`<brain>/<conversation id>/.system_generated/wait_notice.json`). If the conversation folder does not exist, it is not created.
+
+**Not yet verified**
+
+- **Platforms other than Windows.** Only on Windows can the notice's process start time be read today. Elsewhere the notice is always treated as invalid and senders use the existing wake (adding `--announce` does no harm). On Linux, a `wait` that `agy` (1.3.3) ran in the background once did not notice mail; the cause is unknown.
+- **A sender running inside the sandbox.** In our test, a sender inside the sandbox could neither read the notice nor place mail (`Permission denied`), so a double wake from an unreadable notice is not expected there. We have not run `send` itself from inside the sandbox.
+- **Long-running use and usage cost.** We have not measured actual usage over long periods with the default 25-minute timeout.
+- **Re-runs under `strict`.** How many approvals each re-run of `wait` needs has not been checked.
+- **Mail arriving while the model is generating text.**
+- **Reopening a conversation, switching conversations in one window, or using the shared server.**
+- Each scenario was checked on real machines 1–3 times.
+
 ---
 
 ## How wakebit compares with similar local tools
 
 Several tools let coding agents on your own machine talk to each other. The notes
 below come from each project's README (and, for agentchattr, its source), read on
-2026-12-30. These projects move quickly, so check them for the current state.
+2026-12-30 (agent-intercom: 2026-12-31). These projects move quickly, so check them for the current state.
 
 - **[hcom]** covers far more ground than wakebit: 15 supported tools, a terminal
   dashboard, monitoring, event subscriptions, spawning agents, and links between
@@ -300,6 +372,10 @@ below come from each project's README (and, for agentchattr, its source), read o
   It starts each agent through a wrapper and types a prompt into its terminal when it is
   mentioned. On Windows it uses console input, as wakebit does; the text it types
   asks the agent to read the channel and respond.
+- **[agent-intercom]** connects Claude Code, Codex CLI and Antigravity through an MCP
+  mailbox. With its optional background process installed, it also pushes messages into
+  open sessions. It reaches `agy` through agy's own local messaging command, using that
+  session's token; its README says this route relies on undocumented internals.
 
 wakebit does less. It delivers a letter and rings a one-bit doorbell:
 
@@ -313,6 +389,9 @@ wakebit does less. It delivers a letter and rings a one-bit doorbell:
 - **It does not ring over you.** By default it waits, then skips the wake, while you are
   typing. It also does not ring while `agy` is showing an approval prompt. The letter
   stays in the mailbox either way.
+- **An `agy` can also listen for itself.** If it runs `wakebit wait --announce` in the
+  background, it notices a letter when that command ends, and `wakebit op` senders leave
+  its console alone. You have to ask it to start listening.
 
 If you want many tools, a dashboard or links between machines, and are happy to start
 agents through a launcher, hcom is the better fit. If you want to reach an `agy` that is
@@ -322,6 +401,7 @@ overlap in some places and complement each other in others.
 [hcom]: https://github.com/aannoo/hcom
 [agmsg]: https://github.com/fujibee/agmsg
 [agentchattr]: https://github.com/bcurts/agentchattr
+[agent-intercom]: https://github.com/iambashar/agent-intercom
 
 ---
 

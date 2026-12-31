@@ -240,6 +240,7 @@ def _build_mail_result(
     unread_ids: list[str],
     max_results: int,
     waited_sec: float,
+    signal_only: bool = False,
 ) -> dict[str, Any]:
     msg_dir = brain_dir / self_id / ".system_generated" / "messages"
     truncated = len(unread_ids) > max_results
@@ -248,6 +249,25 @@ def _build_mail_result(
         _read_unread_summary(brain_dir=brain_dir, msg_dir=msg_dir, message_id=mid)
         for mid in selected
     ]
+    if signal_only:
+        # Only the message id and an integer turn: nothing a sender can choose as text.
+        # (`sender` is not shown either: this reader does not validate its format.)
+        slim: list[dict[str, Any]] = []
+        for item in summaries:
+            entry: dict[str, Any] = {"message_id": item["message_id"]}
+            turn = item.get("turn")
+            if isinstance(turn, int) and not isinstance(turn, bool):
+                entry["turn"] = turn
+            slim.append(entry)
+        return {
+            "ok": True,
+            "action": "wait",
+            "result": "mail",
+            "unread": slim,
+            "truncated": truncated,
+            "waited_sec": waited_sec,
+            "signal_only": True,
+        }
     out: dict[str, Any] = {
         "ok": True,
         "action": "wait",
@@ -272,6 +292,7 @@ def wait_for_unread(
     max_scan: int = DEFAULT_WAIT_SCAN_LIMIT,
     max_total_entries: Optional[int] = None,
     max_results: int = DEFAULT_WAIT_RESULT_LIMIT,
+    signal_only: bool = False,
 ) -> dict[str, Any]:
     """Wait read-only until at least one unread message arrives or `timeout_sec` expires."""
     timeout_val = _validate_finite_number(timeout_sec, name="timeout")
@@ -308,6 +329,7 @@ def wait_for_unread(
             unread_ids=unread_ids,
             max_results=max_results,
             waited_sec=round(time.monotonic() - start_mono, 3),
+            signal_only=signal_only,
         )
 
     while True:
@@ -350,4 +372,5 @@ def wait_for_unread(
                 unread_ids=unread_ids,
                 max_results=max_results,
                 waited_sec=round(time.monotonic() - start_mono, 3),
+                signal_only=signal_only,
             )

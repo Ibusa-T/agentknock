@@ -14,6 +14,7 @@ import wakebit as _wakebit
 
 warnings.warn(
     "The `agentknock` package has been renamed to `wakebit` and is deprecated. "
+    "Support for the old name ends on 2027-03-31. "
     "Install and import `wakebit` instead.",
     DeprecationWarning,
     stacklevel=2,

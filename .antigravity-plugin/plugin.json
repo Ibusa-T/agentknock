@@ -1,7 +1,7 @@
 {
   "name": "wakebit",
   "displayName": "wakebit_",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "Let AI agents on the same PC message each other and wake a waiting Antigravity CLI (agy).",
   "category": "Developer Tools",
   "author": {

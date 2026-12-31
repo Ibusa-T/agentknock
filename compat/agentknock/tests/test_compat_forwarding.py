@@ -28,9 +28,11 @@ _ALL_SUBMODULES = (
     "core.pathsafe",
     "core.platforms",
     "core.probe",
+    "core.procid",
     "core.registry",
     "core.state_file",
     "core.wait",
+    "core.waitnotice",
     "core.watcher",
     "adapters",
     "adapters._win_console_ctypes",
@@ -65,6 +67,7 @@ def test_import_emits_deprecation_warning(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr
     assert "IMPORTED_OK" in proc.stdout
     assert "DeprecationWarning" in proc.stderr
+    assert "2027-03-31" in proc.stderr
     assert "wakebit" in proc.stderr
 
 
@@ -123,6 +126,8 @@ def test_python_m_agentknock_and_console_script_forwarding(tmp_path: Path) -> No
     assert mod_proc.stdout == wakebit_proc.stdout
     assert json.loads(mod_proc.stdout)["error_type"] == "ValueError"
     assert "agentknock は wakebit に改名されました" in mod_proc.stderr
+    assert "agentknock was renamed to wakebit" in mod_proc.stderr
+    assert mod_proc.stderr.count("2027-03-31") == 2
 
     for subcmd in ("watch", "wait"):
         help_proc = _run_py(["-m", "agentknock", subcmd, "--help"], cwd=tmp_path)
@@ -153,8 +158,8 @@ def test_compat_pyproject_metadata() -> None:
     data = tomllib.loads((COMPAT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     proj = data["project"]
     assert proj["name"] == "agentknock"
-    assert proj["version"] == "0.7.0"
-    assert "wakebit>=0.7.0,<0.8" in proj["dependencies"]
+    assert proj["version"] == "0.8.0"
+    assert proj["dependencies"] == ["wakebit>=0.8.0"]
     assert proj["license"] == "AGPL-3.0-or-later"
     assert proj["scripts"]["agentknock"] == "agentknock._compat_cli:main"
     assert (COMPAT_ROOT / "LICENSE").is_file()

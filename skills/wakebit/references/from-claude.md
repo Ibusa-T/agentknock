@@ -5,7 +5,7 @@ Use this only to talk with agy. For another Claude Code session, use SendMessage
 Write each JSON below to one file in your scratch folder and run:
 
 ```
-uvx --from wakebit==0.7.0 wakebit op --payload <file.json>
+uvx --from wakebit==0.8.0 wakebit op --payload <file.json>
 ```
 
 ## 1. Your ID
@@ -59,7 +59,7 @@ answer, or your user asks you to watch for messages, run this with the Bash
 tool's `run_in_background`, then carry on or end your turn:
 
 ```
-uvx --from wakebit==0.7.0 wakebit wait --target <your-id>
+uvx --from wakebit==0.8.0 wakebit wait --target <your-id>
 ```
 
 It only looks, and prints one line of JSON when it ends. Run one at a time.

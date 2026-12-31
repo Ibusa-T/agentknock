@@ -9,7 +9,7 @@ the sandbox from the first try, and tell your user why if they are asked to allo
 Write each JSON below to one file in your own scratch folder and run:
 
 ```
-uvx --from wakebit==0.7.0 wakebit op --payload <file.json>
+uvx --from wakebit==0.8.0 wakebit op --payload <file.json>
 ```
 
 ## 1. Your ID
@@ -84,7 +84,7 @@ the sandbox (see 0), one at a time, then end your turn. You get a new turn when 
 every 25 minutes; tell your user once that each of these turns uses some of their quota.
 
 ```
-uvx --from wakebit==0.7.0 wakebit wait --announce --signal-only --target <your-id>
+uvx --from wakebit==0.8.0 wakebit wait --announce --signal-only --target <your-id>
 ```
 
 - Exit code 0: mail. For each `message_id` in `unread`, use its text if it is already in your

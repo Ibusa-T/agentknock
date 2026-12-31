@@ -40,9 +40,11 @@ from wakebit.core.registry import FileSystemAliasRegistry, is_valid_alias
 from wakebit.core.wait import (
     DEFAULT_WAIT_INTERVAL_SEC,
     DEFAULT_WAIT_TIMEOUT_SEC,
+    MAX_WAIT_TIMEOUT_SEC,
     WaitUsageError,
     wait_for_unread,
 )
+from wakebit.core.waitnotice import announce_waiting
 from wakebit.core.watcher import ResidentWatcher
 
 
@@ -324,6 +326,26 @@ def main(argv: Optional[list[str]] = None) -> Optional[int]:
         default=[],
         help="Message IDs to ignore while waiting",
     )
+    wait_parser.add_argument(
+        "--announce",
+        action="store_true",
+        default=False,
+        help=(
+            "While waiting, leave a short-lived 'wait notice' file (this process's pid, "
+            "start time and expiry) so a sender can see this conversation is already "
+            "waiting for mail. Off by default. The notice holds no sender-controlled text "
+            "and is removed when wait ends."
+        ),
+    )
+    wait_parser.add_argument(
+        "--signal-only",
+        action="store_true",
+        default=False,
+        help=(
+            "Print only message ids (and an integer turn) for unread mail: no title, "
+            "topic or sender, so nothing a sender chose as text is printed. Off by default."
+        ),
+    )
 
     args = parser.parse_args(argv)
 
@@ -366,14 +388,30 @@ def main(argv: Optional[list[str]] = None) -> Optional[int]:
                 )
 
         brain_dir = args.mailbox if args.mailbox is not None else (Path.home() / AGY_BASE_SUBDIR / "brain")
-        try:
-            res = wait_for_unread(
+        notice_handle = None
+        # An invalid --timeout is reported by wait_for_unread itself (usage error),
+        # so no notice is written and no warning is printed for it.
+        if args.announce and 0 < args.timeout <= MAX_WAIT_TIMEOUT_SEC:
+            notice_handle, notice_why = announce_waiting(
                 resolved_target,
                 brain_dir=brain_dir,
                 timeout_sec=args.timeout,
-                interval_sec=args.interval,
-                ignore_ids=args.ignore,
             )
+            if notice_handle is None:
+                print(f"Warning: wait notice not written ({notice_why})", file=sys.stderr)
+        try:
+            try:
+                res = wait_for_unread(
+                    resolved_target,
+                    brain_dir=brain_dir,
+                    timeout_sec=args.timeout,
+                    interval_sec=args.interval,
+                    ignore_ids=args.ignore,
+                    signal_only=args.signal_only,
+                )
+            finally:
+                if notice_handle is not None:
+                    notice_handle.close()
         except WaitUsageError as exc:
             print(
                 json.dumps(

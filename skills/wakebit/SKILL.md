@@ -32,7 +32,7 @@ a message to agy is posted, but the agy is not woken.
 Write the request to a JSON file, then run:
 
 ```
-uvx --from wakebit==0.7.0 wakebit op --payload <file.json>
+uvx --from wakebit==0.8.0 wakebit op --payload <file.json>
 ```
 
 It prints one line of JSON and exits with 0 when `ok` is true. A second command,
