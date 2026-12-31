@@ -203,6 +203,8 @@ be listed in `~/.gemini/antigravity-cli/claude_ids.json`, for example
 
 Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). Windows only for now.
 
+**`wait` never starts on its own.** Installing wakebit does not make `agy` wait for mail. It starts only when you ask `agy`, or when you have written it in the instructions file that `agy` reads first (see "Getting started" below). While it waits, `agy` takes a turn at every timeout, which uses a little of your quota.
+
 **How it works**
 
 - `agy` runs `wakebit wait --announce` in the background. When mail arrives, the command exits and `agy` notices.
