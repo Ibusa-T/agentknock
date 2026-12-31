@@ -62,6 +62,7 @@ from typing import Any, Optional
 
 import pytest
 
+from tests._platform import uses_console_adapter, windows_console_only
 from wakebit.adapters import _win_console_ctypes as wc
 from wakebit.adapters.agy import AgyDeliveryAdapter
 
@@ -358,6 +359,7 @@ def test_agy_delivery_adapter_accepts_respect_user_typing_ctor_kwarg():
 # § B — respect_user_typing=False: no detection APIs called, legacy path
 # ===========================================================================
 
+@windows_console_only
 def test_respect_user_typing_false_never_calls_detection_apis(monkeypatch, no_sleep):
     """
     When `respect_user_typing=False`, the owner's typing is not inspected. The
@@ -395,6 +397,7 @@ def test_respect_user_typing_false_never_calls_detection_apis(monkeypatch, no_sl
 # § C — Check 1: unprocessed KEY_EVENT → defer
 # ===========================================================================
 
+@windows_console_only
 def test_unprocessed_key_event_defers_without_writing(monkeypatch, no_sleep):
     """
     Check 1 (`GetNumberOfConsoleInputEvents > 0` ∧ PeekConsoleInputW observes
@@ -436,6 +439,7 @@ def test_unprocessed_key_event_defers_without_writing(monkeypatch, no_sleep):
 # § D — Cursor movement alone (empty line) must NOT defer (B-only policy)
 # ===========================================================================
 
+@windows_console_only
 def test_cursor_move_alone_without_nonempty_line_does_not_defer(monkeypatch, no_sleep):
     """
     Under the 2026-11-19 B-only revision, cursor movement by itself is not a
@@ -468,6 +472,7 @@ def test_cursor_move_alone_without_nonempty_line_does_not_defer(monkeypatch, no_
 # § E — Non-empty line with cursor also moving → defer (B alone is sufficient)
 # ===========================================================================
 
+@windows_console_only
 def test_cursor_move_and_nonempty_line_defer(monkeypatch, no_sleep):
     """
     Active typing: non-empty line AND cursor moving across the sample window.
@@ -504,6 +509,7 @@ def test_cursor_move_and_nonempty_line_defer(monkeypatch, no_sleep):
 # § F — Retry loop: initial typing, then clears → wake proceeds
 # ===========================================================================
 
+@windows_console_only
 def test_initial_typing_but_retry_sees_idle_proceeds(monkeypatch, no_sleep):
     """
     Initial probe: typing. Retry 1: typing. Retry 2: clear → wake must
@@ -539,6 +545,7 @@ def test_initial_typing_but_retry_sees_idle_proceeds(monkeypatch, no_sleep):
 # § G — Retry loop: persistent typing across all retries → defer
 # ===========================================================================
 
+@windows_console_only
 def test_persistent_typing_across_retries_defers(monkeypatch, no_sleep):
     fake = _FakeKernel32Typing(
         key_event_queue_sizes=[1, 1, 1],
@@ -570,6 +577,7 @@ def test_persistent_typing_across_retries_defers(monkeypatch, no_sleep):
 # § H — Detection API failure (Win32 error) → user_typing_check_failed
 # ===========================================================================
 
+@windows_console_only
 def test_peek_console_input_failure_reports_user_typing_check_failed(monkeypatch, no_sleep):
     """
     When the detection API itself returns a Win32 error, the guard must
@@ -673,6 +681,7 @@ def test_adapter_respect_user_typing_false_passed_to_l0(monkeypatch, no_sleep):
 # § K — Non-regression: idle state traverses guard and still writes nudge
 # ===========================================================================
 
+@windows_console_only
 def test_idle_state_passes_guard_and_writes_both_batches(monkeypatch, no_sleep):
     """
     Idle console (0 queued events, cursor stationary, empty line) must pass
@@ -749,6 +758,7 @@ def test_inject_console_input_bool_entry_forwards_respect_user_typing(monkeypatc
 _FAKE_CID: str = "11111111-2222-3333-4444-555555555555"
 
 
+@windows_console_only
 def test_wake_default_guard_typing_defers_and_records_last_wake_detail(
     monkeypatch: pytest.MonkeyPatch,
     no_sleep: None,
@@ -784,6 +794,7 @@ def test_wake_default_guard_typing_defers_and_records_last_wake_detail(
     )
 
 
+@windows_console_only
 def test_wake_guard_off_bypasses_detection_even_when_typing(
     monkeypatch: pytest.MonkeyPatch,
     no_sleep: None,
@@ -831,6 +842,7 @@ def test_wake_guard_off_bypasses_detection_even_when_typing(
         )
 
 
+@windows_console_only
 def test_wake_default_guard_idle_console_passes_and_delivers_nudge(
     monkeypatch: pytest.MonkeyPatch,
     no_sleep: None,
@@ -873,6 +885,7 @@ def test_wake_default_guard_idle_console_passes_and_delivers_nudge(
 # § P — Paused typing (Check 2-B standalone) & True Idle regression
 # ===========================================================================
 
+@windows_console_only
 def test_paused_typing_stationary_cursor_with_nonempty_line_defers(
     monkeypatch: pytest.MonkeyPatch,
     no_sleep: None,
@@ -905,6 +918,7 @@ def test_paused_typing_stationary_cursor_with_nonempty_line_defers(
     assert f"CloseHandle:{_PROC_HANDLE}" in fake.events
 
 
+@windows_console_only
 @pytest.mark.parametrize(
     ("cursor_pos", "line_text"),
     [
@@ -945,6 +959,7 @@ def test_blank_line_without_agy_prompt_is_not_injected(
     assert fake.write_calls == 0
 
 
+@windows_console_only
 @pytest.mark.parametrize(
     ("cursor_pos", "line_text"),
     [
@@ -985,6 +1000,7 @@ def test_paused_typing_non_ascii_wide_char_defers(
 # § Q — Leading agy prompt (`> `) exclusion & non-lockout regression
 # ===========================================================================
 
+@windows_console_only
 @pytest.mark.parametrize(
     ("cursor_pos", "line_text", "expected_ok", "expected_reason"),
     [
@@ -1138,6 +1154,7 @@ def test_status_lock_missing_reports_alive_false_and_reason(run_op_module, fake_
     assert row["start_time"] is None
 
 
+@uses_console_adapter
 def test_status_lock_present_but_process_not_found_reports_ambiguous(
     monkeypatch, run_op_module, fake_home
 ):
@@ -1180,6 +1197,7 @@ def test_status_lock_present_but_process_not_found_reports_ambiguous(
     )
 
 
+@uses_console_adapter
 def test_status_lock_present_and_process_found_reports_alive_ok(
     monkeypatch, run_op_module, fake_home
 ):
@@ -1345,6 +1363,7 @@ def test_send_to_claude_id_skips_wake_mailbox_only(
         )
 
 
+@uses_console_adapter
 def test_send_to_agy_target_invokes_wake_and_captures_last_wake_detail(
     monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
@@ -1504,6 +1523,7 @@ def test_ack_tolerates_missing_undelivered_marker(run_op_module, fake_home):
 # --- § S.5 Phase 1-C locale: defaults, payload passthrough, no forced "ja" ---
 
 
+@uses_console_adapter
 def test_locale_defaults_to_none_so_adapter_uses_en_default(
     monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
@@ -1539,6 +1559,7 @@ def test_locale_defaults_to_none_so_adapter_uses_en_default(
     )
 
 
+@uses_console_adapter
 def test_locale_from_payload_passed_through_when_specified(
     monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
@@ -1568,6 +1589,7 @@ def test_locale_from_payload_passed_through_when_specified(
     assert inst.output_locale == "ja"
 
 
+@uses_console_adapter
 def test_cli_locale_arg_overrides_payload_locale(
     monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
@@ -1612,6 +1634,7 @@ def test_cli_locale_arg_overrides_payload_locale(
     )
 
 
+@uses_console_adapter
 def test_locale_cli_only_passed_through(
     monkeypatch, run_op_module, fake_home, fake_adapter_factory, fake_wakebit_factory
 ):
@@ -1654,6 +1677,7 @@ def test_locale_cli_only_passed_through(
 #     if __name__ == "__main__": raise SystemExit(main())
 
 
+@uses_console_adapter
 def test_main_status_prints_json_and_returns_zero(
     monkeypatch, capsys, run_op_module, fake_home, tmp_path
 ):
@@ -1734,6 +1758,7 @@ def test_main_unknown_action_returns_one_with_ok_false(
     )
 
 
+@uses_console_adapter
 def test_main_cli_locale_flags_reach_run_send_as_kwargs(
     monkeypatch, capsys, run_op_module, fake_home, tmp_path, fake_adapter_factory, fake_wakebit_factory
 ):
@@ -2009,6 +2034,7 @@ class _AllowlistFakeKernel32:
         return 1
 
 
+@windows_console_only
 @pytest.mark.parametrize(
     "image_path",
     [
@@ -2149,6 +2175,7 @@ class _AllowlistInjectUser32:
         return 0x1C
 
 
+@windows_console_only
 @pytest.mark.parametrize(
     "image_path",
     [
@@ -2184,6 +2211,7 @@ def test_inject_verified_accepts_exact_and_old_rotation(monkeypatch, image_path)
     )
 
 
+@windows_console_only
 @pytest.mark.parametrize(
     "image_path",
     [
@@ -2231,6 +2259,7 @@ def test_inject_verified_rejects_non_spec_old_shapes(monkeypatch, image_path):
 # --- § T.4  Non-regression: TOCTOU + fail-closed invariants still hold -----
 
 
+@windows_console_only
 def test_old_rotation_name_still_requires_exact_start_time_match(monkeypatch):
     """
     Non-regression (spec §3): even with a legitimate `.old` rotation basename,
@@ -2264,6 +2293,7 @@ def test_old_rotation_name_still_requires_exact_start_time_match(monkeypatch):
     assert "CreateFileW:CONIN$" not in k32.events
 
 
+@windows_console_only
 def test_old_rotation_name_still_fails_closed_on_empty_allowlist(monkeypatch):
     """
     Non-regression (spec §3): `allowed_images=()` is the v0.3.1 fail-closed

@@ -6,6 +6,7 @@ wakebit CLI & Resident Watch Daemon Runtime (RT1 Implementation).
 Provides:
 - `wakebit op --payload <file>`: One operation from a JSON file (see `wakebit.ops`).
 - `wakebit wait --target <id>`: Block read-only until unread mail arrives, then print one JSON line.
+- `wakebit launch agy [args...]`: Linux only. Start agy inside a private tmux so it can be woken.
 - `python -m wakebit watch`: Resident background daemon for receiving messages.
 - Subscribes `create_notifier()` to target mailbox `undelivered/` directory.
 - Dispatches via `ResidentWatcher.enqueue` -> `DeliveryAdapter.wake`.
@@ -24,6 +25,7 @@ import threading
 import time
 from typing import Callable, Literal, Optional
 
+from wakebit._version import __version__
 from wakebit import ops
 from wakebit._contract import (
     AGY_BASE_SUBDIR,
@@ -31,7 +33,7 @@ from wakebit._contract import (
     DeliveryAdapter,
     Notifier,
 )
-from wakebit.adapters.agy import AgyDeliveryAdapter
+from wakebit.adapters.agy_tmux import launch_agy
 from wakebit.adapters.callback import CallbackDeliveryAdapter
 from wakebit.adapters.outbox import OutboxDeliveryAdapter
 from wakebit.core.mailbox import Mailbox
@@ -79,7 +81,7 @@ class WatchDaemon:
         if adapter is not None:
             self.adapter = adapter
         elif adapter_type == "agy":
-            self.adapter = AgyDeliveryAdapter(
+            self.adapter = ops.create_agy_adapter(
                 wake_locale=wake_locale,
                 output_locale=output_locale,
             )
@@ -220,6 +222,7 @@ def main(argv: Optional[list[str]] = None) -> Optional[int]:
         prog="wakebit",
         description="wakebit - Focus-free CLI Agent Transport & Resident Watch Daemon",
     )
+    parser.add_argument("--version", action="version", version=f"wakebit {__version__}")
     subparsers = parser.add_subparsers(dest="subcommand", help="Subcommand to execute")
 
     # `op` subcommand
@@ -347,10 +350,27 @@ def main(argv: Optional[list[str]] = None) -> Optional[int]:
         ),
     )
 
+    # `launch` subcommand (Linux)
+    launch_parser = subparsers.add_parser(
+        "launch",
+        help="Linux only: start agy inside a private tmux so that new mail can wake it",
+        description=(
+            "Linux only. Start agy in this terminal, inside a private tmux session, so "
+            "that new mail can wake it. tmux must already be installed. Closing the "
+            "terminal ends agy as usual. Everything after `agy` is passed to agy."
+        ),
+    )
+    launch_parser.add_argument("program", choices=["agy"], help="Program to start")
+    launch_parser.add_argument(
+        "program_args", nargs=argparse.REMAINDER, help="Arguments passed to agy unchanged"
+    )
+
     args = parser.parse_args(argv)
 
     if args.subcommand == "op":
         return ops.run_from_args(args)
+    if args.subcommand == "launch":
+        return launch_agy(args.program_args)
     if args.subcommand == "watch":
         print(f"Starting wakebit resident watch daemon (adapter={args.adapter}, target={args.target})...")
         run_watch_daemon(

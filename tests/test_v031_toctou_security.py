@@ -23,6 +23,7 @@ import uuid
 
 import pytest
 
+from tests._platform import windows_console_only
 from wakebit.adapters import _win_console_ctypes as wc
 import wakebit.adapters.agy as agy_mod
 from wakebit.adapters.agy import (
@@ -76,6 +77,7 @@ def test_inject_console_input_fail_closed_without_expected_start_time():
 # 2. Kernel HANDLE Pinning Sequence & Step-by-Step Verification
 # ============================================================================
 
+@windows_console_only
 def test_inject_verified_pinning_order_and_start_time_mismatch(monkeypatch):
     """
     Verify that inject_console_input_verified:
@@ -134,6 +136,7 @@ def test_inject_verified_pinning_order_and_start_time_mismatch(monkeypatch):
     ]
 
 
+@windows_console_only
 def test_inject_verified_holds_handle_until_after_console_restore(monkeypatch):
     """
     Verify that on successful injection, CloseHandle(h_proc) happens AFTER
@@ -226,6 +229,7 @@ def test_inject_verified_holds_handle_until_after_console_restore(monkeypatch):
 # 3. RmGetList Multi-Holder Filtering, Ambiguity Reject & ERROR_MORE_DATA Retry
 # ============================================================================
 
+@windows_console_only
 def test_rm_get_list_filters_by_image_and_session_and_rejects_ambiguity(monkeypatch):
     """
     (3-Adjacent #3):
@@ -646,6 +650,7 @@ def test_inject_fail_closed_rejects_bool_and_invalid_pid_without_win32_calls(mon
     assert fake_k32.events == []
 
 
+@windows_console_only
 @pytest.mark.parametrize(
     ("bad_handle", "err_code"),
     [
@@ -672,6 +677,7 @@ def test_inject_verified_open_process_failed_stops_immediately(monkeypatch, bad_
         ctypes.set_last_error(0)
 
 
+@windows_console_only
 def test_inject_verified_detects_process_already_exited_at_step2_and_step5(monkeypatch):
     """TC-1-04: Detect exited process at Step 2 and Step 5 (right after CONIN$ open) with full cleanup."""
     valid_ft = (0x01DC0000 << 32) | 0x12345678
@@ -720,6 +726,7 @@ def test_inject_verified_detects_process_already_exited_at_step2_and_step5(monke
     ]
 
 
+@windows_console_only
 def test_inject_verified_get_process_times_failed_and_zero_start_time(monkeypatch):
     """TC-1-05: GetProcessTimes failure or zero creation FILETIME fails closed before console attach."""
     valid_ft = (0x01DC0000 << 32) | 0x12345678
@@ -757,6 +764,7 @@ def test_inject_verified_get_process_times_failed_and_zero_start_time(monkeypatc
     ]
 
 
+@windows_console_only
 def test_inject_verified_image_allowlist_validation(monkeypatch):
     """TC-1-06: Verify QueryFullProcessImageNameW failures, image mismatch, and empty allowlist."""
     valid_ft = (0x01DC0000 << 32) | 0x12345678
@@ -814,6 +822,7 @@ def test_inject_verified_image_allowlist_validation(monkeypatch):
     assert k32_empty.events == []
 
 
+@windows_console_only
 def test_inject_verified_console_failures_restore_parent_and_close_handles(monkeypatch):
     """TC-1-07: AttachConsole / CreateFileW(CONIN$) / WriteConsoleInputW (text & Enter) restore parent & close handles."""
     valid_ft = (0x01DC0000 << 32) | 0x12345678
@@ -933,6 +942,7 @@ def test_inject_verified_console_failures_restore_parent_and_close_handles(monke
 # 8. TS-2 Complete Coverage (TC-2-01 .. TC-2-04)
 # ============================================================================
 
+@windows_console_only
 def test_find_process_rm_session_and_register_failures(monkeypatch):
     """TC-2-01: RmStartSession or RmRegisterResources failure returns None and always closes started session."""
 
@@ -980,6 +990,7 @@ def test_find_process_rm_session_and_register_failures(monkeypatch):
     assert rm2.ended_sessions == [55]
 
 
+@windows_console_only
 def test_find_process_rm_error_more_data_retry_limit_and_max_procs_guard(monkeypatch):
     """TC-2-02: Fail-closed when ERROR_MORE_DATA persists past MAX_RM_RETRIES or needed > MAX_RM_PROCS."""
 
@@ -1030,6 +1041,7 @@ def test_find_process_rm_error_more_data_retry_limit_and_max_procs_guard(monkeyp
     assert rm_overflow.ended_sessions == [77]
 
 
+@windows_console_only
 def test_find_process_skips_dead_and_mismatched_and_deduplicates_same_pid(monkeypatch):
     """TC-2-03 & TC-2-04: Skip dead / mismatched-time / wrong-session / wrong-image, deduplicate identical PID."""
     ft_dead = (0x01DC0002 << 32) | 0x00000001

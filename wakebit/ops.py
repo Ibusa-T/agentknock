@@ -28,12 +28,18 @@ from wakebit._contract import (
     DEAD_LETTER_DIRNAME,
     REGISTRY_DIRNAME,
     UUID_REGEX,
+    DeliveryAdapter,
 )
-from wakebit.adapters import _win_console_ctypes
+from wakebit.adapters import _linux_proc, _win_console_ctypes
 from wakebit.adapters.agy import (
     AgyDeliveryAdapter,
     get_native_status,
     resolve_effective_locales,
+)
+from wakebit.adapters.agy_tmux import (
+    AgyTmuxDeliveryAdapter,
+    has_unverified_agy_version,
+    wait_notice_trusted,
 )
 from wakebit.core.mailbox_ops import (
     CONTROL_KINDS,
@@ -140,11 +146,14 @@ def check_target_status(
         }
 
     # status 照合は AttachConsole を伴わないため same_session_only=False で判定する
-    identity = _win_console_ctypes.find_process_by_lock_path(
-        str(lock_file),
-        allowed_images=("agy.exe",),
-        same_session_only=False,
-    )
+    if sys.platform.startswith("linux"):
+        identity = _linux_proc.find_process_by_lock_path(str(lock_file))
+    else:
+        identity = _win_console_ctypes.find_process_by_lock_path(
+            str(lock_file),
+            allowed_images=("agy.exe",),
+            same_session_only=False,
+        )
     if not _is_valid_identity(identity):
         return {
             "alive": False,
@@ -191,7 +200,7 @@ def run_status(
 def knock(
     target_id: str,
     *,
-    adapter: AgyDeliveryAdapter,
+    adapter: DeliveryAdapter,
 ) -> dict[str, Any]:
     """Perform a single wakeup attempt without retries and return `{woke, detail}`."""
     woke = bool(adapter.wake(target_id))
@@ -212,7 +221,7 @@ def reknock_if_idle(
     failed: Sequence[Mapping[str, Any]],
     *,
     states: Mapping[str, Any],
-    adapter: AgyDeliveryAdapter,
+    adapter: DeliveryAdapter,
     wait_sec: float = DEFAULT_REKNOCK_WAIT_SEC,
 ) -> list[dict[str, Any]]:
     """Wait once then re-knock each failed target exactly once, ordering `idle` first."""
@@ -245,12 +254,19 @@ def reknock_if_idle(
     return outcomes
 
 
+def create_agy_adapter(**adapter_kwargs: Any) -> DeliveryAdapter:
+    """Pick the adapter that wakes `agy` on this OS (tmux on Linux, console on Windows)."""
+    if sys.platform.startswith("linux"):
+        return AgyTmuxDeliveryAdapter(**adapter_kwargs)
+    return AgyDeliveryAdapter(**adapter_kwargs)
+
+
 def _build_delivery_adapter(
     payload: dict[str, Any],
     *,
     cli_wake_locale: Optional[str] = None,
     cli_output_locale: Optional[str] = None,
-) -> AgyDeliveryAdapter:
+) -> DeliveryAdapter:
     # 明示指定がある場合のみ渡し、未指定 (None) 時は AgyDeliveryAdapter 既定 ("en" / 環境変数) に委譲する
     wake_locale = _normalize_optional_locale(cli_wake_locale) or _normalize_optional_locale(
         payload.get("wake_locale")
@@ -265,7 +281,7 @@ def _build_delivery_adapter(
     }
     if "respect_user_typing" in payload:
         adapter_kwargs["respect_user_typing"] = bool(payload["respect_user_typing"])
-    return AgyDeliveryAdapter(**adapter_kwargs)
+    return create_agy_adapter(**adapter_kwargs)
 
 
 def _resolve_reknock_wait_sec(
@@ -442,6 +458,13 @@ def _is_message_already_read(
     return False
 
 
+def _wait_notice_trusted(target_id: str, *, presence_dir: Optional[Path] = None) -> bool:
+    """Linux only: False if `wakebit launch` recorded an agy version not known to react."""
+    if not sys.platform.startswith("linux"):
+        return True
+    return wait_notice_trusted(target_id, presence_dir=presence_dir)
+
+
 def _wait_notice_row_if_active(
     target_id: str,
     *,
@@ -464,7 +487,11 @@ def _wait_notice_row_if_active(
     if not isinstance(notice, Mapping):
         return None
     if notice.get("active"):
-        return "skipped_wait_active"
+        try:
+            if _wait_notice_trusted(target_id, presence_dir=presence_dir):
+                return "skipped_wait_active"
+        except Exception:
+            return None
 
     reason = notice.get("reason")
     if reason in ("missing", "invalid_target_id") or not msg_id:
@@ -1364,6 +1391,9 @@ def run_doctor(
         _add_problem("native_extension_unavailable")
     elif not native_info.get("toctou_hardened"):
         _add_problem("toctou_not_hardened")
+    if sys.platform.startswith("linux") and has_unverified_agy_version():
+        # Works as far as we know, but waiting was not checked with this agy yet.
+        _add_problem("agy_newer_than_verified")
 
     base_ok, _ = _check_dir_status(eff_base)
     brain_ok, _ = _check_dir_status(eff_brain)

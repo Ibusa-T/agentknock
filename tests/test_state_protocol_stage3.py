@@ -21,6 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tests._platform import uses_console_adapter
 import run_op  # noqa: E402
 from wakebit._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
 from wakebit.core import mailbox_ops as mops  # noqa: E402
@@ -557,6 +558,7 @@ def test_control_p2_safety_readonly_ast_and_confidentiality(
 # ---------------------------------------------------------------------------
 
 
+@uses_console_adapter
 def test_control_send_knock_rules_and_single_reknock_and_no_leaks(
     stage3_dirs: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
@@ -811,7 +813,20 @@ def test_fix2_peek_skips_real_symlink_entry_and_claim_resolve_reject(
     assert pk["unreadable"] == 1
     assert [it["control_id"] for it in pk["items"]] == ["valid-stop"]
 
-    with pytest.raises(ValueError, match="symlink or reparse point"):
+    # Either check may refuse the link first, depending on the OS.
+    refused = "symlink or reparse point|escapes root directory"
+    with pytest.raises(ValueError, match=refused):
         claim_control(alias, "link-stop", control_dir=dirs["control"])
-    with pytest.raises(ValueError, match="symlink or reparse point"):
+    # resolve only looks in held/ and processed/, so it never reaches a link in pending/.
+    with pytest.raises(ControlNotFoundError):
         resolve_control(alias, "link-stop", control_dir=dirs["control"])
+
+    secret = outside.read_bytes()
+    held_dir = dirs["control"] / alias / "held"
+    held_dir.mkdir(parents=True, exist_ok=True)
+    os.symlink(outside, held_dir / "held-link.json")
+    for refuse in (claim_control, resolve_control):
+        with pytest.raises(ValueError, match=refused):
+            refuse(alias, "held-link", control_dir=dirs["control"])
+    assert outside.read_bytes() == secret
+    assert link_path.is_symlink() and (held_dir / "held-link.json").is_symlink()

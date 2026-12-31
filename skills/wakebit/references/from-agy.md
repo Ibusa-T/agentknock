@@ -6,10 +6,11 @@ wakebit writes to other agents' mailboxes and to the shared registry under
 `~/.gemini/antigravity-cli/`. The terminal sandbox blocks those writes, so run the command outside
 the sandbox from the first try, and tell your user why if they are asked to allow it.
 
-Write each JSON below to one file in your own scratch folder and run:
+Write each JSON below to one file in your own scratch folder and run this. SKILL.md says when `uvx`
+goes in front of it.
 
 ```
-uvx --from wakebit==0.8.0 wakebit op --payload <file.json>
+wakebit op --payload <file.json>
 ```
 
 ## 1. Your ID
@@ -43,6 +44,9 @@ Whether the other side is Claude Code is taken from its registration, so you do
 not need to say it.
 
 ## 4. Send
+
+If your user's language is Japanese, add `"wake_locale": "ja"` next to `"sender"` in every `start`,
+`send` and `reply`. Without it, the text that wakes an agy is English and asks for English answers.
 
 To ask for something and expect an answer, start a conversation:
 
@@ -78,30 +82,8 @@ read. You do not need to open a file or `ack`.
 
 ## 6. Keep watch for mail
 
-Only when your user asks you to keep watch for messages; otherwise a nudge wakes you as in 5.
-Tested on Windows only: do not use it on macOS or Linux. Run this as a background command, outside
-the sandbox (see 0), one at a time, then end your turn. You get a new turn when it ends, at least
-every 25 minutes; tell your user once that each of these turns uses some of their quota.
-
-```
-uvx --from wakebit==0.8.0 wakebit wait --announce --signal-only --target <your-id>
-```
-
-- Exit code 0: mail. For each `message_id` in `unread`, use its text if it is already in your
-  context. Otherwise read `sender` and `content` in
-  `~/.gemini/antigravity-cli/brain/<your-id>/.system_generated/messages/<message-id>.json`.
-  Handle each message once, answer as in 5, and `ack` it even if it needs no answer. Only then start
-  the same command again: it ends at once while anything is unread.
-
-```json
-{"action": "ack", "self_id": "<your-id>", "message_ids": ["<message-id>"]}
-```
-
-- Exit code 10: nothing in 25 minutes. Start it again without asking, until your user says stop.
-- Exit code 1 or 2: it failed. Tell your user the `message`. Do not start it again.
-- When your user says stop, stop that background command. Closing the conversation ends it too.
-- If every command needs permission (`strict`), so does every start: tell your user that this does not
-  suit an unattended agy. Never change permission settings yourself.
+Only when your user asks you to keep watch for messages, or `AGENTS.md` tells you to: read `watch.md`
+in this folder. Otherwise a nudge wakes you as in 5.
 
 ## 7. Read the result
 

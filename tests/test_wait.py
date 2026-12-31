@@ -9,6 +9,7 @@ import ast
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import threading
@@ -535,7 +536,9 @@ def test_k_existing_run_op_actions_and_watch_help_unchanged() -> None:
     assert "--ignore" not in watch_help.stdout
     assert "--timeout" not in watch_help.stdout
 
-    # Compare `watch --help` directly against `main:agentknock/cli.py` if git `main` exists
+    # Compare `watch --help` directly against `main:agentknock/cli.py` if git and `main` exist
+    if shutil.which("git") is None:
+        return
     main_cli = subprocess.run(
         ["git", "show", "main:agentknock/cli.py"],
         cwd=str(REPO_ROOT),

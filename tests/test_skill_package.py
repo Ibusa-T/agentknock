@@ -37,8 +37,14 @@ def _read(path: Path) -> str:
 
 def _skill_files() -> list[Path]:
     files = sorted(SKILL_DIR.rglob("*.md"))
-    assert len(files) == 3
+    assert len(files) == 4
     return files
+
+
+def _commands(text: str) -> list[str]:
+    """What follows `wakebit ` in each command shown, in a code block or in backticks."""
+    code = re.findall(r"^```\n(.*?)^```", text, re.S | re.M) + re.findall(r"`([^`\n]+)`", text)
+    return re.findall(r"^(?:uvx --from wakebit==\S+ )?wakebit (\S.*)$", "\n".join(code), re.M)
 
 
 def _examples(name: str) -> list[dict]:
@@ -97,7 +103,7 @@ def test_description_matches_what_a_woken_agent_sees():
 
 def test_linked_references_exist():
     links = set(re.findall(r"references/[\w-]+\.md", _read(SKILL_DIR / "SKILL.md")))
-    assert links == {"references/from-agy.md", "references/from-claude.md"}
+    assert links == {"references/from-agy.md", "references/from-claude.md", "references/watch.md"}
     for link in links:
         assert len(_read(SKILL_DIR / link).splitlines()) in range(20, 121)
 
@@ -118,8 +124,8 @@ def test_guides_use_only_commands_that_exist(capsys):
 
     used = set()
     for path in _skill_files():
-        used |= set(re.findall(r"wakebit==\S+ wakebit ([a-z]+)", _read(path)))
-    assert "op" in used
+        used |= {line.split()[0] for line in _commands(_read(path))} - {"...", "--version"}
+    assert used >= {"op", "wait"}
     for command in used:
         with pytest.raises(SystemExit) as stop:
             cli.main([command, "--help"])
@@ -141,7 +147,7 @@ def home(monkeypatch) -> Iterator[Path]:
         yield Path(folder)
 
 
-@pytest.mark.parametrize("guide", ["from-agy.md", "from-claude.md"])
+@pytest.mark.parametrize("guide", ["from-agy.md", "from-claude.md", "watch.md"])
 def test_every_example_payload_is_accepted(home, monkeypatch, guide):
     """Follow the guide top to bottom with a mailbox-only peer."""
     monkeypatch.setattr(
@@ -254,7 +260,7 @@ def test_claude_guide_waits_for_mail_in_the_background(home, capsys):
     text = _flat("from-claude.md")
     assert "run_in_background" in text
     assert "Do not start a background watcher" not in text
-    line = re.search(r"^uvx \S+ \S+ wakebit (wait .*)$", _read(REFERENCES / "from-claude.md"), re.M)
+    line = re.search(r"^wakebit (wait .*)$", _read(REFERENCES / "from-claude.md"), re.M)
     argv = line[1].replace("<your-id>", ME).split()
     with pytest.raises(SystemExit) as stop:
         cli.main([*argv, "--timeout", "0.05"])
@@ -326,7 +332,7 @@ def test_agy_guide_names_the_wake_detail_of_a_claude_recipient(home):
     assert f"`wake_detail` is `{row['wake_detail']}`" in _flat("from-agy.md")
 
 
-# --- `wait` as agy runs it (from-agy.md, "Keep watch for mail") ---
+# --- `wait` as agy runs it (watch.md, "Keep watch for mail") ---
 
 wait_notice_is_windows_only = pytest.mark.skipif(
     sys.platform != "win32", reason="the notice that `--announce` leaves exists on Windows only"
@@ -334,10 +340,8 @@ wait_notice_is_windows_only = pytest.mark.skipif(
 
 
 def _agy_wait_argv() -> list[str]:
-    """The arguments of the one `wait` line in the agy guide, as written there."""
-    lines = re.findall(
-        r"^uvx \S+ \S+ wakebit (wait .*)$", _read(REFERENCES / "from-agy.md"), re.M
-    )
+    """The arguments of the one `wait` line in the watch guide, as written there."""
+    lines = re.findall(r"^wakebit (wait .*)$", _read(REFERENCES / "watch.md"), re.M)
     assert len(lines) == 1
     return lines[0].replace("<your-id>", ME).split()
 
@@ -374,10 +378,10 @@ def _post_to_me(action: str, **extra) -> dict:
 
 
 def test_agy_guide_watches_for_mail_as_it_says(home, agy_me, capsys):
-    """Follow section 6: nothing, mail, read, `ack`, start again."""
+    """Follow the watch guide: nothing, mail, read, `ack`, start again."""
     from wakebit.core.wait import DEFAULT_WAIT_TIMEOUT_SEC
 
-    text = _flat("from-agy.md")
+    text = _flat("watch.md")
     argv = _agy_wait_argv()
     short = [*argv, "--timeout", "0.05"]
 
@@ -405,7 +409,7 @@ def test_agy_guide_watches_for_mail_as_it_says(home, agy_me, capsys):
 
     # Without the `ack` it ends at once again; after it, there is nothing to report.
     assert _run_wait(short, capsys)[0] == 0
-    [ack] = [example for example in _examples("from-agy.md") if example["action"] == "ack"]
+    [ack] = [example for example in _examples("watch.md") if example["action"] == "ack"]
     ack = json.loads(
         json.dumps(ack).replace("<your-id>", ME).replace("<message-id>", sent["msg_id"])
     )
@@ -417,7 +421,7 @@ def test_agy_guide_watches_for_mail_as_it_says(home, agy_me, capsys):
 def test_agy_guide_names_the_failure_of_wait(agy_me, capsys):
     code, out = _run_wait([*_agy_wait_argv(), "--timeout", "99999"], capsys)
     assert code == 2 and "Exit code 1 or 2: it failed. Tell your user the `message`" in _flat(
-        "from-agy.md"
+        "watch.md"
     )
     assert json.loads(out)["message"]
 
@@ -488,3 +492,126 @@ def test_senders_do_not_wake_an_agy_that_has_read_the_message(agy_me, monkeypatc
         assert (row["woke"], row["wake_detail"]) == (False, "skipped_already_read")
     for name in ("from-agy.md", "from-claude.md"):
         assert "`skipped_already_read`" in _flat(name)
+
+
+# --- Which command to run (SKILL.md, "The one command") ---
+
+
+def test_skill_says_how_to_choose_the_command(capsys):
+    from wakebit import cli
+
+    text = " ".join(_read(SKILL_DIR / "SKILL.md").split())
+    version = re.search(r'^version = "([^"]+)"', _read(ROOT / "pyproject.toml"), re.M)[1]
+    assert "Run `wakebit --version` once first" in text
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["--version"])
+    assert stop.value.code == 0
+    assert capsys.readouterr().out == f"wakebit {version}\n"
+
+    cases = [
+        f"`{version}` or later: use `wakebit ...` for everything, never `uvx`",
+        "Permission refused: tell your user. Do not switch to `uvx`",
+        f"Command not found: put `uvx --from wakebit=={version}` in front",
+        "Stop here, run no other `wakebit` command, and ask your user to run `uv tool upgrade wakebit`",
+    ]
+    assert [text.count(case) for case in cases] == [1] * 4
+    assert "`CLAUDE.md` or `AGENTS.md`" in text
+
+
+@pytest.mark.parametrize("name", ["from-agy.md", "from-claude.md", "watch.md"])
+def test_guides_show_the_plain_command_and_point_to_the_choice(name):
+    text = _read(REFERENCES / name)
+    assert "wakebit==" not in text
+    assert _commands(text)
+    assert "SKILL.md" in text
+
+
+def test_claude_guide_says_how_to_handle_files_without_being_refused():
+    text = _flat("from-claude.md")
+    assert "scratch folder" not in text
+    for words in ("with Write", "inside your working folder", "Do not commit it", "with Read"):
+        assert words in text
+    assert "one command at a time" in text and "heredoc" in text
+
+
+# --- Start watching automatically (watch.md) ---
+
+
+def _instructions_blocks(text: str) -> list[str]:
+    """The ```markdown blocks for `AGENTS.md`, without the indent they have in a list."""
+    found = re.findall(r"^( *)```markdown\n(.*?)^\1```", text, re.S | re.M)
+    blocks = [re.sub(f"^{indent}", "", block, flags=re.M) for indent, block in found]
+    return [block for block in blocks if "ANTIGRAVITY_CONVERSATION_ID" in block]
+
+
+def test_watch_guide_has_the_same_instructions_as_the_readmes():
+    readmes = [_instructions_blocks(_read(ROOT / name)) for name in ("README.md", "README.ja.md")]
+    assert [len(blocks) for blocks in readmes] == [1, 1]
+    assert _instructions_blocks(_read(REFERENCES / "watch.md")) == readmes[0] + readmes[1]
+
+
+@pytest.mark.parametrize("index", [0, 1])
+def test_wait_line_of_the_instructions_runs(agy_me, monkeypatch, capsys, index):
+    from wakebit import cli
+
+    real_wait, timeouts = cli.wait_for_unread, []
+
+    def short_wait(target, **options):
+        timeouts.append(options["timeout_sec"])
+        return real_wait(target, **{**options, "timeout_sec": 0.05})
+
+    monkeypatch.setattr(cli, "wait_for_unread", short_wait)
+    block = _instructions_blocks(_read(REFERENCES / "watch.md"))[index]
+    [line] = re.findall(r"wakebit (wait --.*)<[^<>]*ANTIGRAVITY_CONVERSATION_ID[^<>]*>$", block, re.M)
+    code, out = _run_wait([*line.split(), ME], capsys)
+    assert code == 10 and json.loads(out)["result"] == "timeout"
+    assert timeouts == [7200]
+
+
+def test_watch_guide_starts_and_changes_nothing_by_itself():
+    text = _flat("watch.md")
+    assert "Installing the skill starts nothing" in text
+    assert "only when your user asks" in text
+    assert "Never change permission settings yourself" in text
+    assert "`command(wakebit)`" in text
+
+
+# --- The language of the wake text ---
+
+
+@pytest.mark.parametrize("name", ["from-agy.md", "from-claude.md"])
+def test_wake_locale_of_the_guides_gives_the_japanese_nudge(home, agy_me, monkeypatch, name):
+    from wakebit.adapters import agy
+
+    for variable in ("CONINJECT_WAKE_LOCALE", "CONINJECT_OUTPUT_LOCALE", "CONINJECT_LOCALE"):
+        monkeypatch.delenv(variable, raising=False)
+    nudges = []
+
+    def wake(adapter, target_id):
+        nudges.append(
+            agy.resolve_wake_prompt(
+                wake_locale=adapter.wake_locale, output_locale=adapter.output_locale
+            )
+        )
+        return True
+
+    monkeypatch.setattr(ops, "create_agy_adapter", lambda **options: ops.AgyDeliveryAdapter(**options))
+    monkeypatch.setattr(ops.AgyDeliveryAdapter, "wake", wake)
+    [shown] = set(re.findall(r'`("wake_locale": "\w+")`', _flat(name)))
+    added = json.loads("{" + shown + "}")
+
+    target = {"alias": "my-alias", "target_id": ME, "content": "hi"}
+    registry = FileSystemAliasRegistry(home / AGY_BASE_SUBDIR / "registry")
+    registry.register("their-alias", PEER, platform="claude")
+    for extra in ({}, added):
+        opened = ops.dispatch(
+            {
+                "action": "start",
+                "sender": ME,
+                "targets": [{"alias": "their-alias", "target_id": PEER, "content": "hi"}],
+            }
+        )["results"][0]
+        for action, more in (("send", {}), ("start", {}), ("reply", {"topic": opened["topic"]})):
+            payload = {"action": action, "sender": PEER, "targets": [{**target, **more}], **extra}
+            assert ops.dispatch(payload)["results"][0]["woke"] is True
+    assert nudges == [agy.WAKE_NUDGE_CATALOG["en"]] * 3 + [agy.WAKE_NUDGE_CATALOG["ja"]] * 3

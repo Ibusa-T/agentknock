@@ -29,6 +29,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tests._platform import uses_console_adapter
 import run_op  # noqa: E402
 from wakebit._contract import DEAD_LETTER_DIRNAME  # noqa: E402
 from wakebit.core import mailbox as mailbox_mod  # noqa: E402
@@ -208,6 +209,7 @@ def _check_t6_send_interleave_invariants(
 # ---------------------------------------------------------------------------
 
 
+@uses_console_adapter
 def test_exhaustive_t6_vs_send_mutually_interleaved_s1_s4_l2(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -479,6 +481,7 @@ def _check_t6_control_send_interleave_invariants(
     )
 
 
+@uses_console_adapter
 def test_exhaustive_t6_vs_control_send_mutually_interleaved(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -832,6 +835,7 @@ def test_exhaustive_crash_control_hold_and_quarantine_lifecycle_s2_s3_s5_l3(
 # ---------------------------------------------------------------------------
 
 
+@uses_console_adapter
 def test_exhaustive_state_matrix_fail_closed_s3_s5_s6_and_reknock_f4(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1585,6 +1589,7 @@ def test_mutation_m5_resolve_before_t9_t10_detected_by_l3_permanent_hold(
             ), "L3/S5 permanent Hold detected after premature resolve_control"
 
 
+@uses_console_adapter
 def test_mutation_m6_duplicate_reknock_detected_by_f4_s4_knock_bound(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

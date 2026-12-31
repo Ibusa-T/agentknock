@@ -108,6 +108,9 @@ def _read_notice_file(path: Path) -> tuple[Optional[dict[str, Any]], str]:
         return None, "unreadable"
     if not stat.S_ISREG(st.st_mode):
         return None, "malformed"
+    geteuid = getattr(os, "geteuid", None)
+    if geteuid is not None and st.st_uid != geteuid():
+        return None, "unsafe_path"  # not written by this user
     if st.st_size > MAX_NOTICE_BYTES:
         return None, "malformed"
     try:
@@ -216,6 +219,9 @@ def announce_waiting(
             "started_at": _fmt_utc(started),
             "expires_at": _fmt_utc(expires),
         }
+        boot_id = procid.get_boot_id()
+        if boot_id is not None:
+            payload["boot_id"] = boot_id
         raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
 
         tmp = parent / f".wait_notice.{owner}.tmp"
@@ -281,6 +287,9 @@ def check_wait_notice(
             or _OWNER_RE.fullmatch(owner) is None
         ):
             return {"active": False, "reason": "malformed"}
+        notice_boot_id = data.get("boot_id")
+        if notice_boot_id is not None and not procid.is_valid_boot_id(notice_boot_id):
+            return {"active": False, "reason": "malformed"}
         started = _parse_iso_utc(data.get("started_at"))
         expires = _parse_iso_utc(data.get("expires_at"))
         if started is None or expires is None:
@@ -297,8 +306,12 @@ def check_wait_notice(
         if expires <= current:
             return {"active": False, "reason": "expired"}
 
-        checker = process_check if process_check is not None else procid.process_matches
-        matched, why = checker(int(pid), int(start_time))
+        if process_check is not None:
+            matched, why = process_check(int(pid), int(start_time))
+        else:
+            matched, why = procid.process_matches(
+                int(pid), int(start_time), notice_boot_id
+            )
         if matched is True:
             return {"active": True, "reason": "ok"}
         if why not in _PROCESS_REASONS:
