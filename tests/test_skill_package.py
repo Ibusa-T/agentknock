@@ -205,7 +205,7 @@ def test_readme_says_how_to_remove_the_old_plugin(name):
     assert "claude plugin uninstall agentknock@agentknock" in text
     assert "agy plugin uninstall agentknock" in text
     assert "claude plugin install wakebit@wakebit" in text
-    assert "claude plugin marketplace add Ibusa-T/wakebit@skil-windows" in text
+    assert "claude plugin marketplace add Ibusa-T/wakebit@skill" in text
     uninstall = text.index("claude plugin uninstall agentknock@agentknock")
     forget = text.index("claude plugin marketplace remove agentknock")
     add = text.index("claude plugin marketplace add")
@@ -334,8 +334,9 @@ def test_agy_guide_names_the_wake_detail_of_a_claude_recipient(home):
 
 # --- `wait` as agy runs it (watch.md, "Keep watch for mail") ---
 
-wait_notice_is_windows_only = pytest.mark.skipif(
-    sys.platform != "win32", reason="the notice that `--announce` leaves exists on Windows only"
+needs_wait_notice = pytest.mark.skipif(
+    sys.platform not in ("win32", "linux"),
+    reason="the notice that `--announce` leaves exists on Windows and Linux only",
 )
 
 
@@ -360,9 +361,8 @@ def _run_wait(argv: list[str], capsys) -> tuple[int, str]:
 def agy_me(home, monkeypatch) -> Path:
     """`ME` is a live agy that must never be woken; returns its `.system_generated`."""
     monkeypatch.setattr(ops.FileLockLivenessProbe, "is_alive", lambda self, tid: True)
-    monkeypatch.setattr(
-        ops.AgyDeliveryAdapter, "wake", lambda self, tid: pytest.fail("must not be woken")
-    )
+    for adapter in (ops.AgyDeliveryAdapter, ops.AgyTmuxDeliveryAdapter):
+        monkeypatch.setattr(adapter, "wake", lambda self, tid: pytest.fail("must not be woken"))
     registry = FileSystemAliasRegistry(home / AGY_BASE_SUBDIR / "registry")
     registry.register("my-alias", ME, platform="agy")
     folder = home / AGY_BASE_SUBDIR / "brain" / ME / ".system_generated"
@@ -426,7 +426,7 @@ def test_agy_guide_names_the_failure_of_wait(agy_me, capsys):
     assert json.loads(out)["message"]
 
 
-@wait_notice_is_windows_only
+@needs_wait_notice
 def test_senders_do_not_wake_an_agy_that_keeps_watch(agy_me, monkeypatch, capsys):
     """Mail sent while the guide's own `wait` runs gives the detail both guides name."""
     from wakebit import cli
@@ -458,7 +458,7 @@ def test_senders_do_not_wake_an_agy_that_keeps_watch(agy_me, monkeypatch, capsys
         assert "`skipped_wait_active`" in _flat(name)
 
 
-@wait_notice_is_windows_only
+@needs_wait_notice
 def test_senders_do_not_wake_an_agy_that_has_read_the_message(agy_me, monkeypatch, capsys):
     """An old notice is left behind and the message is read before the sender would wake."""
     from wakebit import cli
@@ -512,7 +512,8 @@ def test_skill_says_how_to_choose_the_command(capsys):
         f"`{version}` or later: use `wakebit ...` for everything, never `uvx`",
         "Permission refused: tell your user. Do not switch to `uvx`",
         f"Command not found: put `uvx --from wakebit=={version}` in front",
-        "Stop here, run no other `wakebit` command, and ask your user to run `uv tool upgrade wakebit`",
+        "Stop here, run no other `wakebit` command, and ask your user to update it the way they "
+        "installed it, such as `uv tool upgrade wakebit`",
     ]
     assert [text.count(case) for case in cases] == [1] * 4
     assert "`CLAUDE.md` or `AGENTS.md`" in text
@@ -615,3 +616,73 @@ def test_wake_locale_of_the_guides_gives_the_japanese_nudge(home, agy_me, monkey
             payload = {"action": action, "sender": PEER, "targets": [{**target, **more}], **extra}
             assert ops.dispatch(payload)["results"][0]["woke"] is True
     assert nudges == [agy.WAKE_NUDGE_CATALOG["en"]] * 3 + [agy.WAKE_NUDGE_CATALOG["ja"]] * 3
+
+
+# --- Linux ---
+
+
+def test_guides_name_the_linux_wake_reasons_that_the_code_returns(monkeypatch):
+    from wakebit.adapters import agy_tmux
+
+    pid = 4242
+    monkeypatch.setattr(agy_tmux._linux_proc, "find_lock_holder", lambda path: ((pid, 1), "ok"))
+    monkeypatch.setattr(agy_tmux, "_sockets_to_search", lambda deadline: ["wakebit-test"])
+    screens = {"no_pane": "", "unmarked_pane": f"%0 {pid}  \n"}
+
+    def reason() -> str:
+        adapter = agy_tmux.AgyTmuxDeliveryAdapter()
+        assert adapter.wake(ME) is False
+        return adapter.last_wake_detail["reason"]
+
+    monkeypatch.setattr(agy_tmux.shutil, "which", lambda name: "/usr/bin/tmux")
+    for expected, out in screens.items():
+        monkeypatch.setattr(agy_tmux, "_tmux", lambda *args, **options: out)
+        assert reason() == expected
+    monkeypatch.setattr(agy_tmux.shutil, "which", lambda name: None)
+    assert reason() == "tmux_unavailable"
+
+    for name in ("from-agy.md", "from-claude.md"):
+        text = _flat(name)
+        assert "`reason` in `wake_detail` is `no_pane` or `unmarked_pane`" in text
+        assert "`tmux_unavailable`" in text
+        assert "Never install tmux or restart an agent yourself" in text
+
+
+def test_launch_command_of_the_guides_is_accepted(monkeypatch):
+    from wakebit import cli
+
+    started = []
+    monkeypatch.setattr(cli, "launch_agy", lambda args: started.append(args) or 0)
+    for path in (SKILL_DIR / "SKILL.md", REFERENCES / "from-agy.md", REFERENCES / "from-claude.md"):
+        shown = {line for line in _commands(_read(path)) if line.startswith("launch")}
+        assert shown == {"launch agy"}, path
+        assert not cli.main(shown.pop().split())
+    assert started == [[], [], []]
+
+
+def test_skill_says_where_it_works():
+    from wakebit.adapters.agy_tmux import WAIT_NOTICE_MIN_AGY_VERSION
+
+    oldest = ".".join(map(str, WAIT_NOTICE_MIN_AGY_VERSION))
+    skill = " ".join(_read(SKILL_DIR / "SKILL.md").split())
+    for text in (skill, _flat("watch.md")):
+        assert "Windows only" not in text
+        assert "Alpine Linux" in text and f"agy {oldest} or later" in text
+    assert "It works on Windows and Linux" in skill
+    assert "On macOS" in skill
+
+
+@pytest.mark.parametrize(
+    "name,link",
+    [("README.md", "(#on-linux)"), ("README.ja.md", "(#linux-で使うとき)")],
+)
+def test_readme_uses_the_skill_branch(name, link):
+    text = _read(ROOT / name)
+    assert re.findall(r"marketplace add Ibusa-T/wakebit@(\S+)", text) == ["skill"]
+    assert re.findall(r"git clone -b (\S+) https://github.com/Ibusa-T/wakebit", text) == ["skill"]
+    assert set(re.findall(r"github\.com/Ibusa-T/wakebit/tree/([\w./-]+)", text)) == {"skill"}
+    # People who installed from the old branch name are told how to switch.
+    assert text.count("`skil-windows`") == 1
+    assert "`claude plugin marketplace remove wakebit`" in text
+    section = re.split(r"^## ", text, flags=re.M)[1]
+    assert link in section and "Windows only" not in section

@@ -19,9 +19,10 @@ working. Everything stays on your PC: no cloud, no server, no account.
 You need [uv](https://docs.astral.sh/uv/). The skill uses the `wakebit` command if it is
 installed (`uv tool install wakebit`), and otherwise runs it with `uvx`.
 
-The skill has been tested on Windows only. On macOS and Linux a message to `agy` is
-delivered. On Linux an `agy` wakes only if it is watching for mail or was started
-with `wakebit launch agy`; on macOS it is not woken.
+The skill works on Windows and Linux (checked on Alpine Linux only). On both macOS and Linux a
+message to `agy` is delivered, but waking differs. On Linux an `agy` wakes only if it
+is watching for mail (`agy` 1.6.7 or later) or was started with `wakebit launch agy`, which
+needs tmux; see [On Linux](#on-linux). On macOS it is not woken.
 
 This was called agentknock before. If you installed the old plugin, remove it
 first. For Claude Code, run `claude plugin uninstall agentknock@agentknock`, then
@@ -31,14 +32,14 @@ first. For Claude Code, run `claude plugin uninstall agentknock@agentknock`, the
 **Claude Code**
 
 ```bash
-claude plugin marketplace add Ibusa-T/wakebit@skil-windows
+claude plugin marketplace add Ibusa-T/wakebit@skill
 claude plugin install wakebit@wakebit
 ```
 
 **Antigravity CLI (`agy`)**
 
 ```bash
-git clone -b skil-windows https://github.com/Ibusa-T/wakebit
+git clone -b skill https://github.com/Ibusa-T/wakebit
 agy plugin install ./wakebit
 ```
 
@@ -55,6 +56,11 @@ For `agy`, get the new version in the folder you cloned and install it again:
 git -C wakebit pull
 agy plugin install ./wakebit
 ```
+
+**If you installed it from the old branch name.** `skil-windows` still works for now. To
+switch, for Claude Code run `claude plugin marketplace remove wakebit`, then the two
+commands under "Claude Code" above. For `agy`, delete the folder you cloned and run the
+two commands under "Antigravity CLI" again.
 
 Restart the agents you already have open. A restarted agent may need to register
 again; if its old name is still taken, it picks another one or asks you. Then, in
@@ -99,7 +105,7 @@ starts only after you set up these four things yourself.
    uv tool install wakebit
    ```
 
-   Then add the wakebit [skill](https://github.com/Ibusa-T/wakebit/tree/skil-windows)
+   Then add the wakebit [skill](https://github.com/Ibusa-T/wakebit/tree/skill)
    to `agy`.
 
 2. **Register.** Ask `agy`: "Register with wakebit as coder."
@@ -145,7 +151,7 @@ are [below](#let-agy-wait-for-mail-itself-wait---announce).
 Claude Code cannot be woken, but while it expects a reply it can run `wakebit wait`
 in the background and wait by itself. To leave it alone, set up these two things in
 the folder where you use Claude Code. Add the wakebit
-[skill](https://github.com/Ibusa-T/wakebit/tree/skil-windows) to Claude Code too.
+[skill](https://github.com/Ibusa-T/wakebit/tree/skill) to Claude Code too.
 
 1. **Tell it how to run wakebit.** Add this to `CLAUDE.md`:
 
@@ -438,7 +444,7 @@ stop. To have it start by itself, see
 
 ### Let `agy` wait for mail itself (`wait --announce`)
 
-Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). It works on Windows, and on Linux since 0.9.0. To set up unattended use, see [the first section](#let-your-agents-work-together-without-you-in-the-middle).
+Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). It works on Windows, and on Linux since 0.9.0. To set up unattended use, see [the section on unattended use](#let-your-agents-work-together-without-you-in-the-middle).
 
 **`wait` never starts on its own.** Installing wakebit does not make `agy` wait for mail. It starts only when you ask `agy`, or when you have written it in the instructions file that `agy` reads first (`AGENTS.md`). While it waits, `agy` takes a turn at every timeout, which uses a little of your quota.
 
@@ -452,7 +458,7 @@ Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on read
 
 **Getting started**
 
-To start automatically, write it in `AGENTS.md` as shown in [the first section](#let-your-agents-work-together-without-you-in-the-middle). To start it just once, ask `agy` (`<name>` is your registered alias or conversation id):
+To start automatically, write it in `AGENTS.md` as shown in [the section on unattended use](#let-your-agents-work-together-without-you-in-the-middle). To start it just once, ask `agy` (`<name>` is your registered alias or conversation id):
 
 > Run `uvx wakebit wait --target <name> --announce --signal-only` in the background. When it exits, check the mailbox and handle any mail, then run the same command again. If there is no mail, just run it again.
 

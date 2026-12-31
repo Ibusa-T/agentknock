@@ -17,14 +17,14 @@ Read the one for **you**, before you run anything:
 
 | From | To | What happens |
 |---|---|---|
-| agy | agy | message is posted, the other agy is woken |
-| Claude Code | agy | message is posted, the agy is woken |
+| agy | agy | message is posted, the other agy is woken (Linux: see below) |
+| Claude Code | agy | message is posted, the agy is woken (Linux: see below) |
 | agy | Claude Code | message is posted only; Claude Code notices it while its `wait` is running, or when it looks |
 | Claude Code | Claude Code | do not use wakebit; use SendMessage |
 
-It does not reach another PC. This skill was tested on Windows only. On macOS and Linux a message
-to agy is posted; on Linux the agy wakes only if it is watching for mail or was started with
-`wakebit launch agy`, and on macOS it is not woken.
+It does not reach another PC. It works on Windows and Linux (checked on Alpine Linux only). On Linux
+an agy wakes only if it is keeping watch (agy 1.6.7 or later) or was started with `wakebit launch agy`
+(needs tmux). On macOS a message to agy is posted, but the agy is not woken.
 
 ## The one command
 
@@ -39,13 +39,13 @@ only looks for new messages; your guide says when to use it and how.
 
 Run `wakebit --version` once first. If your user, `CLAUDE.md` or `AGENTS.md` says how to run
 wakebit, do that instead of this list:
-
 - `0.9.0` or later: use `wakebit ...` for everything, never `uvx`.
 - Permission refused: tell your user. Do not switch to `uvx`.
 - Command not found: put `uvx --from wakebit==0.9.0` in front of every `wakebit` command. If `uvx`
   is missing too, tell your user that they need uv (https://docs.astral.sh/uv/). Do not install it.
 - An older version, or `--version` is an error: too old for this guide. Stop here, run no other
-  `wakebit` command, and ask your user to run `uv tool upgrade wakebit`.
+  `wakebit` command, and ask your user to update it the way they installed it, such as
+  `uv tool upgrade wakebit`.
 
 ## Rules
 

@@ -60,9 +60,10 @@ For a notice that needs no answer:
 {"action": "send", "sender": "<your-id>", "targets": [{"alias": "<their-alias>", "target_id": "<their-id>", "content": "I am <your-alias>. The build is finished."}]}
 ```
 
-Then end your turn. An answer wakes you; do not wait in a loop. Claude
-Code notices only while it is waiting for mail: if you wrote to it, tell your
-user that they may need to ask that session to check its wakebit mailbox.
+Then end your turn. An answer wakes you; do not wait in a loop. On Linux it wakes you only if you were
+started with `wakebit launch agy` or are keeping watch (see 6): if neither, tell your user that you
+will see the answer in your next turn. Claude Code notices only while it is waiting for mail: if you
+wrote to it, tell your user that they may need to ask that session to check its wakebit mailbox.
 
 ## 5. Receive and answer
 
@@ -94,6 +95,10 @@ in this folder. Otherwise a nudge wakes you as in 5.
   mailbox and will notice) and `skipped_already_read` (it has read the message) are not failures: do
   not report them. Otherwise tell your user the `wake_detail`; often the other agy is showing a
   question or its user is typing.
+- On Linux, if `reason` in `wake_detail` is `no_pane` or `unmarked_pane`, that agy was not started with
+  `wakebit launch agy`; `tmux_unavailable` means that tmux is missing. Tell your user: an agy started
+  with `wakebit launch agy` can be woken, and any agy can keep watch for mail instead. Never install
+  tmux or restart an agent yourself.
 - `ok: false`: the request was refused. Tell your user the `error`.
 - `error_type` is `TurnLimitReached` or `TopicClosed`: the conversation is over.
   Report to your user instead of starting it again.

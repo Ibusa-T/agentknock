@@ -15,21 +15,21 @@
 
 [uv](https://docs.astral.sh/uv/) が必要です。スキルは、`wakebit` コマンドが入っていれば（`uv tool install wakebit`）それを使い、なければ `uvx` で動かします。
 
-スキルを確かめたのは Windows だけです。macOS と Linux でも、`agy` へのメッセージは届きます。Linux の `agy` が起きるのは、手紙を見張っているときか、`wakebit launch agy` で始めたときだけです。macOS では起こせません。
+スキルは Windows と Linux で使えます（Linux で確かめたのは Alpine Linux だけです）。macOS と Linux でも、`agy` へのメッセージは届きますが、起こせるかどうかが違います。Linux の `agy` が起きるのは、手紙を見張っているとき（`agy` 1.6.7 以降）か、`wakebit launch agy` で始めたとき（tmux が必要）だけです。詳しくは[Linux で使うとき](#linux-で使うとき)を見てください。macOS では起こせません。
 
 以前の名前は agentknock です。古いプラグインを入れている人は、先に外してください。Claude Code では `claude plugin uninstall agentknock@agentknock`、続けて `claude plugin marketplace remove agentknock` を実行します。`agy` では `agy plugin uninstall agentknock` を実行します。
 
 **Claude Code**
 
 ```bash
-claude plugin marketplace add Ibusa-T/wakebit@skil-windows
+claude plugin marketplace add Ibusa-T/wakebit@skill
 claude plugin install wakebit@wakebit
 ```
 
 **Antigravity CLI（`agy`）**
 
 ```bash
-git clone -b skil-windows https://github.com/Ibusa-T/wakebit
+git clone -b skill https://github.com/Ibusa-T/wakebit
 agy plugin install ./wakebit
 ```
 
@@ -46,6 +46,8 @@ claude plugin update wakebit@wakebit
 git -C wakebit pull
 agy plugin install ./wakebit
 ```
+
+**古いブランチ名から入れた人へ。** `skil-windows` は、今のところそのまま使えます。新しい名前に切り替えるときは、Claude Code では `claude plugin marketplace remove wakebit` を実行してから、上の「Claude Code」の2つのコマンドをもう一度実行します。`agy` では、clone したフォルダを消して、上の「Antigravity CLI」の2つのコマンドをもう一度実行します。
 
 開いているエージェントは、起動し直してください。起動し直したエージェントは登録し直しが必要なことがあり、前の名前がまだ使われているときは、別の名前を選ぶか、あなたに聞きます。次に、連絡を受けたい画面ごとに、こう頼みます。
 
@@ -79,7 +81,7 @@ wakebit は、送り手の文章を相手の画面に打ち込みません。入
    uv tool install wakebit
    ```
 
-   続けて、`agy` に wakebit の[スキル](https://github.com/Ibusa-T/wakebit/tree/skil-windows)を入れます。
+   続けて、`agy` に wakebit の[スキル](https://github.com/Ibusa-T/wakebit/tree/skill)を入れます。
 
 2. **登録する。** `agy` に「wakebit に『coder』という名前で登録して」と頼みます。
 
@@ -111,7 +113,7 @@ wakebit は、送り手の文章を相手の画面に打ち込みません。入
 
 ### 相手が Claude Code のとき
 
-Claude Code は起こせませんが、返事が必要な間だけ、自分で裏の `wakebit wait` を動かして待てます。席を外して任せるなら、Claude Code を使うフォルダに、次の 2 つを用意します。Claude Code にも、wakebit の[スキル](https://github.com/Ibusa-T/wakebit/tree/skil-windows)を入れておきます。
+Claude Code は起こせませんが、返事が必要な間だけ、自分で裏の `wakebit wait` を動かして待てます。席を外して任せるなら、Claude Code を使うフォルダに、次の 2 つを用意します。Claude Code にも、wakebit の[スキル](https://github.com/Ibusa-T/wakebit/tree/skill)を入れておきます。
 
 1. **動かし方を伝える。** `CLAUDE.md` に、次を書き足します。
 
@@ -340,7 +342,7 @@ wakebit op --payload request.json
 
 ### `agy` に自分で待ってもらう（`wait --announce`）
 
-0.8.0 から、`agy` が自分で手紙を待てるようになりました。画面を読んで文字を打ち込む起こし方（今までの方式）に頼らずに済みます。Windows で使えます。Linux では 0.9.0 から使えます。留守番の始め方は、[最初の章](#人が間に入らずにエージェント同士で進める)にあります。
+0.8.0 から、`agy` が自分で手紙を待てるようになりました。画面を読んで文字を打ち込む起こし方（今までの方式）に頼らずに済みます。Windows で使えます。Linux では 0.9.0 から使えます。留守番の始め方は、[留守番の章](#人が間に入らずにエージェント同士で進める)にあります。
 
 **`wait` は、自動では始まりません。** wakebit を入れただけでは、`agy` は手紙を待ちません。使う人が `agy` に頼むか、`agy` が最初に読む指示ファイル（`AGENTS.md`）に書いておいたときだけ始まります。待っている間は、時間切れのたびに `agy` が動き、利用量を少し使います。
 
@@ -354,7 +356,7 @@ wakebit op --payload request.json
 
 **始め方**
 
-自動で始めたい人は、[最初の章](#人が間に入らずにエージェント同士で進める)のとおり、`AGENTS.md` に書きます。その場で一度だけ始めるなら、`agy` にこう頼みます（`<名前>` は、登録した別名か会話 ID）:
+自動で始めたい人は、[留守番の章](#人が間に入らずにエージェント同士で進める)のとおり、`AGENTS.md` に書きます。その場で一度だけ始めるなら、`agy` にこう頼みます（`<名前>` は、登録した別名か会話 ID）:
 
 > 裏で `uvx wakebit wait --target <名前> --announce --signal-only` を動かしておいて。終わったら受信箱の手紙を確かめて対応し、また同じコマンドを動かしてね。手紙が無ければ、何もしないで動かし直すだけでいいよ。
 

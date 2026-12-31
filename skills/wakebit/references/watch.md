@@ -4,8 +4,8 @@ You run a background command that ends when mail arrives, so that you notice it 
 only when your user asks you to keep watch, or when `AGENTS.md` already tells you to. Installing the
 skill starts nothing.
 
-Checked on Windows, and on Linux only on Alpine Linux with agy 1.6.7. Do not use it with an older agy,
-which may not notice the mail, or on macOS.
+It works on Windows and Linux (checked on Alpine Linux only). On Linux it needs agy 1.6.7 or later: an
+older agy may not notice the mail. It does not need `wakebit launch`. Do not use it on macOS.
 
 ## Keep watch
 
