@@ -10,7 +10,7 @@ This package now serves solely as a thin compatibility forwarding shim to `wakeb
 - Published versions stay on PyPI, so an existing install keeps running. Please move to
   `wakebit` before then.
 
-旧名 `agentknock` のサポートは 2027年3月31日までです。それ以降は、新しい版も修正も出しません。公開済みの版は PyPI に残るので、入れてある環境はそのまま動きます。それまでに `wakebit` へ移ってください。
+旧名 `agentknock` のサポートは 2027年3月31日までです。それまでは `wakebit` に合わせて更新します。それ以降は、新しい版も修正も出しません。公開済みの版は PyPI に残るので、入れてある環境はそのまま動きます。それまでに `wakebit` へ移ってください。
 
 ## Migrate to `wakebit`
 
