@@ -287,6 +287,8 @@ def find_pane(pid: int) -> tuple[Optional[Pane], str]:
                 unmarked = True
                 continue
             found.append(Pane(socket, fields[0], fields[3] if len(fields) > 3 else ""))
+    if time.monotonic() >= deadline:
+        return None, "no_pane"
     if len(found) == 1:
         return found[0], "ok"
     if not found and unmarked:
@@ -547,10 +549,18 @@ def has_unverified_agy_version() -> bool:
     try:
         deadline = time.monotonic() + _FIND_BUDGET_SEC
         for name in _sockets_to_search(deadline)[:_MAX_SOCKETS]:
-            if time.monotonic() >= deadline:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 break
             try:
-                out = _tmux(name, "list-panes", "-a", "-F", "#{" + PANE_VERSION_OPTION + "}")
+                out = _tmux(
+                    name,
+                    "list-panes",
+                    "-a",
+                    "-F",
+                    "#{" + PANE_VERSION_OPTION + "}",
+                    timeout=min(_TMUX_TIMEOUT_SEC, remaining),
+                )
             except TmuxError:
                 continue
             for line in out.splitlines():
@@ -634,7 +644,8 @@ def launch_agy(agy_args: Sequence[str]) -> int:
         pending.append(signum)
 
     previous = {
-        sig: signal.signal(sig, on_signal) for sig in (signal.SIGHUP, signal.SIGTERM)
+        sig: signal.signal(sig, on_signal)
+        for sig in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT)
     }
     try:
         try:

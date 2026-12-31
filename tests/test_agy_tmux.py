@@ -187,9 +187,10 @@ def test_l7_limits_never_use_a_partial_search(monkeypatch: pytest.MonkeyPatch) -
     assert agy_tmux.find_pane(4321) == (None, "no_pane")  # 65 servers
 
     _panes(monkeypatch, {"s0": hit, "s1": ""})
-    clock = iter([0.0, 1.0, 99.0])
-    monkeypatch.setattr(agy_tmux.time, "monotonic", lambda: next(clock))
-    assert agy_tmux.find_pane(4321) == (None, "no_pane")  # out of time after a hit
+    for times in ([0.0, 1.0, 99.0], [0.0, 1.0, 2.0, 99.0]):  # before / during the last server
+        clock = iter(times)
+        monkeypatch.setattr(agy_tmux.time, "monotonic", lambda: next(clock))
+        assert agy_tmux.find_pane(4321) == (None, "no_pane")
 
 
 @pytest.mark.parametrize("name", ["a", "_x", "wakebit-1", "a.b-c_d", "x" * 64])
@@ -524,6 +525,7 @@ class LaunchRecorder:
         self.attach_env: dict[str, str] = {}
         self.handlers: dict[int, Any] = {}
         self.signal_during: Optional[str] = None
+        self.signal_sent = signal.SIGTERM
         monkeypatch.setattr(agy_tmux, "sys", FakeSys())
         monkeypatch.setattr(agy_tmux.os.path, "abspath", lambda p: p)
         monkeypatch.setattr(agy_tmux.shutil, "which", lambda n: self.which.get(n))
@@ -542,7 +544,7 @@ class LaunchRecorder:
     def _tmux(self, socket: str, *args: str, timeout: float = 0) -> str:
         self.calls.append([socket, *args])
         if self.signal_during is not None and self.signal_during in args:
-            self.handlers[signal.SIGTERM](signal.SIGTERM, None)
+            self.handlers[self.signal_sent](self.signal_sent, None)
         if self.fail_on is not None and self.fail_on in args:
             raise TmuxError("boom")
         return self.pane_output if "new-session" in args else ""
@@ -629,16 +631,18 @@ def test_l9_bad_pane_id_and_interruption_remove_the_session(
     assert launch.calls[-1][1] == "kill-session"
 
 
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGINT])
 @pytest.mark.parametrize("step", ["new-session", "prefix", "@wakebit"])
-def test_l9_window_closed_during_setup_finishes_the_step_then_cleans_up(
-    launch: LaunchRecorder, step: str
+def test_l9_stopped_during_setup_finishes_the_step_then_cleans_up(
+    launch: LaunchRecorder, step: str, sig: signal.Signals
 ) -> None:
     launch.signal_during = step
+    launch.signal_sent = sig
     with pytest.raises(SystemExit):
         agy_tmux.launch_agy([])
     assert launch.attach == []
     assert launch.calls[-1][1] == "kill-session"
-    assert launch.handlers[signal.SIGTERM] is None  # the previous handler is back
+    assert launch.handlers[sig] is None  # the previous handler is back
 
 
 def test_l9_kill_session_failure_does_not_hide_the_result(launch: LaunchRecorder) -> None:
@@ -687,7 +691,8 @@ def test_l9_cli_passes_arguments_through(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(cli, "launch_agy", lambda args: seen.append(list(args)) or 3)
     assert cli.main(["launch", "agy", "-c", "--model", "x"]) == 3
     assert cli.main(["launch", "agy"]) == 3
-    assert seen == [["-c", "--model", "x"], []]
+    assert cli.main(["launch", "agy", "--help"]) == 3  # agy's own help, not ours
+    assert seen == [["-c", "--model", "x"], [], ["--help"]]
     with pytest.raises(SystemExit):
         cli.main(["launch", "bash"])
 
@@ -744,6 +749,18 @@ def test_l13_adapter_for_this_os(monkeypatch: pytest.MonkeyPatch, platform: str,
     monkeypatch.setattr(ops.sys, "platform", platform)
     payload = {"wake_locale": "ja", "respect_user_typing": False}
     assert type(ops._build_delivery_adapter(payload)) is cls
+
+
+@pytest.mark.parametrize("platform, cls", [
+    ("linux", AgyTmuxDeliveryAdapter), ("win32", AgyDeliveryAdapter),
+])
+def test_l13_watch_daemon_uses_the_same_choice(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, platform: str, cls: type
+) -> None:
+    monkeypatch.setattr(ops, "create_agy_adapter", lambda **kw: (platform, cls(**kw))[1])
+    daemon = cli.WatchDaemon(target=TID, mailbox_dir=tmp_path, notifier_mode="polling", wake_locale="ja")
+    assert type(daemon.adapter) is cls
+    assert daemon.adapter.wake_locale == "ja"
 
 
 def test_l13_status_uses_proc_on_linux(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
