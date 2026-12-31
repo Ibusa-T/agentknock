@@ -343,7 +343,7 @@ be listed in `~/.gemini/antigravity-cli/claude_ids.json`, for example
 
 ### Let `agy` wait for mail itself (`wait --announce`)
 
-Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). It works on Windows, and on Linux since 0.9.0. To set up unattended use, see [the first section](#let-your-agents-work-together-without-you-in-the-middle).
+Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on reading the screen and typing into it (the existing wake). It works on Windows, and on Linux since 0.9.0. To set up unattended use, see [the section on unattended use](#let-your-agents-work-together-without-you-in-the-middle).
 
 **`wait` never starts on its own.** Installing wakebit does not make `agy` wait for mail. It starts only when you ask `agy`, or when you have written it in the instructions file that `agy` reads first (`AGENTS.md`). While it waits, `agy` takes a turn at every timeout, which uses a little of your quota.
 
@@ -357,7 +357,7 @@ Since 0.8.0, `agy` can wait for mail on its own, so you no longer depend on read
 
 **Getting started**
 
-To start automatically, write it in `AGENTS.md` as shown in [the first section](#let-your-agents-work-together-without-you-in-the-middle). To start it just once, ask `agy` (`<name>` is your registered alias or conversation id):
+To start automatically, write it in `AGENTS.md` as shown in [the section on unattended use](#let-your-agents-work-together-without-you-in-the-middle). To start it just once, ask `agy` (`<name>` is your registered alias or conversation id):
 
 > Run `uvx wakebit wait --target <name> --announce --signal-only` in the background. When it exits, check the mailbox and handle any mail, then run the same command again. If there is no mail, just run it again.
 
