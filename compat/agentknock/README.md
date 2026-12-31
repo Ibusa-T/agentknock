@@ -3,14 +3,21 @@
 `agentknock` has been renamed to **`wakebit_`** (package & CLI name: **`wakebit`**).
 This package now serves solely as a thin compatibility forwarding shim to `wakebit`.
 
+**This is the former name of wakebit. It is not affiliated with agentknock.dev**, a separate
+product that also uses the command name `agentknock`.
+
+これは `wakebit` の旧名です。同じ `agentknock` というコマンド名を使う別の製品 agentknock.dev とは関係ありません。
+
 ## End of support: 2027-03-31
 
-- **Until 2027-03-31**, `agentknock` is updated together with `wakebit`.
+- **0.8.0 is the last planned release** of `agentknock`. It accepts any newer `wakebit`, so
+  you can keep upgrading `wakebit` itself.
+- **Until 2027-03-31**, only serious problems in this package are fixed.
 - **After that date**, there are no new `agentknock` releases and no fixes.
 - Published versions stay on PyPI, so an existing install keeps running. Please move to
   `wakebit` before then.
 
-旧名 `agentknock` のサポートは 2027年3月31日までです。それまでは `wakebit` に合わせて更新します。それ以降は、新しい版も修正も出しません。公開済みの版は PyPI に残るので、入れてある環境はそのまま動きます。それまでに `wakebit` へ移ってください。
+旧名 `agentknock` のサポートは 2027年3月31日までです。0.8.0 を最後の版とする予定です。この版は新しい `wakebit` とも組み合わせられるので、`wakebit` 本体は上げ続けられます。期限までは、このパッケージの大きな不具合だけを直します。それ以降は、新しい版も修正も出しません。公開済みの版は PyPI に残るので、入れてある環境はそのまま動きます。それまでに `wakebit` へ移ってください。
 
 ## Migrate to `wakebit`
 

@@ -159,7 +159,7 @@ def test_compat_pyproject_metadata() -> None:
     proj = data["project"]
     assert proj["name"] == "agentknock"
     assert proj["version"] == "0.8.0"
-    assert "wakebit>=0.8.0,<0.9" in proj["dependencies"]
+    assert proj["dependencies"] == ["wakebit>=0.8.0"]
     assert proj["license"] == "AGPL-3.0-or-later"
     assert proj["scripts"]["agentknock"] == "agentknock._compat_cli:main"
     assert (COMPAT_ROOT / "LICENSE").is_file()
