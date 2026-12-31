@@ -817,5 +817,16 @@ def test_fix2_peek_skips_real_symlink_entry_and_claim_resolve_reject(
     refused = "symlink or reparse point|escapes root directory"
     with pytest.raises(ValueError, match=refused):
         claim_control(alias, "link-stop", control_dir=dirs["control"])
-    with pytest.raises(ValueError, match=refused):
+    # resolve only looks in held/ and processed/, so it never reaches a link in pending/.
+    with pytest.raises(ControlNotFoundError):
         resolve_control(alias, "link-stop", control_dir=dirs["control"])
+
+    secret = outside.read_bytes()
+    held_dir = dirs["control"] / alias / "held"
+    held_dir.mkdir(parents=True, exist_ok=True)
+    os.symlink(outside, held_dir / "held-link.json")
+    for refuse in (claim_control, resolve_control):
+        with pytest.raises(ValueError, match=refused):
+            refuse(alias, "held-link", control_dir=dirs["control"])
+    assert outside.read_bytes() == secret
+    assert link_path.is_symlink() and (held_dir / "held-link.json").is_symlink()
