@@ -18,6 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tests._platform import uses_console_adapter
 import run_op  # noqa: E402
 from wakebit._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME  # noqa: E402
 from wakebit.adapters import agy as agy_mod  # noqa: E402
@@ -93,6 +94,7 @@ def _run_cli(
     return rc, out
 
 
+@uses_console_adapter
 def test_run_op_start_reply_e2e_limit_and_fixed_error_messages(
     short_tmp: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -471,6 +473,7 @@ def test_run_op_start_reply_non_locked_target_skips_wake(
     assert woken == []
 
 
+@uses_console_adapter
 def test_run_op_cli_subprocess_start_and_legacy_send_ack_unchanged(
     short_tmp: Path,
     monkeypatch: pytest.MonkeyPatch,

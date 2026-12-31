@@ -14,7 +14,9 @@ same name such as an Android alarm clock app or sleep-prevention utility). It is
 a *notified mailbox* — `send()` writes a JSON message file to a directory, the
 receiver's local watcher fires a callback (or a pluggable adapter) on arrival —
 plus four small DI extension points (`Notifier`, `DeliveryAdapter`,
-`AliasRegistry`, `LivenessProbe`) for environment-specific concerns.
+`AliasRegistry`, `LivenessProbe`) for environment-specific concerns. Waking on Linux
+has been checked only on Alpine Linux (not officially supported by `agy`), as the root
+user.
 
 The core is **pure Python with no external dependencies**. `pip install
 wakebit` + a shared directory is enough for two agents on the same machine
@@ -121,7 +123,7 @@ the folder where you use Claude Code. Add the wakebit
    ```
 
    This allows running `wakebit`, reading its own ID, and reading the registry and
-   the mailboxes. With `acceptEdits`, **every file change inside this folder is made
+   the mailboxes, including those of other conversations on this PC. With `acceptEdits`, **every file change inside this folder is made
    without asking you.** If you do not want that, remove the `defaultMode` line; you
    will then be asked each time it writes a message.
 
@@ -191,7 +193,7 @@ guide, and Threat model sections below.
 
 | Install form                       | External deps          | What you get |
 |------------------------------------|------------------------|--------------|
-| `pip install wakebit`           | **none** (stdlib only) | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe`, plus `AgyDeliveryAdapter` (`AttachConsole` + `WriteConsoleInputW` into `CONIN$`) and `AgyLockLivenessProbe` (Restart Manager API) via pure-Python `ctypes` (no compiler required; wake/probe operations are Windows-only). |
+| `pip install wakebit`           | **none** (stdlib only) | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe`, plus `AgyDeliveryAdapter` (`AttachConsole` + `WriteConsoleInputW` into `CONIN$`) and `AgyLockLivenessProbe` (Restart Manager API) via pure-Python `ctypes` (no compiler required; these two are Windows-only). Also includes the adapter that wakes `agy` through `tmux` on Linux (`tmux` itself is installed separately). |
 | `pip install "wakebit[watch]"`  | `watchdog>=4.0`        | ... + `WatchdogNotifier` (Windows: `ReadDirectoryChangesW`, Linux: `inotify`, macOS: `FSEvents`). Automatic fallback to `PollingNotifier` when `watchdog` isn't importable. |
 | `pip install "wakebit[win32]"`  | **none** (empty compat extra) | Same as `pip install wakebit` (`win32 = []` kept for backwards compatibility; `AgyDeliveryAdapter` and `AgyLockLivenessProbe` are already included in the standard install with no compiler required). |
 

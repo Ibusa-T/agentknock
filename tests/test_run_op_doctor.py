@@ -19,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tests._platform import uses_console_adapter
 import run_op  # noqa: E402
 from wakebit._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME, UUID_REGEX  # noqa: E402
 from wakebit.adapters import agy as agy_mod  # noqa: E402
@@ -358,6 +359,7 @@ def test_doctor_registry_unreadable_on_permission_error(
 # ---------------------------------------------------------------------------
 
 
+@uses_console_adapter
 def test_doctor_liveness_matches_run_status_and_detects_stale_aliases(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

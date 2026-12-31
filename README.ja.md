@@ -7,7 +7,7 @@
 
 [English](./README.md) | **日本語**
 
-**wakebit_**（パッケージ・CLI 名: **`wakebit`**）は、**すでに動いている改変不能なコンソール AI エージェントを、Windows と Linux で起こすための、デスクトップ・マルチエージェント連携用 OSS トランスポート層**です（Android の目覚ましアプリやスリープ防止ツールなど、同名の別ソフトウェアとは無関係です）。*通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。
+**wakebit_**（パッケージ・CLI 名: **`wakebit`**）は、**すでに動いている改変不能なコンソール AI エージェントを、Windows と Linux で起こすための、デスクトップ・マルチエージェント連携用 OSS トランスポート層**です（Android の目覚ましアプリやスリープ防止ツールなど、同名の別ソフトウェアとは無関係です）。*通知付き mailbox*（`send()` は JSON メッセージファイルをディレクトリに書き込み、受信側のローカルウォッチャが到着時にコールバックまたは差し替え可能なアダプタを発火する）＋ 4 つの小さな DI 拡張点（`Notifier`, `DeliveryAdapter`, `AliasRegistry`, `LivenessProbe`）で環境差分を吸収する設計です。Linux で起こせることを確かめたのは、Alpine Linux（`agy` の公式の対応外）の管理者ユーザーだけです。
 
 core は**純 Python・外部依存なし**で動作します。`pip install wakebit` ＋ 共有ディレクトリだけで、同一マシン上の 2 つのエージェントがメッセージと起床コールバックのやり取りをできます——`watchdog` 不要、`agy.exe` 不要。`AgyDeliveryAdapter`（pure-Python `ctypes` 実装・コンパイラ不要。Windows で起こすときに使う）と、Linux の `tmux` を使って起こすアダプタは、標準インストールに同梱されており、FS ネイティブ通知（`[watch]`）が**オプショナル extra**、`[win32]` は互換のための空の extra です。
 
@@ -86,7 +86,7 @@ Claude Code は起こせませんが、返事が必要な間だけ、自分で�
    }
    ```
 
-   許可するのは、`wakebit` の実行、自分の ID の確認、名簿と受信箱の読み取りです。`acceptEdits` を付けると、**このフォルダの中のファイルの変更を、すべて確認なしで行います。** それが困る場合は `defaultMode` の行を消してください。手紙を書くたびに、確認が出ます。
+   許可するのは、`wakebit` の実行、自分の ID の確認、名簿と受信箱の読み取りです。受信箱は、自分のものだけでなく、この PC のほかの会話のものも読めます。`acceptEdits` を付けると、**このフォルダの中のファイルの変更を、すべて確認なしで行います。** それが困る場合は `defaultMode` の行を消してください。手紙を書くたびに、確認が出ます。
 
 このフォルダを Claude Code で一度開いて、「信頼する」を選んでおいてください。信頼していないフォルダでは、許可の設定が無視されます。
 
@@ -133,7 +133,7 @@ wakebit launch agy
 
 | インストール形態 | 外部依存 | 同梱されるもの |
 |:---|:---|:---|
-| `pip install wakebit` | **なし**（標準ライブラリのみ） | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe` に加え、pure-Python `ctypes` 実装の `AgyDeliveryAdapter`（`AttachConsole` + `WriteConsoleInputW` → `CONIN$` 注入）と `AgyLockLivenessProbe`（Restart Manager API）を標準同梱（コンパイラ不要。起こす操作・プローブは Windows 専用）。 |
+| `pip install wakebit` | **なし**（標準ライブラリのみ） | `Mailbox`, `PollingNotifier`, `CallbackDeliveryAdapter`, `OutboxDeliveryAdapter`, `FileSystemAliasRegistry`, `AlwaysAliveProbe`, `FileLockLivenessProbe` に加え、pure-Python `ctypes` 実装の `AgyDeliveryAdapter`（`AttachConsole` + `WriteConsoleInputW` → `CONIN$` 注入）と `AgyLockLivenessProbe`（Restart Manager API）を標準同梱（コンパイラ不要。この2つは Windows 専用）。Linux で起こすための、`tmux` を使うアダプタも同梱しています（`tmux` は別に要ります）。 |
 | `pip install "wakebit[watch]"` | `watchdog>=4.0` | ...＋ `WatchdogNotifier`（Windows: `ReadDirectoryChangesW`、Linux: `inotify`、macOS: `FSEvents`）。`watchdog` が import できない環境では自動で `PollingNotifier` にフォールバック。 |
 | `pip install "wakebit[win32]"` | **なし**（互換用空 extra） | `pip install wakebit` と同一（`win32 = []` は互換性のための空の extra。`AgyDeliveryAdapter` と `AgyLockLivenessProbe` はコンパイラ不要で標準同梱済み）。 |
 

@@ -19,7 +19,8 @@ from wakebit.core.wait import wait_for_unread
 from wakebit.core.waitnotice import NOTICE_FILENAME, check_wait_notice, notice_path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-windows_only = pytest.mark.skipif(sys.platform != "win32", reason="Windows-only process identity")
+CAN_READ_PROCESS_ID = sys.platform in ("win32", "linux")
+needs_process_id = pytest.mark.skipif(not CAN_READ_PROCESS_ID, reason="needs a readable process identity")
 
 
 def _env() -> dict[str, str]:
@@ -65,7 +66,7 @@ def _hand_written_message(mailbox: Mailbox, tid: str, **fields: object) -> str:
 
 
 # ------------------------------------------------------------------ T7 announce lifecycle
-@windows_only
+@needs_process_id
 def test_t7_notice_exists_only_while_waiting_and_goes_after_mail(tmp_path: Path) -> None:
     brain, mailbox, tid = _new_target(tmp_path)
     proc = subprocess.Popen(
@@ -125,7 +126,7 @@ def test_t7_notice_is_removed_on_interrupt(tmp_path: Path, monkeypatch: pytest.M
     monkeypatch.setattr(cli, "wait_for_unread", fake_wait)
     with pytest.raises(KeyboardInterrupt):
         cli.main(["wait", "--target", tid, "--mailbox", str(brain), "--announce", "--timeout", "30"])
-    assert seen["during"] is (sys.platform == "win32")  # no notice is written where the process id is unreadable
+    assert seen["during"] is CAN_READ_PROCESS_ID  # no notice is written where the process id is unreadable
     assert not notice_path(tid, brain_dir=brain).exists()
 
 
@@ -138,7 +139,7 @@ def test_t8_wait_still_works_when_notice_cannot_be_written(tmp_path: Path) -> No
     assert proc.returncode == 10, proc.stderr
     lines = proc.stdout.strip().splitlines()
     assert len(lines) == 1 and json.loads(lines[0])["result"] == "timeout"
-    if sys.platform == "win32":
+    if CAN_READ_PROCESS_ID:
         assert "Warning: wait notice not written (no_target_dir)" in proc.stderr
     else:
         assert "Warning: wait notice not written (unsupported_platform)" in proc.stderr

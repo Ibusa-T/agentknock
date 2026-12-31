@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tests._platform import uses_console_adapter
 import run_op  # noqa: E402
 from wakebit._contract import AGY_BASE_SUBDIR, REGISTRY_DIRNAME  # noqa: E402
 from wakebit.adapters import agy as agy_mod  # noqa: E402
@@ -541,6 +542,7 @@ def test_t6_control_full_roundtrip_t6b_to_hold_claim_resolve_and_back_to_idle(
     assert pk_end["pending_count"] == 0 and pk_end["held_count"] == 0
 
 
+@uses_console_adapter
 def test_t6_peek_does_not_wake_or_mutate_files_and_preserves_send_ack_freeze(
     stage5_dirs: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,

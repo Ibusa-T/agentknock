@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._platform import uses_console_adapter
 from wakebit import Wakebit
 from wakebit.core.mailbox import Mailbox
 from wakebit.core.pathsafe import ensure_within_root, is_safe_path_id
@@ -447,6 +448,7 @@ def _lock(home: Path, cid: str) -> None:
     (home / ".gemini" / "antigravity-cli" / "presence" / f"{cid}.lock").write_text("x")
 
 
+@uses_console_adapter
 def test_run_op_send_success_shape_unchanged(run_op_mod, short_home, tmp_path, capsys):
     cid = str(uuid.uuid4())
     _lock(short_home, cid)

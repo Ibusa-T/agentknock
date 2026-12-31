@@ -17,6 +17,7 @@ from ctypes import wintypes
 
 import pytest
 
+from tests._platform import windows_console_only
 from wakebit.adapters import _win_console_ctypes as wc
 from tests.test_v034_user_typing_guard_and_runner import (
     _FakeKernel32Typing,
@@ -123,6 +124,7 @@ def _inject(
     return result, fake
 
 
+@windows_console_only
 @pytest.mark.parametrize(
     "screen",
     [PERMISSION, PERMISSION_CURSOR_ON_CHOICE, BLANK],
@@ -134,6 +136,7 @@ def test_nothing_is_typed_unless_the_input_box_is_showing(monkeypatch, screen):
     assert fake.written == []
 
 
+@windows_console_only
 @pytest.mark.parametrize("screen", [IDLE, IDLE_NO_HINT], ids=["hint", "no-hint"])
 def test_empty_input_box_is_woken(monkeypatch, screen):
     result, fake = _inject(monkeypatch, screen, NUDGE_TYPED, advance_on="write")
@@ -141,29 +144,34 @@ def test_empty_input_box_is_woken(monkeypatch, screen):
     assert fake.written == [len("wake") * 2, 2]
 
 
+@windows_console_only
 def test_wake_goes_through_once_the_owner_has_answered(monkeypatch):
     result, _ = _inject(monkeypatch, PERMISSION, IDLE)
     assert result == (True, "ok", 0)
 
 
+@windows_console_only
 def test_enter_is_withheld_if_a_question_appears_after_the_text(monkeypatch):
     result, fake = _inject(monkeypatch, IDLE, PERMISSION, advance_on="write")
     assert result == (False, "not_at_input_prompt", 0)
     assert fake.written == [len("wake") * 2]
 
 
+@windows_console_only
 def test_enter_is_sent_when_the_nudge_wraps_in_a_narrow_window(monkeypatch):
     result, fake = _inject(monkeypatch, IDLE, NUDGE_WRAPPED, advance_on="write")
     assert result == (True, "ok", 0)
     assert len(fake.written) == 2
 
 
+@windows_console_only
 def test_opting_out_of_the_typing_check_still_never_answers_a_question(monkeypatch):
     result, fake = _inject(monkeypatch, PERMISSION, respect_user_typing=False)
     assert result == (False, "not_at_input_prompt", 0)
     assert fake.written == []
 
 
+@windows_console_only
 def test_opting_out_withholds_enter_if_a_question_appears_after_the_text(monkeypatch):
     result, fake = _inject(
         monkeypatch, IDLE, PERMISSION, advance_on="write", respect_user_typing=False
@@ -172,6 +180,7 @@ def test_opting_out_withholds_enter_if_a_question_appears_after_the_text(monkeyp
     assert fake.written == [len("wake") * 2]
 
 
+@windows_console_only
 def test_opting_out_still_wakes_over_a_half_typed_line(monkeypatch):
     result, fake = _inject(monkeypatch, HALF_TYPED, respect_user_typing=False)
     assert result == (True, "ok", 0)
@@ -192,6 +201,7 @@ def test_a_screen_that_only_resembles_the_input_box_is_refused(
     assert fake.written == []
 
 
+@windows_console_only
 @pytest.mark.parametrize("respect_user_typing", [True, False])
 def test_enter_without_text_never_answers_a_question(monkeypatch, respect_user_typing):
     result, fake = _inject(
@@ -201,6 +211,7 @@ def test_enter_without_text_never_answers_a_question(monkeypatch, respect_user_t
     assert fake.written == []
 
 
+@windows_console_only
 @pytest.mark.parametrize("respect_user_typing", [True, False])
 def test_enter_without_text_is_withheld_if_a_question_appears_first(
     monkeypatch, respect_user_typing
@@ -217,6 +228,7 @@ def test_enter_without_text_is_withheld_if_a_question_appears_first(
     assert fake.written == []
 
 
+@windows_console_only
 def test_an_unreadable_screen_is_reported_as_a_failed_check(monkeypatch):
     result, fake = _inject(monkeypatch, IDLE, read_error=5, respect_user_typing=False)
     assert result == (False, "user_typing_check_failed", 5)

@@ -22,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tests._platform import uses_console_adapter
 import run_op  # noqa: E402
 from wakebit._contract import (  # noqa: E402
     AGY_BASE_SUBDIR,
@@ -48,6 +49,7 @@ _AGY_CID = "11111111-2222-4333-8444-555555555555"
 _CLAUDE_CID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
 
 
+@uses_console_adapter
 def test_golden_send(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -706,6 +708,7 @@ def test_authorization_self_register_touch_and_state_cli(
 # ---------------------------------------------------------------------------
 
 
+@uses_console_adapter
 def test_send_two_pass_skip_and_reknock_order(
     stage1_dirs: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
