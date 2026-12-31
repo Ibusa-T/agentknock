@@ -60,6 +60,10 @@ guide, and Threat model sections below.
 `[watch]` is optional, and `[win32]` is kept solely as an empty compatibility
 extra. **All core features work without any extra** — no C compiler is required.
 
+wakebit was called `agentknock` before 0.7.0. The old package name still forwards to
+wakebit, and is supported until **2027-03-31**. If you installed `agentknock`, please
+switch to `pip install wakebit`.
+
 ### Quickstart: round-trip with zero external deps
 
 Two Python processes on the same machine, using nothing but `pip install

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agentknock"
 version = "0.8.0"
-description = "agentknock was renamed to wakebit. This package only forwards to it."
+description = "agentknock was renamed to wakebit. This package only forwards to it. Support ends on 2027-03-31."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"

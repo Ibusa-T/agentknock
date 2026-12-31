@@ -36,6 +36,8 @@ core は**純 Python・外部依存なし**で動作します。`pip install wak
 
 `[watch]` はオプションで、`[win32]` は互換性のための空 extra として残しています。**core 機能は extra なしで全て動き、C コンパイラも不要です**。
 
+wakebit は、0.7.0 より前は `agentknock` という名前でした。旧名のパッケージは今も wakebit につながりますが、サポートは **2027年3月31日まで**です。`agentknock` を入れている方は、`pip install wakebit` に切り替えてください。
+
 ### Quickstart: 外部依存ゼロの往復
 
 同一マシン上の 2 つの Python プロセスだけで動きます。`agy.exe` も Windows カーネル呼び出しも不要。

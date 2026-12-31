@@ -67,6 +67,7 @@ def test_import_emits_deprecation_warning(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr
     assert "IMPORTED_OK" in proc.stdout
     assert "DeprecationWarning" in proc.stderr
+    assert "2027-03-31" in proc.stderr
     assert "wakebit" in proc.stderr
 
 
@@ -125,6 +126,8 @@ def test_python_m_agentknock_and_console_script_forwarding(tmp_path: Path) -> No
     assert mod_proc.stdout == wakebit_proc.stdout
     assert json.loads(mod_proc.stdout)["error_type"] == "ValueError"
     assert "agentknock は wakebit に改名されました" in mod_proc.stderr
+    assert "agentknock was renamed to wakebit" in mod_proc.stderr
+    assert mod_proc.stderr.count("2027-03-31") == 2
 
     for subcmd in ("watch", "wait"):
         help_proc = _run_py(["-m", "agentknock", subcmd, "--help"], cwd=tmp_path)
