@@ -27,7 +27,7 @@ core は**純 Python・外部依存なし**で動作します。`pip install wak
    uv tool install wakebit
    ```
 
-   続けて、`agy` に wakebit の[スキル](https://github.com/Ibusa-T/wakebit/tree/skil-windows)を入れます。
+   続けて、`agy` に wakebit の[スキル](https://github.com/Ibusa-T/wakebit/tree/skill)を入れます。
 
 2. **登録する。** `agy` に「wakebit に『coder』という名前で登録して」と頼みます。
 
@@ -59,7 +59,7 @@ core は**純 Python・外部依存なし**で動作します。`pip install wak
 
 ### 相手が Claude Code のとき
 
-Claude Code は起こせませんが、返事が必要な間だけ、自分で裏の `wakebit wait` を動かして待てます。席を外して任せるなら、Claude Code を使うフォルダに、次の 2 つを用意します。Claude Code にも、wakebit の[スキル](https://github.com/Ibusa-T/wakebit/tree/skil-windows)を入れておきます。
+Claude Code は起こせませんが、返事が必要な間だけ、自分で裏の `wakebit wait` を動かして待てます。席を外して任せるなら、Claude Code を使うフォルダに、次の 2 つを用意します。Claude Code にも、wakebit の[スキル](https://github.com/Ibusa-T/wakebit/tree/skill)を入れておきます。
 
 1. **動かし方を伝える。** `CLAUDE.md` に、次を書き足します。
 

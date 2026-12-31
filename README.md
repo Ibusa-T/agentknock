@@ -49,7 +49,7 @@ starts only after you set up these four things yourself.
    uv tool install wakebit
    ```
 
-   Then add the wakebit [skill](https://github.com/Ibusa-T/wakebit/tree/skil-windows)
+   Then add the wakebit [skill](https://github.com/Ibusa-T/wakebit/tree/skill)
    to `agy`.
 
 2. **Register.** Ask `agy`: "Register with wakebit as coder."
@@ -95,7 +95,7 @@ are [below](#let-agy-wait-for-mail-itself-wait---announce).
 Claude Code cannot be woken, but while it expects a reply it can run `wakebit wait`
 in the background and wait by itself. To leave it alone, set up these two things in
 the folder where you use Claude Code. Add the wakebit
-[skill](https://github.com/Ibusa-T/wakebit/tree/skil-windows) to Claude Code too.
+[skill](https://github.com/Ibusa-T/wakebit/tree/skill) to Claude Code too.
 
 1. **Tell it how to run wakebit.** Add this to `CLAUDE.md`:
 
