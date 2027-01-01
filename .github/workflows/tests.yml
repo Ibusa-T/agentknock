@@ -81,3 +81,38 @@ jobs:
         run: |
           python -m pip install --no-deps ./compat/agentknock
           python -m pytest -q -p no:cacheprovider compat/agentknock/tests
+
+  # A change may not pass by editing the tests: the tests of the last release, as they
+  # were, have to pass on the new code too. If this fails, fix the code, not the tests.
+  released-tests:
+    name: Tests of the last release, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install pytest
+      - name: Put back the tests and the pytest settings of the last release
+        run: |
+          # HEAD^ so that the commit of a release is checked against the one before it.
+          last=$(git describe --tags --abbrev=0 --match 'v*' HEAD^)
+          echo "Last release: $last"
+          echo "Tests changed since then:"
+          git diff --stat "$last" HEAD -- tests
+          rm -rf tests
+          git checkout "$last" -- tests
+          mkdir ../released
+          git show "$last:pyproject.toml" > ../released/pyproject.toml
+      - run: python -m pytest -q -p no:cacheprovider -c ../released/pyproject.toml --rootdir . --confcutdir tests tests
