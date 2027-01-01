@@ -418,7 +418,10 @@ def test_g2_reparse_attribute_bit_and_fail_closed_guard(
 
     def fake_lstat(p: object):
         if Path(p) == undelivered_dir:
-            return SimpleNamespace(st_file_attributes=reparse_flag)
+            # Python 3.14 on Linux also reads the mode here, in `Path.is_symlink()`.
+            return SimpleNamespace(
+                st_mode=real_lstat(p).st_mode, st_file_attributes=reparse_flag
+            )
         return real_lstat(p)
 
     monkeypatch.setattr(wait_mod.os, "lstat", fake_lstat)
