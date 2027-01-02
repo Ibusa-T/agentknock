@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>安装与运行环境 — wakebit_ 文档</title>
+  <meta name="description" content="介绍在 Python 3.10 及以上环境中的安装方法，以及 Windows、Linux 的唤醒方式和可选扩展的区别。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/install.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/install.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/install.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/install.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../install.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/install.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="install.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html" aria-current="page"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">安装与运行环境</h1>
+      <p class="article-lead">可在 Python 3.10 及以上运行。核心功能没有额外依赖（已内置 Windows、Linux 的唤醒适配器）。</p>
+
+      <section id="requirements" class="doc-step" aria-labelledby="requirements-heading">
+        <h2 id="requirements-heading" class="doc-step-heading">1. 运行环境</h2>
+        <ul class="doc-list">
+          <li><strong>Python 3.10 及以上</strong>（<code>requires-python = "&gt;=3.10"</code>）。</li>
+          <li><strong>核心（各 OS 通用）</strong>：消息收发、信箱（<code>Mailbox</code>）、登记表（<code>FileSystemAliasRegistry</code>）、<code>PollingNotifier</code>、<code>CallbackDeliveryAdapter</code>、<code>OutboxDeliveryAdapter</code>、<code>wakebit op</code> / <code>wakebit wait</code> 以及 MCP 服务器可在 Python 3.10 及以上运行。</li>
+          <li><strong>在 Windows 上唤醒（<code>AgyDeliveryAdapter</code> / <code>AgyLockLivenessProbe</code>）</strong>：唤醒在 Windows 上以平常方式启动的 <code>agy.exe</code>。它通过标准库的 <code>ctypes</code> 直接调用 Win32 API，因此不需要 C 编译器或 <code>pywin32</code>（这 2 个组件仅适用于 Windows）。</li>
+          <li><strong>在 Linux 上唤醒（使用 <code>tmux</code> 的适配器 / <code>wakebit launch agy</code>）</strong>：已内置在 Linux 上唤醒 <code>agy</code> 的适配器（需要另行安装 <code>tmux</code>）。仅在 Alpine Linux（不在 <code>agy</code> 的官方支持范围内，管理员用户）和 tmux 3.3a 上确认过。</li>
+        </ul>
+
+        <aside class="callout-warning" aria-labelledby="install-os-note">
+          <p id="install-os-note" class="callout-title">各 OS 的区别</p>
+          <p class="callout-body">面向 Windows 的控制台唤醒后端（<code>_win_console_ctypes</code>）仅适用于 Windows，在其他环境中不会加载。在 Linux 上，从 0.9.0 开始支持经由 <code>tmux</code> 唤醒（<code>wakebit launch agy</code>），但只在 Alpine Linux（不在 <code>agy</code> 官方支持范围内、root、tmux 3.3a）上确认过；官方支持的 Linux、普通用户、macOS 和长时间运行尚未确认。另外，不支持通过向 Claude Code 画面输入按键来唤醒（只能用 <code>wakebit wait</code> 自行等待）。</p>
+        </aside>
+      </section>
+
+      <section id="install" class="doc-step" aria-labelledby="install-heading">
+        <h2 id="install-heading" class="doc-step-heading">2. 安装方法</h2>
+        <p>从最小构成（仅核心）开始，只在需要更低延迟的文件监视时再加上 <code>[watch]</code>。</p>
+
+        <h3 class="doc-sub-heading">最小构成（推荐，无额外依赖）</h3>
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="最小构成的安装命令">
+          <div class="tablist" role="tablist" aria-label="包管理工具" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-inst-min-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-inst-min-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-inst-min-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-inst-min-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-inst-min-uv" role="tabpanel" aria-labelledby="tab-inst-min-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-inst-min-uv">uv add wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-inst-min-uv"
+                  data-copy-name="uv 最小构成命令"
+                  aria-label="复制：uv 最小构成命令"
+                >复制</button>
+              </div>
+            </div>
+            <div id="panel-inst-min-pip" role="tabpanel" aria-labelledby="tab-inst-min-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-inst-min-pip">pip install wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-inst-min-pip"
+                  data-copy-name="pip 最小构成命令"
+                  aria-label="复制：pip 最小构成命令"
+                >复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="doc-sub-heading">加入低延迟文件监视（watchdog）</h3>
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="watch 扩展的安装命令">
+          <div class="tablist" role="tablist" aria-label="包管理工具" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-inst-watch-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-inst-watch-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-inst-watch-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-inst-watch-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-inst-watch-uv" role="tabpanel" aria-labelledby="tab-inst-watch-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-inst-watch-uv">uv add "wakebit[watch]"</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-inst-watch-uv"
+                  data-copy-name="uv watch 扩展命令"
+                  aria-label="复制：uv watch 扩展命令"
+                >复制</button>
+              </div>
+            </div>
+            <div id="panel-inst-watch-pip" role="tabpanel" aria-labelledby="tab-inst-watch-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-inst-watch-pip">pip install "wakebit[watch]"</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-inst-watch-pip"
+                  data-copy-name="pip watch 扩展命令"
+                  aria-label="复制：pip watch 扩展命令"
+                >复制</button>
+              </div>
+            </div>
+          </div>
+          <p class="install-note">会添加 <code>watchdog&gt;=4.0.0</code>。即使不安装，也会自动切换到 <code>PollingNotifier</code>。</p>
+        </div>
+
+        <h3 class="doc-sub-heading">关于 win32 extra</h3>
+        <p>为了兼容，可以指定名为 <code>wakebit[win32]</code> 的 extra，但它在 <code>pyproject.toml</code> 中的依赖列表为空。Windows 的 API 只需标准库的 <code>ctypes</code> 即可使用。</p>
+      </section>
+
+      <section id="verify" class="doc-step" aria-labelledby="verify-heading">
+        <h2 id="verify-heading" class="doc-step-heading">3. 确认安装成功</h2>
+        <p>可以用 <code>wakebit --version</code>（从 0.9.0 开始）确认已安装的版本，也可以以只读方式确认 CLI 帮助、公开 API 和原生状态。</p>
+
+        <div class="pkg-panels" data-pkg-panel="uv">
+          <p class="nojs-label">uv</p>
+          <div class="code-card">
+            <div class="code-card-head">
+              <span class="code-filename">确认命令（uv）</span>
+              <button
+                type="button"
+                class="copy-btn"
+                data-copy-target="code-inst-check-uv"
+                data-copy-name="确认命令（uv）"
+                aria-label="复制：确认命令（uv）"
+              >复制</button>
+            </div>
+            <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+            <pre class="code-pre"><code id="code-inst-check-uv">uv run wakebit --version
+uv run python -m wakebit --help
+uv run python -c "import wakebit; from wakebit.adapters.agy import get_native_status; print(wakebit.__all__, get_native_status())"</code></pre>
+          </div>
+        </div>
+
+        <div class="pkg-panels" data-pkg-panel="pip">
+          <p class="nojs-label">pip</p>
+          <div class="code-card">
+            <div class="code-card-head">
+              <span class="code-filename">确认命令（pip）</span>
+              <button
+                type="button"
+                class="copy-btn"
+                data-copy-target="code-inst-check-pip"
+                data-copy-name="确认命令（pip）"
+                aria-label="复制：确认命令（pip）"
+              >复制</button>
+            </div>
+            <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+            <pre class="code-pre"><code id="code-inst-check-pip">wakebit --version
+python -m wakebit --help
+python -c "import wakebit; from wakebit.adapters.agy import get_native_status; print(wakebit.__all__, get_native_status())"</code></pre>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">输出示例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-inst-check-out"
+              data-copy-name="确认命令的输出示例"
+              aria-label="复制：确认命令的输出示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-inst-check-out">wakebit 0.9.0
+usage: wakebit [-h] [--version] {op,watch,wait,launch} ...
+...
+['Wakebit', 'send', 'list_recipients', 'register_self', 'unregister_self', 'configure_default'] {'loaded': True, 'backend': 'ctypes', 'toctou_hardened': True}</code></pre>
+        </div>
+      </section>
+
+      <section id="dirs" class="doc-step" aria-labelledby="dirs-heading">
+        <h2 id="dirs-heading" class="doc-step-heading">4. 默认使用的目录</h2>
+        <p>不通过参数指定路径时，默认使用主目录下的以下位置。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>用途</th>
+                <th>默认路径</th>
+                <th>更改时使用的参数</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>信箱（消息 JSON、未读、<code>local</code> 隔离）</td>
+                <td><code>~/.gemini/antigravity-cli/brain/&lt;target_id&gt;/.system_generated/messages/</code></td>
+                <td><code>Mailbox(root_dir=...)</code></td>
+              </tr>
+              <tr>
+                <td>中央隔离（非 UUID 的发送目标）</td>
+                <td><code>~/.gemini/antigravity-cli/dead_letter/</code></td>
+                <td><code>FileSystemDeadLetterStore(agy_base_dir=...)</code></td>
+              </tr>
+              <tr>
+                <td>自行登记的登记表（<code>FileSystemAliasRegistry</code>）</td>
+                <td><code>~/.gemini/antigravity-cli/registry/&lt;alias&gt;.json</code></td>
+                <td><code>FileSystemAliasRegistry(registry_dir=...)</code></td>
+              </tr>
+              <tr>
+                <td><code>agy</code> 存活锁</td>
+                <td><code>~/.gemini/antigravity-cli/presence/&lt;id&gt;.lock</code></td>
+                <td><code>AgyLockLivenessProbe(presence_dir=...)</code></td>
+              </tr>
+              <tr>
+                <td>Claude 会话参照（只读）</td>
+                <td><code>~/.claude/sessions/&lt;PID&gt;.json</code></td>
+                <td><code>ClaudeSessionLivenessProbe(sessions_dir=...)</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="install-temp-note">
+          <p id="install-temp-note" class="callout-title">实验时的隔离</p>
+          <p class="callout-body">在本地试用时，可以创建临时文件夹，并传入 <code>Mailbox(root_dir=..., dead_letter_store=FileSystemDeadLetterStore(agy_base_dir=...))</code> 和 <code>FileSystemAliasRegistry(registry_dir=...)</code>，这样就不会触及默认的收件箱、登记表和 <code>dead_letter</code>（<code>central</code> 隔离）。</p>
+        </aside>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="getting-started.html">← 上一页：快速开始</a>
+        <a class="doc-pager-link doc-pager-link--next" href="features.html">下一页：核心功能与可选功能一览 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#requirements">运行环境</a></li>
+          <li><a class="toc-link" href="#install">安装方法</a></li>
+          <li><a class="toc-link" href="#verify">确认安装成功</a></li>
+          <li><a class="toc-link" href="#dirs">默认使用的目录</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../install.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

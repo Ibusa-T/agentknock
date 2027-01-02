@@ -127,6 +127,16 @@ html[data-theme="light"] .site-header {
   --color-cursor: #FFC95C;
 }
 
+/* Other languages: the same look, with letter shapes for each of them */
+html[lang="en"] {
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+html[lang="zh-CN"] {
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "IBM Plex Mono", "Noto Sans SC", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
 /* Base reset */
 *,
 *::before,
@@ -317,6 +327,10 @@ button {
   .header-nav a {
     padding-inline: var(--space-1);
   }
+  /* The footer has this link too; without it the language menu fits on the line */
+  .header-nav a[href*="pypi.org"] {
+    display: none;
+  }
 }
 
 /* Light / dark switch: the icon shows the mode that a press changes to */
@@ -352,6 +366,55 @@ html[data-theme="light"] .theme-icon-sun,
 html:not([data-theme="light"]) .theme-icon-moon,
 html:not(.has-js) .theme-toggle {
   display: none;
+}
+
+/* Language menu: a plain <details>, so it works without JavaScript */
+.language-menu {
+  position: relative;
+}
+.language-menu summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  color: var(--color-fg-secondary);
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--motion-state-change);
+}
+.language-menu summary::-webkit-details-marker {
+  display: none;
+}
+.language-menu summary:hover,
+.language-menu[open] summary {
+  color: var(--color-fg-primary);
+}
+.language-menu svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.language-menu ul {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+  border: 1px solid var(--color-stroke-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-base);
+}
+.language-menu li a {
+  display: flex;
+  justify-content: flex-start;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
 }
 
 /* Footer */
@@ -904,6 +967,12 @@ html[data-blink="paused"] .blink-toggle {
   font-weight: 700;
   line-height: 1.25;
   color: var(--color-primary);
+}
+
+.translation-notice {
+  padding-block: var(--space-4);
+  font-size: var(--text-body-sm);
+  color: var(--color-fg-secondary);
 }
 
 .statement-line {

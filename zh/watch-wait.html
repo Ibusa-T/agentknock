@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>接收命令 watch 与 wait — wakebit_ 文档</title>
+  <meta name="description" content="常驻并负责唤醒的 watch，以及只读等待 1 次的 wait（--announce / --signal-only）的规格。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/watch-wait.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/watch-wait.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/watch-wait.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/watch-wait.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../watch-wait.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/watch-wait.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="watch-wait.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html" aria-current="page"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">接收命令 watch 与 wait</h1>
+      <p class="article-lead">介绍常驻并负责唤醒的 <code>watch</code>，以及只读等待 1 次的 <code>wait</code>（<code>--announce</code> / <code>--signal-only</code>）的用法。</p>
+
+      <section id="diff" class="doc-step" aria-labelledby="diff-heading">
+        <h2 id="diff-heading" class="doc-step-heading">1. watch 与 wait 的区别</h2>
+        <p><code>wakebit</code> 的接收命令有 2 个作用不同的子命令。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>命令</th>
+                <th>作用与动作</th>
+                <th>对信箱的影响</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>wakebit watch</code></td>
+                <td>作为常驻守护进程监视收件箱，有新消息时用 <code>DeliveryAdapter.wake()</code> 唤醒对方（<code>--adapter</code> 默认为 <code>agy</code>）。</td>
+                <td>按适配器约定（<code>consumes_marker_on_wake</code>）消费标记，并记录到 <code>audit.jsonl</code>。</td>
+              </tr>
+              <tr>
+                <td><code>wakebit wait</code></td>
+                <td>以只读方式等待 1 次，直到有未读消息，然后以 1 行 JSON 把结果输出到标准输出并结束。</td>
+                <td>不改变收件箱、标记和 <code>read.json</code> 的状态（仅在 <code>--announce</code> 时，管理一个结束时会消失的守候标记）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">watch 的主要选项</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-watch-help"
+              data-copy-name="watch 的运行示例（节选）"
+              aria-label="复制：watch 的运行示例（节选）"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-watch-help"># 常驻监视程序的启动示例（如果想唤醒 1 次后停止，请加上 --once）
+wakebit watch --target &lt;别名或会话 ID&gt; --adapter agy --notifier auto --poll-interval 0.5</code></pre>
+        </div>
+      </section>
+
+      <section id="wait-options" class="doc-step" aria-labelledby="wait-options-heading">
+        <h2 id="wait-options-heading" class="doc-step-heading">2. wait 的选项与 --announce / --signal-only</h2>
+        <aside class="callout-warning" aria-labelledby="wait-no-autostart-title">
+          <p id="wait-no-autostart-title" class="callout-title">wait 不会自动开始</p>
+          <p class="callout-body">wait 不会自动开始。仅仅安装 wakebit，agy 并不会等待信件。只有当你要求 agy 这样做，或者事先写在 agy 最先读取的指示文件里时，它才会开始。等待期间，每次超时 agy 都会运行一次，并消耗少量用量。</p>
+        </aside>
+        <p><code>wakebit wait</code> 需要 <code>--target</code>（必填），默认以 <code>--interval 2.0</code> 秒的间隔等待未读消息。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>选项</th>
+                <th>默认值 / 范围</th>
+                <th>动作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>--target</code> / <code>-t</code></td>
+                <td>必填</td>
+                <td>要监视的会话 ID（UUID），或登记表中登记的别名。</td>
+              </tr>
+              <tr>
+                <td><code>--mailbox</code> / <code>-m</code></td>
+                <td><code>~/.gemini/antigravity-cli/brain</code></td>
+                <td>指定信箱的根目录。</td>
+              </tr>
+              <tr>
+                <td><code>--timeout</code></td>
+                <td>默认 <code>1500</code> 秒（25 分钟） / 最长 <code>7200</code> 秒（2 小时）</td>
+                <td>如果为 0 以下或超过 7200 秒，则不放置守候标记，并以退出码 <code>2</code> 结束。</td>
+              </tr>
+              <tr>
+                <td><code>--interval</code></td>
+                <td>默认 <code>2.0</code> 秒（大于 0）</td>
+                <td>确认未读消息的间隔（秒）。</td>
+              </tr>
+              <tr>
+                <td><code>--ignore</code></td>
+                <td>无（可指定多个）</td>
+                <td>等待期间要忽略的消息 ID 列表。</td>
+              </tr>
+              <tr>
+                <td><code>--announce</code></td>
+                <td>默认关闭</td>
+                <td>仅在等待期间放置一个表示“守候中”的小标记（<code>wait_notice.json</code>），让发送方不向画面输入。</td>
+              </tr>
+              <tr>
+                <td><code>--signal-only</code></td>
+                <td>默认关闭</td>
+                <td>使 <code>unread</code> 的每一项只包含 <code>message_id</code>（和整数 <code>turn</code>），不输出 <code>title</code>、<code>topic</code>、<code>sender</code>、<code>untrusted_fields</code>。有信件的结果会带上 <code>"signal_only": true</code>（超时和错误输出不带）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-warning" aria-labelledby="wait-title-warning">
+          <p id="wait-title-warning" class="callout-title">关于 <code>title</code> 的注意事项</p>
+          <p class="callout-body">不加选项的 <code>wait</code> 所输出的 <code>title</code> 是发送方写的显示用文字，不作为命令处理。如果不想在输出中出现发送方选择的文字，请加上 <code>--signal-only</code>（可与 <code>--announce</code> 自由组合）。</p>
+        </aside>
+      </section>
+
+      <section id="exit-codes" class="doc-step" aria-labelledby="exit-codes-heading">
+        <h2 id="exit-codes-heading" class="doc-step-heading">3. 退出码与输出示例</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>退出码</th>
+                <th>含义</th>
+                <th>输出位置与格式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>0</code></td>
+                <td>有未读消息（<code>"result": "mail"</code>）</td>
+                <td>标准输出 1 行 JSON。</td>
+              </tr>
+              <tr>
+                <td><code>10</code></td>
+                <td>超时且没有未读消息（<code>"result": "timeout"</code>）</td>
+                <td>标准输出 1 行 JSON。</td>
+              </tr>
+              <tr>
+                <td><code>2</code></td>
+                <td>用法错误</td>
+                <td><code>wait</code> 自身检测到的错误（如 <code>--timeout</code> 超出范围）在标准输出给出 1 行 JSON（<code>WaitUsageError</code>）。缺少 <code>--target</code> 等命令语法错误则在标准错误输出普通文字。</td>
+              </tr>
+              <tr>
+                <td><code>1</code></td>
+                <td>其他错误</td>
+                <td>标准输出 1 行 JSON（<code>ValueError</code> / <code>OSError</code> 等）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">wait 的输出示例（节选）</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-wait-outputs"
+              data-copy-name="wait 的输出示例（节选）"
+              aria-label="复制：wait 的输出示例（节选）"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-wait-outputs"># 1. 无选项（与 0.7.0 格式相同）
+{"ok": true, "action": "wait", "result": "mail", "unread": [{"message_id": "&lt;id&gt;", "sender": "alice", "topic": "abcd1234", "turn": 2, "title": "[sender-supplied] check"}], "truncated": false, "waited_sec": 1.2, "untrusted_fields": ["title"]}
+
+# 2. 指定 --signal-only 时（不输出发送方的文字）
+{"ok": true, "action": "wait", "result": "mail", "unread": [{"message_id": "&lt;id&gt;", "turn": 2}], "truncated": false, "waited_sec": 1.2, "signal_only": true}
+
+# 3. 超时（退出码 10。不带 signal_only）
+{"ok": true, "action": "wait", "result": "timeout", "unread": [], "truncated": false, "waited_sec": 60.0}</code></pre>
+        </div>
+      </section>
+
+      <section id="before-start" class="doc-step" aria-labelledby="before-start-heading">
+        <h2 id="before-start-heading" class="doc-step-heading">4. 开始前清理旧的未读消息，以及进行方法</h2>
+
+        <aside class="callout-info" aria-labelledby="wait-clean-inbox-title">
+          <p id="wait-clean-inbox-title" class="callout-title">开始前，先清理旧的未读消息</p>
+          <p class="callout-body">如果收件箱中还有未读信件，<code>wait</code> 不会等待而是立即结束（退出码 0）。请在开始前以及运行下一次 <code>wait</code> 之前清理未读（<code>agy</code> 会自动标为已读；不会自动标记的环境中请用 <code>ack</code> 标为已读）。</p>
+        </aside>
+
+        <h3 class="doc-sub-heading">基本用法（无需有人居中即可推进的设置）</h3>
+        <p>wait 不会自动开始。wakebit 也不会擅自改写设置文件或指示文件。要开始使用，请自己加入以下设置（许可也由使用者在了解会运行什么之后自行选择）。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>安装</strong>：用 <code>uv tool install wakebit</code> 安装命令，然后为 <code>agy</code> 安装 wakebit 的技能。</li>
+          <li><strong>登记</strong>：让 <code>agy</code> 用自己的名字登记到 <code>wakebit</code> 登记表。</li>
+          <li><strong>自动开始守候（写进 <code>AGENTS.md</code>）</strong>：在工作文件夹的 <code>AGENTS.md</code> 中写入下面的说明内容后，<code>agy</code> 会在第一次回复之后自己在后台开始 <code>wait</code>（<code>--timeout 7200</code> 为最长 2 小时，可减少不必要的唤醒）。</li>
+          <li><strong>只许可 <code>wakebit</code></strong>：在 <code>~/.gemini/antigravity-cli/settings.json</code> 的 <code>permissions.allow</code> 中加上 <code>"command(wakebit)"</code>（不需要许可 <code>uvx</code>）。</li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">写入 AGENTS.md 的守候内容</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-wait-agents-block"
+              data-copy-name="写入 AGENTS.md 的守候内容"
+              aria-label="复制：写入 AGENTS.md 的守候内容"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-wait-agents-block">## wakebit: 守候信件
+第一次回复之后，在后台运行: wakebit wait --announce --signal-only --timeout 7200 --target &lt;环境变量 ANTIGRAVITY_CONVERSATION_ID 的值&gt;
+- 结束时如果有信件(result 为 mail)，就读取收件箱并回复，然后务必在后台重新运行同一条命令。
+- 如果是超时(没有信件。退出码 10。画面显示「failed」也不是故障)，不要写回复(要写也最多 1 个「.」)，只需重新运行同一条命令。
+- 没有信件时，不要在重新运行之前停下其他工作。
+- 回复等 wakebit 操作也不加 uvx，用 wakebit op 运行。
+- 如果用户说「停止守候」，就不要重新运行。</code></pre>
+        </div>
+
+        <p>在 PowerShell 中，用 <code>"$ANTIGRAVITY_CONVERSATION_ID"</code> 作为 <code>--target</code> 的值会变成空，因此请像上面那样用文字描述（在 Windows 实机上，<code>agy</code> 自己得出了该值并成功运行）。</p>
+
+        <p><strong>已确认的范围</strong>：在 Windows 和 Linux（Alpine + glibc 的非官方支持环境，root）的 <code>agy</code> 1.6.7（<code>wakebit</code> 0.9.0、只许可 <code>wakebit</code>，使用上述内容的日文版）上，它能连续回复信件，并且每次无需吩咐就回到守候状态。没有出现 <code>agy</code> 的许可画面（每个环境 1 至数次）。长时间运行尚未确认（也已确认没有 <code>AGENTS.md</code> 时，在 Windows 上等待 190 秒也不会开始守候）。</p>
+
+        <h3 class="doc-sub-heading">想谨慎使用的人</h3>
+        <p>这是不使用自动守候和事先许可的方法。不写进 <code>AGENTS.md</code>，也不添加到 <code>permissions.allow</code>，只在需要时从画面上要求执行 <code>wait</code> 或确认收件，并逐条命令在画面上确认后许可（你不在时，它会停在许可画面）。对方是 Claude Code 时的设置请参阅<a href="getting-started.html#claude-code">快速开始（对方是 Claude Code 时）</a>。</p>
+
+        <h3 class="doc-sub-heading">标记冲突、失败时的情况与停止方法</h3>
+        <ul class="doc-list">
+          <li><strong>同一会话中有 2 个 <code>wait</code></strong>：后写入的标记优先。结束时只有在标记的一次性编号（<code>owner</code>）属于自己时才删除，因此先启动的 <code>wait</code> 结束后也不会删除后来的标记。</li>
+          <li><strong>无法写入标记时</strong>：即使因没有会话文件夹等原因无法写入标记，<code>wait</code> 也不会停止，而是继续等待，并在标准错误输出 1 行 <code>Warning: wait notice not written (&lt;原因&gt;)</code>。</li>
+          <li><strong>停止</strong>：对它说“停止守候”，或停止后台命令、关闭会话即可结束（即使因强制结束等只剩下标记，发送方也会因 PID 与启动时间不一致而判定为无效）。</li>
+        </ul>
+      </section>
+
+      <section id="unverified" class="doc-step" aria-labelledby="unverified-heading">
+        <h2 id="unverified-heading" class="doc-step-heading">5. 尚未确认的事项</h2>
+        <ul class="doc-list">
+          <li><strong>macOS（不支持）以及尚未确认的 Linux 环境</strong>：守候标记的启动时间验证（<code>wait --announce</code>）可在 Windows 和 0.9.0 以后的 Linux 上使用，macOS 不支持（标记始终无效）。在 Linux 上，守候标记、<code>wakebit launch agy</code>（需要 <code>tmux</code>）和自动守候仅在 Alpine Linux（不在 <code>agy</code> 官方支持范围内、root 用户）与 <code>agy</code> 1.6.7 的组合上做过实机确认，普通用户和 Ubuntu 等官方支持的 Linux 上的表现尚未确认（在 <code>agy</code> 1.3.3 上，如果先有未读信件，即使后台的 <code>wait</code> 结束也没有察觉）。</li>
+          <li><strong>发送方在沙盒中时</strong>：在试过的环境中无法读取标记，写入也会是 <code>Permission denied</code>，因此预计不会发生重复唤醒，但尚未从沙盒内实际运行 <code>send</code> 来确认。</li>
+          <li><strong>长时间运行与用量</strong>：尚未测量以默认 25 分钟长时间运行时实际会消耗多少用量。</li>
+          <li><strong>在 <code>strict</code> 下重新运行</strong>：尚未确认每次重新运行会询问几次许可。</li>
+          <li><strong>生成中的打断与会话切换</strong>：模型正在生成文字时收到信件、重新打开会话之后、在 1 个画面中切换到其他会话时，以及使用共享服务器时，均尚未确认（实机确认次数为每种场景 1～3 次）。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="topics.html">← 上一页：话题与轮次上限</a>
+        <a class="doc-pager-link doc-pager-link--next" href="examples.html">下一页：示例集 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#diff">watch 与 wait 的区别</a></li>
+          <li><a class="toc-link" href="#wait-options">wait 的选项与 --announce / --signal-only</a></li>
+          <li><a class="toc-link" href="#exit-codes">退出码与输出示例</a></li>
+          <li><a class="toc-link" href="#before-start">开始前，先清理旧的未读消息</a></li>
+          <li><a class="toc-link" href="#unverified">尚未确认的事项</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../watch-wait.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

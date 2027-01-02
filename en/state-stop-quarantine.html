@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>State, stop, and quarantine — wakebit_ docs</title>
+  <meta name="description" content="How the 8-state protocol (states/), stop control (control), and quarantine (dead_letter/) work.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/state-stop-quarantine.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/state-stop-quarantine.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/state-stop-quarantine.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/state-stop-quarantine.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="Global navigation">
+        <a href="getting-started.html">Docs</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="Choose a language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../state-stop-quarantine.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="state-stop-quarantine.html" lang="en" hreflang="en" aria-current="true">English</a></li>
+            <li><a href="../zh/state-stop-quarantine.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light mode">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>Contents</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>On this page</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="Docs contents">
+      <nav aria-label="Page list">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">Start here</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>Getting started</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>Installation and requirements</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>Core and optional features</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>Find help by problem</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Using wakebit</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API and MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>Topics and turn limits</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>Receiving with watch and wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>Examples</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>When nothing arrives or it stops</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">How it works and what to trust</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>Wake, not command</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>Message format and trust</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Safe waking on Windows</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>Rules for the receiver</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>Path safety checks</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html" aria-current="page"><span>State, stop, and quarantine</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Building adapters</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>Four extension points and their rules</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>Static checks</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Reference</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>Glossary</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>License and out of scope</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ More below</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">State, stop, and quarantine</h1>
+      <p class="article-lead">The receiver's 8-state protocol (<code>states/</code>), stop control (<code>control</code>), quarantine of mail that cannot be answered (<code>dead_letter/</code>), and the order in which they and the wait notice are checked.</p>
+
+      <section id="state-protocol" class="doc-step" aria-labelledby="state-protocol-heading">
+        <h2 id="state-protocol-heading" class="doc-step-heading">1. The receiver's state protocol (states/ before the wait notice)</h2>
+        <p>Each agent publishes its own state in <code>~/.gemini/antigravity-cli/states/&lt;alias&gt;.json</code> and manages it with <code>set</code> / <code>touch</code> / <code>get</code> of <code>wakebit op</code> (<code>action: "state"</code>).</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>State (8 kinds)</th>
+                <th>Time limit (lease)</th>
+                <th>Main transitions (T1–T10)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Idle</code> / <code>Hold</code></td>
+                <td>No limit</td>
+                <td><code>Idle -&gt; Reception</code> (T1), <code>Elaboration / Run -&gt; Hold</code> (T8), <code>Hold -&gt; Send</code> (T9), <code>Hold -&gt; Elaboration / Run</code> (T10)</td>
+              </tr>
+              <tr>
+                <td><code>Reception</code>, <code>Elaboration</code>, <code>Run</code>, <code>Send</code>, <code>Check</code></td>
+                <td>600 seconds (can be renewed with <code>touch</code>)</td>
+                <td>T2–T5, T7 (<code>Check -&gt; Elaboration</code>), T6 (<code>Check -&gt; Idle</code>; if unread mail or an unprocessed <code>control</code> remains, T6b continues to <code>Elaboration</code> within the same call)</td>
+              </tr>
+              <tr>
+                <td><code>Rewrite</code></td>
+                <td>10 seconds</td>
+                <td>A two-step publishing state, placed just before the target state in a normal transition</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="state-vs-notice-note">
+          <p id="state-vs-notice-note" class="callout-title">State comes before the wait notice</p>
+          <p class="callout-body">The sending side (<code>run_send</code>, <code>run_start</code>, <code>run_reply</code>) first checks whether the other side's state is anything but <code>idle</code> / <code>unknown</code>, and if so returns <code>skipped_peer_state</code>. Only after that does it look at the wait notice (<code>check_wait_notice</code>). If the state protocol says the other side is busy, it is skipped without looking at the notice.</p>
+        </aside>
+      </section>
+
+      <section id="stop-control" class="doc-step" aria-labelledby="stop-control-heading">
+        <h2 id="stop-control-heading" class="doc-step-heading">2. Stop control (control and Hold)</h2>
+        <p>A control request to stop work (<code>kind: "stop"</code>) is handled through <code>control/&lt;alias&gt;/{pending,held,processed}/&lt;id&gt;.json</code>.</p>
+
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>Sending side (<code>control op="send"</code>)</strong>: writes the request to <code>pending/</code> and then wakes the other side. <strong><code>run_control</code> does not look at the wait notice</strong> (to keep control requests working as they have since 0.7.0, it still does a <code>knock</code> even when the other side has a valid wait notice).</li>
+          <li><strong>Check on the receiving side (<code>op: "peek"</code>)</strong>: reads <code>pending/</code> and <code>held/</code> without changing them at the <code>Elaboration -&gt; Run</code> boundary, after T6b, and on an empty wake (with <code>truncated: true</code> or <code>unreadable &gt; 0</code>, treat it as an unchecked request and do not resume work).</li>
+          <li><strong>Always change state first, then touch files</strong>: when you find something in <code>pending</code>, publish <code>state set Hold</code> first (T8 from <code>Elaboration</code> or <code>Run</code>, saving <code>resume_to</code>), then call <code>control op="claim"</code> (<code>pending -&gt; held</code>).</li>
+          <li><strong>Judging the sender candidates, and finishing (<code>op: "resolve"</code>)</strong>: if <code>sender_candidates</code> is not empty, run <code>state set Send</code> (T9), then <code>resolve</code> (<code>held -&gt; processed</code>), and go on to report the interruption. If it is empty (not verified), stay in <code>Hold</code>, record <code>quarantine</code> (<code>stop_unverified</code>), and wait for a person to approve.</li>
+        </ol>
+      </section>
+
+      <section id="quarantine" class="doc-step" aria-labelledby="quarantine-heading">
+        <h2 id="quarantine-heading" class="doc-step-heading">3. Quarantine (quarantine and dead_letter/)</h2>
+        <p>Messages that cannot be processed or delivered are quarantined and recorded in one of two ways, depending on the cause.</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Route</th>
+                <th>Condition / reason</th>
+                <th>What happens, and where it is stored</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>quarantine</code> by the receiver (<code>run_op</code> / <code>wakebit op</code>)</td>
+                <td><code>invalid_sender</code>, <code>unknown_sender</code>, <code>send_failed</code>, <code>stop_unverified</code></td>
+                <td>First writes only the metadata atomically to <code>brain/&lt;self_id&gt;/.system_generated/messages/dead_letter/&lt;id&gt;.json</code> (<code>id</code>, <code>reason</code>, <code>quarantined_at</code>; no sender ID, text, or path), and calls <code>ack</code> only if that succeeded (removes it from <code>undelivered/</code> and updates <code>read.json</code>). The original message JSON is not moved.</td>
+              </tr>
+              <tr>
+                <td>Automatic quarantine by the background watcher (<code>ResidentWatcher</code>)</td>
+                <td><code>validation_failed</code> or <code>max_attempts_exhausted</code> (when all 5 default attempts are used up)</td>
+                <td><code>FileSystemDeadLetterStore</code> moves the message, or records a stub, to <code>brain/&lt;id&gt;/.system_generated/messages/dead_letter/</code> (<code>local</code>) if the recipient is a UUID, otherwise to <code>~/.gemini/antigravity-cli/dead_letter/</code> (<code>central</code>), and removes the unread marker.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="Previous and next pages">
+        <a class="doc-pager-link" href="pathsafe.html">← Previous: Path safety checks</a>
+        <a class="doc-pager-link doc-pager-link--next" href="adapters.html">Next: Four extension points and their rules →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="On this page">
+      <nav aria-label="Headings">
+        <p class="toc-title">On this page</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#state-protocol">The state protocol comes before the wait notice</a></li>
+          <li><a class="toc-link" href="#stop-control">Stop control (control and Hold)</a></li>
+          <li><a class="toc-link" href="#quarantine">Quarantine (quarantine and dead_letter/)</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>This is a translation of the Japanese docs. It has not yet been reviewed by a native speaker. If the two differ, the Japanese version is correct. <a href="../state-stop-quarantine.html" hreflang="ja">Japanese version of this page</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

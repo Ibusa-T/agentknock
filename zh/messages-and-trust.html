@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>消息格式与信任范围 — wakebit_ 文档</title>
+  <meta name="description" content="说明消息 JSON 的格式、不会损坏的写入步骤，以及因没有加密签名而形成的信任边界。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/messages-and-trust.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/messages-and-trust.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/messages-and-trust.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/messages-and-trust.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../messages-and-trust.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/messages-and-trust.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="messages-and-trust.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html" aria-current="page"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">消息格式与信任范围</h1>
+      <p class="article-lead">说明信件（JSON）的结构、不会损坏的写入步骤，以及因没有加密签名而形成的信任边界。</p>
+
+      <section id="schema" class="doc-step" aria-labelledby="schema-heading">
+        <h2 id="schema-heading" class="doc-step-heading">1. 保存位置与 JSON 格式</h2>
+        <p>在默认布局中，消息本体和未读标记放在以下位置（使用 <code>Mailbox(..., direct_mode=True)</code> 时为 <code>&lt;root_dir&gt;/messages/</code>）。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">文件布局与 JSON 模式</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-msg-schema"
+              data-copy-name="文件布局与 JSON 模式"
+              aria-label="复制：文件布局与 JSON 模式"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-msg-schema"># 保存位置（默认模式）
+&lt;brain_root&gt;/&lt;recipient_id&gt;/.system_generated/messages/&lt;message_id&gt;.json
+&lt;brain_root&gt;/&lt;recipient_id&gt;/.system_generated/messages/undelivered/&lt;message_id&gt;
+
+# 消息 JSON
+{
+  "id": "&lt;message_id&gt;",
+  "recipient": "&lt;recipient_id&gt;",
+  "sender": "sender-a",
+  "priority": "MESSAGE_PRIORITY_HIGH",
+  "timestamp": "2026-12-30T15:25:18.910617Z",
+  "renderDetails": {
+    "messageTitle": "[sender-supplied] &lt;sanitized title&gt;"
+  },
+  "content": "hello body"
+}</code></pre>
+        </div>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>字段</th>
+                <th>规则</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>id</code>, <code>recipient</code></td>
+                <td>单个安全的路径标识符（用 <code>require_safe_path_id</code> 校验）</td>
+              </tr>
+              <tr>
+                <td><code>sender</code></td>
+                <td><code>^[a-zA-Z0-9_-]{1,64}$</code>（<code>SENDER_FORMAT_REGEX</code>）。可选择用 <code>CONINJECT_ALLOWED_SENDERS</code> 进一步限定</td>
+              </tr>
+              <tr>
+                <td><code>priority</code></td>
+                <td>默认为 <code>"MESSAGE_PRIORITY_HIGH"</code></td>
+              </tr>
+              <tr>
+                <td><code>timestamp</code></td>
+                <td>UTC ISO-8601（<code>%Y-%m-%dT%H:%M:%S.%fZ</code>）</td>
+              </tr>
+              <tr>
+                <td><code>renderDetails.messageTitle</code></td>
+                <td>去除控制字符和换行并按最大长度截断后，必定在开头加上 <code>"[sender-supplied] "</code></td>
+              </tr>
+              <tr>
+                <td><code>content</code></td>
+                <td>不能只含空白的字符串（空字符串或仅含空白则为 <code>ValueError</code>）</td>
+              </tr>
+              <tr>
+                <td><code>chain</code>（可选）</td>
+                <td>由 <code>start()</code> / <code>reply()</code> 附加的话题与轮次信息</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="write-quarantine" class="doc-step" aria-labelledby="write-quarantine-heading">
+        <h2 id="write-quarantine-heading" class="doc-step-heading">2. 不会损坏的写入方式与隔离（dead_letter）</h2>
+        <p>为了不让读取方拿到只写了一半的文件，<code>Mailbox.post()</code> 分 3 个阶段发布。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>准备目录</strong>：创建 <code>messages/</code> 和 <code>undelivered/</code>。</li>
+          <li><strong>以原子方式写入 JSON</strong>：先写到临时文件 <code>.&lt;id&gt;.&lt;hex&gt;.tmp</code>，再用 <code>os.replace</code> 替换为 <code>&lt;id&gt;.json</code>。</li>
+          <li><strong>发布标记</strong>：先创建临时标记，再用 <code>os.replace</code> 放置 <code>undelivered/&lt;id&gt;</code>。如果此处最终失败，会删除先前发布的 <code>&lt;id&gt;.json</code> 进行回滚（对暂时性的 <code>OSError</code>，以相同的 <code>message_id</code> 合计最多重试 1 次）。</li>
+        </ol>
+
+        <p>接收方的 <code>validate_marker()</code> 会去除开头的 UTF-8 BOM，并校验 JSON、必填字段、<code>sender</code> 和安全的 ID。损坏的 JSON 和失败达到规定次数的消息由 <code>FileSystemDeadLetterStore</code> 隔离。</p>
+        <ul class="doc-list">
+          <li><strong><code>local</code> 层</strong>：<code>recipient_id</code> 为 UUID 时，移动到 <code>&lt;brain_dir&gt;/&lt;recipient_id&gt;/.system_generated/messages/dead_letter/&lt;id&gt;.json</code>。</li>
+          <li><strong><code>central</code> 层</strong>：不是 UUID 时，移动到 <code>~/.gemini/antigravity-cli/dead_letter/&lt;id&gt;.json</code>（没有原 JSON 时，会生成包含原因和尝试次数的存根 JSON）。</li>
+        </ul>
+      </section>
+
+      <section id="trust" class="doc-step" aria-labelledby="trust-heading">
+        <h2 id="trust-heading" class="doc-step-heading">3. 信任范围（没有加密签名）</h2>
+
+        <aside class="callout-warning" aria-labelledby="trust-boundary-title">
+          <p id="trust-boundary-title" class="callout-title">重要前提</p>
+          <p class="callout-body"><code>wakebit</code> 的消息既没有加密签名，也不确认发送方身份。<code>sender</code> 是发送方自报的字符串，不能用作能够写入同一目录的程序之间的信任边界。</p>
+        </aside>
+
+        <ul class="doc-list">
+          <li><strong>格式能防止的事</strong>：通过 <code>SENDER_FORMAT_REGEX</code>（<code>^[a-zA-Z0-9_-]{1,64}$</code>）拒绝路径穿越、空白和控制字符，并在标题前加上 <code>[sender-supplied] </code>。</li>
+          <li><strong>用环境变量限定</strong>：在 <code>CONINJECT_ALLOWED_SENDERS</code> 中以逗号分隔列出名称后，不在其中的 <code>sender</code> 在读写两侧都会被拒绝。</li>
+          <li><strong>注意历史遗留的标签名</strong>：<code>OutboxDeliveryAdapter.capabilities["injected_input_trust_label"]</code> 为了向后兼容会返回字符串 <code>"OUTBOX_SIGNED_PAYLOAD"</code>，但这只是历史名称，并不表示有加密签名。</li>
+        </ul>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>适配器</th>
+                <th><code>surface_custom_json</code></th>
+                <th><code>honor_sender_locale</code></th>
+                <th><code>injected_input_trust_label</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>AgyDeliveryAdapter</code></td>
+                <td><code>False</code></td>
+                <td><code>False</code></td>
+                <td><code>"USER_EXPLICIT"</code>（只注入固定提示文字）</td>
+              </tr>
+              <tr>
+                <td><code>CallbackDeliveryAdapter</code></td>
+                <td><code>True</code></td>
+                <td><code>True</code></td>
+                <td><code>"CALLBACK"</code></td>
+              </tr>
+              <tr>
+                <td><code>OutboxDeliveryAdapter</code></td>
+                <td><code>True</code></td>
+                <td><code>False</code></td>
+                <td><code>"OUTBOX_SIGNED_PAYLOAD"</code>（历史名称，没有签名）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="verify" class="doc-step" aria-labelledby="verify-heading">
+        <h2 id="verify-heading" class="doc-step-heading">4. 确认检查与隔离</h2>
+        <p>可以在临时目录中确认格式检查、allowlist、标题无害化，以及损坏 JSON 的 <code>dead_letter</code> 隔离。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">trust_check.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-trust-demo"
+              data-copy-name="trust_check.py 的代码"
+              aria-label="复制：trust_check.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-trust-demo">import os
+import tempfile
+from pathlib import Path
+
+from wakebit.core.mailbox import FileSystemDeadLetterStore, Mailbox, validate_sender
+
+with tempfile.TemporaryDirectory(prefix="wakebit-trust-") as tmp:
+    base = Path(tmp)
+    dl = FileSystemDeadLetterStore(agy_base_dir=base, brain_dir=base / "brain")
+    mb = Mailbox(root_dir=base / "brain", dead_letter_store=dl)
+
+    # 1. 对包含换行和控制字符的标题进行无害化
+    _, marker = mb.post(
+        "target-1",
+        "hello body",
+        sender="sender-a",
+        title="Line1\nLine2\x00Bad",
+    )
+    msg = mb.validate_marker(marker)
+    print("sanitized title:", msg["renderDetails"]["messageTitle"])
+
+    # 2. 非法的 sender 名称与 allowlist
+    print("escape sender:", validate_sender("../escape"))
+    os.environ["CONINJECT_ALLOWED_SENDERS"] = "alice,bob"
+    try:
+        print("allowlist alice/eve:", validate_sender("alice"), validate_sender("eve"))
+    finally:
+        del os.environ["CONINJECT_ALLOWED_SENDERS"]
+
+    # 3. 损坏的 JSON 校验失败 -> 隔离到 dead_letter
+    bad_id = "00000000-0000-0000-0000-000000000099"
+    bad_marker = mb.get_undelivered_dir("target-1") / bad_id
+    bad_json = mb.get_messages_dir("target-1") / f"{bad_id}.json"
+    bad_json.write_text("{not json", encoding="utf-8")
+    bad_marker.touch()
+
+    print("validate_marker broken:", mb.validate_marker(bad_marker))
+    dest, tier = dl.quarantine(
+        bad_marker,
+        message_id=bad_id,
+        recipient_id="target-1",
+        sender_id="unknown",
+        attempts=1,
+        reason="validation_failed",
+    )
+    print("quarantined:", tier, dest.is_file(), bad_marker.exists())</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="trust_check.py 的运行命令">
+          <div class="tablist" role="tablist" aria-label="包管理工具" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-trust-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-trust-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-trust-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-trust-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-trust-uv" role="tabpanel" aria-labelledby="tab-trust-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-trust-run-uv">uv run python trust_check.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-trust-run-uv"
+                  data-copy-name="trust_check.py 运行命令（uv）"
+                  aria-label="复制：trust_check.py 运行命令（uv）"
+                >复制</button>
+              </div>
+            </div>
+            <div id="panel-trust-pip" role="tabpanel" aria-labelledby="tab-trust-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-trust-run-pip">python trust_check.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-trust-run-pip"
+                  data-copy-name="trust_check.py 运行命令（pip）"
+                  aria-label="复制：trust_check.py 运行命令（pip）"
+                >复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">输出示例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-trust-out"
+              data-copy-name="trust_check.py 的输出示例"
+              aria-label="复制：trust_check.py 的输出示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-trust-out">sanitized title: [sender-supplied] Line1Line2Bad
+escape sender: False
+allowlist alice/eve: True False
+validate_marker broken: None
+quarantined: central True False</code></pre>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="trust-untested-title">
+          <p id="trust-untested-title" class="callout-title">尚未确认的范围</p>
+          <p class="callout-body"><code>OutboxDeliveryAdapter</code> 在 Windows 以外 OS 上的行为，以及信箱或 <code>outbox_dir</code> 的路径中混有符号链接、联接点时的行为，均未在实机上确认。</p>
+        </aside>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="wake-not-command.html">← 上一页：只唤醒，不下命令</a>
+        <a class="doc-pager-link doc-pager-link--next" href="windows-safety.html">下一页：在 Windows 上安全唤醒 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#schema">保存位置与 JSON 格式</a></li>
+          <li><a class="toc-link" href="#write-quarantine">写入与隔离</a></li>
+          <li><a class="toc-link" href="#trust">信任范围（没有加密签名）</a></li>
+          <li><a class="toc-link" href="#verify">确认检查与隔离</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../messages-and-trust.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

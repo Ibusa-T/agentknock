@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>路径安全检查 — wakebit_ 文档</title>
+  <meta name="description" content="标识符校验与防止越出目录的机制。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/pathsafe.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/pathsafe.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/pathsafe.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/pathsafe.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../pathsafe.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/pathsafe.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="pathsafe.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html" aria-current="page"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">路径安全检查</h1>
+      <p class="article-lead">防止通过 <code>../</code> 越出目录，以及经由符号链接进行非法读写的检查（P2）。</p>
+
+      <section id="policy" class="doc-step" aria-labelledby="policy-heading">
+        <h2 id="policy-heading" class="doc-step-heading">1. 为什么检查单个路径元素</h2>
+        <p><code>wakebit</code> 的核心层不仅接受 <code>agy</code> 会话那样的 UUID，也把 <code>"target-123"</code>、<code>"hello-recv"</code> 这类标识符作为正式规格接受。</p>
+        <p>因此 <code>wakebit.core.pathsafe</code> 不在核心层强制使用 UUID，而是保证标识符“<strong>是单个安全的路径元素</strong>”，并且“<strong>解析后的路径位于 root 之下</strong>”。严格的 UUID 匹配（<code>UUID_REGEX</code>）只在 <code>AgyDeliveryAdapter</code>、<code>AgyLockLivenessProbe</code> 和 MCP <code>register_self</code> 的边界上要求。</p>
+      </section>
+
+      <section id="functions" class="doc-step" aria-labelledby="functions-heading">
+        <h2 id="functions-heading" class="doc-step-heading">2. 标识符检查与边界检查（支持 Windows 扩展路径）</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>函数</th>
+                <th>检查内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>is_safe_path_id(value)</code></td>
+                <td>只有与 <code>SAFE_ID_REGEX</code>（<code>[a-zA-Z0-9_-]{1,128}</code> 的 <code>fullmatch</code>）匹配的 <code>str</code> 才返回 <code>True</code>。<code>/</code>、<code>\</code>、<code>..</code>、空白、控制字符以及 129 个字符以上均为 <code>False</code>。</td>
+              </tr>
+              <tr>
+                <td><code>require_safe_path_id(value, *, what="identifier")</code></td>
+                <td>如果 <code>is_safe_path_id</code> 为假，立即抛出 <code>ValueError</code>（fail-closed）。</td>
+              </tr>
+              <tr>
+                <td><code>ensure_within_root(root, path, *, what="path")</code></td>
+                <td>比较 <code>root.resolve()</code> 与 <code>path.resolve()</code>，若不满足 <code>is_relative_to</code> 则抛出 <code>ValueError</code>。判定前会先规范化 Windows 的 <code>\\?\X:\</code> 和 <code>\\?\UNC\</code> 扩展路径前缀。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="symlinks" class="doc-step" aria-labelledby="symlinks-heading">
+        <h2 id="symlinks-heading" class="doc-step-heading">3. 拒绝符号链接与重解析点</h2>
+        <p><code>wakebit.core.mailbox_ops</code>（<code>count_unread</code>、<code>ack_messages</code> 等）除路径边界检查外，还会执行 <code>_reject_links_along_path()</code>。</p>
+        <ul class="doc-list">
+          <li>允许调用方明确传入的 <code>root</code>（例如 <code>brain_dir</code>）本身，同时用 <code>os.lstat()</code> 逐级检查其下各层（<code>undelivered/</code>、<code>read.json</code>、标记等）。</li>
+          <li>如果检测到 <code>path.is_symlink()</code> 或 Windows 的 <code>FILE_ATTRIBUTE_REPARSE_POINT</code>（联接点等），则以 <code>ValueError</code> 拒绝操作。</li>
+        </ul>
+      </section>
+
+      <section id="try-pathsafe" class="doc-step" aria-labelledby="try-pathsafe-heading">
+        <h2 id="try-pathsafe-heading" class="doc-step-heading">4. 在本地确认边界检查</h2>
+        <p>此示例试验拒绝非法 ID，以及在临时目录下进行边界检查。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">pathsafe_demo.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-pathsafe-demo"
+              data-copy-name="pathsafe_demo.py 的代码"
+              aria-label="复制：pathsafe_demo.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-pathsafe-demo">import tempfile
+from pathlib import Path
+
+from wakebit.core.pathsafe import (
+    ensure_within_root,
+    is_safe_path_id,
+    require_safe_path_id,
+)
+
+for token in ("worker-01", "../etc", "a/b", "bad id", "x" * 129):
+    print(f"safe({token[:12]!r}):", is_safe_path_id(token))
+
+with tempfile.TemporaryDirectory(prefix="wakebit-ps-") as tmp:
+    root = Path(tmp) / "brain"
+    root.mkdir()
+    ok_path = ensure_within_root(root, root / "worker-01" / ".system_generated" / "messages")
+    print("within root:", ok_path.name)
+
+    try:
+        require_safe_path_id("../escape", what="recipient_id")
+    except ValueError as exc:
+        print("rejected id:", type(exc).__name__)
+
+    try:
+        ensure_within_root(root, root / ".." / "outside", what="messages dir")
+    except ValueError as exc:
+        print("rejected escape:", type(exc).__name__)</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="pathsafe_demo.py 的运行命令">
+          <div class="tablist" role="tablist" aria-label="包管理工具" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-ps-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-ps-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-ps-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-ps-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-ps-uv" role="tabpanel" aria-labelledby="tab-ps-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-ps-run-uv">uv run python pathsafe_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-ps-run-uv"
+                  data-copy-name="pathsafe_demo.py 运行命令（uv）"
+                  aria-label="复制：pathsafe_demo.py 运行命令（uv）"
+                >复制</button>
+              </div>
+            </div>
+            <div id="panel-ps-pip" role="tabpanel" aria-labelledby="tab-ps-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-ps-run-pip">python pathsafe_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-ps-run-pip"
+                  data-copy-name="pathsafe_demo.py 运行命令（pip）"
+                  aria-label="复制：pathsafe_demo.py 运行命令（pip）"
+                >复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">输出示例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-ps-out"
+              data-copy-name="pathsafe_demo.py 的输出示例"
+              aria-label="复制：pathsafe_demo.py 的输出示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-ps-out">safe('worker-01'): True
+safe('../etc'): False
+safe('a/b'): False
+safe('bad id'): False
+safe('xxxxxxxxxxxx'): False
+within root: messages
+rejected id: ValueError
+rejected escape: ValueError</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="receiver-rules.html">← 上一页：接收方的规则</a>
+        <a class="doc-pager-link doc-pager-link--next" href="state-stop-quarantine.html">下一页：状态、停止与隔离 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#policy">为什么检查单个路径元素</a></li>
+          <li><a class="toc-link" href="#functions">标识符检查与边界检查</a></li>
+          <li><a class="toc-link" href="#symlinks">符号链接与重解析点</a></li>
+          <li><a class="toc-link" href="#try-pathsafe">在本地确认边界检查</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../pathsafe.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

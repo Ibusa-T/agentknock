@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Safe waking on Windows — wakebit_ docs</title>
+  <meta name="description" content="Switching between screen input and wait --announce, validating the wait notice, and cautions about the sandbox and strict.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/windows-safety.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/windows-safety.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/windows-safety.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/windows-safety.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="Global navigation">
+        <a href="getting-started.html">Docs</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="Choose a language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../windows-safety.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="windows-safety.html" lang="en" hreflang="en" aria-current="true">English</a></li>
+            <li><a href="../zh/windows-safety.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light mode">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>Contents</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>On this page</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="Docs contents">
+      <nav aria-label="Page list">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">Start here</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>Getting started</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>Installation and requirements</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>Core and optional features</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>Find help by problem</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Using wakebit</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API and MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>Topics and turn limits</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>Receiving with watch and wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>Examples</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>When nothing arrives or it stops</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">How it works and what to trust</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>Wake, not command</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>Message format and trust</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html" aria-current="page"><span>Safe waking on Windows</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>Rules for the receiver</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>Path safety checks</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>State, stop, and quarantine</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Building adapters</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>Four extension points and their rules</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>Static checks</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Reference</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>Glossary</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>License and out of scope</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ More below</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Safe waking on Windows</h1>
+      <p class="article-lead">How screen input (<code>CONIN$</code>) and waiting on its own (<code>wait --announce</code>) take turns, how the wait notice is checked, and what to know about permissions at run time.</p>
+
+      <section id="two-ways" class="doc-step" aria-labelledby="two-ways-heading">
+        <h2 id="two-ways-heading" class="doc-step-heading">1. Two ways to wake</h2>
+        <p>On Windows there are two routes that wake <code>agy</code>. Screen input is avoided only while the wait notice is valid.</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>How it works</th>
+                <th>When it is used</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Typing into the screen (the original way)</td>
+                <td><code>AgyDeliveryAdapter</code> validates <code>(pid, start_time)</code> from <code>presence/&lt;ID&gt;.lock</code>, and types only the fixed local chime text into <code>CONIN$</code>.</td>
+                <td>Needs no preparation. The reading of the screen can miss in some cases, for example when background work adds lines. It stays as the fallback when there is no valid wait notice.</td>
+              </tr>
+              <tr>
+                <td><code>agy</code> waits on its own (<code>wait --announce</code>)</td>
+                <td>The other side runs <code>wakebit wait --announce</code> in the background itself, and notices when the command ends because a letter arrived.</td>
+                <td>Does not depend on reading the screen (box lines or <code>&gt;</code>). While the wait notice is valid, the sender types nothing into the screen.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="sender-decision" class="doc-step" aria-labelledby="sender-decision-heading">
+        <h2 id="sender-decision-heading" class="doc-step-heading">2. What the sender decides</h2>
+        <p>After placing a letter in the mailbox, and before typing into the screen (<code>knock</code>), <code>send</code>, <code>start</code>, and <code>reply</code> of <code>wakebit op</code> (<code>ops.py</code>) check the notice with <code>_wait_notice_row_if_active</code>.</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>The notice is valid (<code>active: true</code>)</strong>: types nothing into the screen and returns <code>"woke": false</code> and <code>"wake_detail": "skipped_wait_active"</code> (it is not queued for another knock either).</li>
+          <li><strong>There is a notice file but it is invalid, and the letter is already read</strong>: only when <code>reason</code> is neither <code>missing</code> nor <code>invalid_target_id</code>, it checks that one <code>msg_id</code> (<code>undelivered/&lt;msg_id&gt;</code> and <code>read.json</code>). If it is already read, nothing is typed and <code>"wake_detail": "skipped_already_read"</code> is returned. If an exception occurs during the check, it goes on to screen input to be safe.</li>
+          <li><strong>There is no notice file (<code>missing</code>), or it is invalid and the letter is unread</strong>: goes on to screen input (<code>knock</code>), as in 0.7.0.</li>
+        </ol>
+      </section>
+
+      <section id="valid-conditions" class="doc-step" aria-labelledby="valid-conditions-heading">
+        <h2 id="valid-conditions-heading" class="doc-step-heading">3. When a notice is “valid”</h2>
+        <p><code>check_wait_notice()</code> checks the following in order and treats the notice as <strong>invalid (<code>active: false</code>) if even one fails</strong>. No failure raises an exception; the caller falls back to the original way of waking.</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><code>target_id</code> is a safe single path identifier (<code>is_safe_path_id</code>).</li>
+          <li>The path of the notice stays under <code>brain_dir</code>, with no symbolic link or reparse point on the way.</li>
+          <li>The notice file exists.</li>
+          <li>It can be read, is at most 4096 bytes, and is a UTF-8 JSON dictionary.</li>
+          <li><code>version == 1</code>, and each field has the right type (<code>pid</code> and <code>start_time</code> are positive integers and not <code>bool</code>, <code>owner</code> is 32 hexadecimal digits, dates can be parsed, and <code>boot_id</code>, if present, has the form of a UUID).</li>
+          <li>The <code>target_id</code> inside is the same as the recipient being checked.</li>
+          <li><code>started_at</code> is not too far in the future (up to 5 seconds), and <code>expires_at</code> is not more than 7215 seconds ahead (the maximum of 7200 + a margin of 10 + clock drift of 5).</li>
+          <li><code>expires_at</code> is later than the current time (not expired).</li>
+          <li>The OS lets wakebit read the start time (Windows, and Linux since 0.9.0; macOS and others are not supported), and the process with that <code>pid</code> is running now.</li>
+          <li>The start time of that running process (Win32 <code>GetProcessTimes</code> on Windows; the 22nd field of <code>/proc/&lt;pid&gt;/stat</code> on Linux since 0.9.0) matches <code>start_time</code> in the notice (this guards against a reused PID). On Linux, ended processes and zombies count as “not running”, and <code>boot_id</code>, which changes at every OS start, must match the notice too.</li>
+        </ol>
+      </section>
+
+      <section id="invalid-reasons" class="doc-step" aria-labelledby="invalid-reasons-heading">
+        <h2 id="invalid-reasons-heading" class="doc-step-heading">4. Reasons for an invalid notice (reason)</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th><code>reason</code></th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>invalid_target_id</code></td>
+                <td>The recipient ID is not a safe identifier.</td>
+              </tr>
+              <tr>
+                <td><code>unsafe_path</code></td>
+                <td>The path leaves <code>brain_dir</code>, or has a symbolic link or reparse point on the way.</td>
+              </tr>
+              <tr>
+                <td><code>missing</code></td>
+                <td>There is no wait notice file (an ordinary recipient that does not use notices).</td>
+              </tr>
+              <tr>
+                <td><code>unreadable</code></td>
+                <td>A read error or an unexpected error.</td>
+              </tr>
+              <tr>
+                <td><code>malformed</code></td>
+                <td>Not a regular file, larger than 4096 bytes, broken JSON, or a wrong version, type, or date format.</td>
+              </tr>
+              <tr>
+                <td><code>wrong_target</code></td>
+                <td>The <code>target_id</code> in the file is for someone else.</td>
+              </tr>
+              <tr>
+                <td><code>future_timestamp</code></td>
+                <td><code>started_at</code> is more than 5 seconds in the future, or <code>expires_at</code> is further ahead than allowed.</td>
+              </tr>
+              <tr>
+                <td><code>expired</code></td>
+                <td><code>expires_at</code> has passed.</td>
+              </tr>
+              <tr>
+                <td><code>unsupported_platform</code></td>
+                <td>The OS, such as macOS, does not support checking a process start time (anything other than Windows and Linux since 0.9.0; always invalid on macOS).</td>
+              </tr>
+              <tr>
+                <td><code>process_gone</code></td>
+                <td>The process with the <code>pid</code> that wrote the notice is no longer running.</td>
+              </tr>
+              <tr>
+                <td><code>process_mismatch</code></td>
+                <td>The same <code>pid</code> exists, but its start time does not match (the PID was reused by another process).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="minimal-notice" class="doc-step" aria-labelledby="minimal-notice-heading">
+        <h2 id="minimal-notice-heading" class="doc-step-heading">5. The notice holds only the minimum</h2>
+        <p>The notice (<code>&lt;brain_dir&gt;/&lt;conversation ID&gt;/.system_generated/wait_notice.json</code>) is swapped in atomically through a temporary file (<code>.wait_notice.&lt;owner&gt;.tmp</code>), and no directory is created for it. It never holds the sender's text, a <code>title</code>, a <code>topic</code>, a message body, or a file path. On Linux since 0.9.0, it also holds <code>boot_id</code> (a number that changes at every OS start), in addition to the fields in the example below.</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">Structure of wait_notice.json (excerpt)</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-notice-shape"
+              data-copy-name="Structure of wait_notice.json (excerpt)"
+              aria-label="Copy: Structure of wait_notice.json (excerpt)"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-notice-shape">{
+  "version": 1,
+  "target_id": "&lt;conversation ID&gt;",
+  "owner": "&lt;one-time token of 32 hexadecimal digits&gt;",
+  "pid": 12345,
+  "start_time": 133800000000000000,
+  "started_at": "2026-12-31T10:00:00Z",
+  "expires_at": "2026-12-31T10:25:10Z"
+}</code></pre>
+        </div>
+
+        <p>If you also use <code>wait --signal-only</code>, the sender's <code>title</code>, <code>topic</code>, and <code>sender</code> disappear completely from the standard output of <code>wait</code> as well.</p>
+      </section>
+
+      <section id="link-rejection" class="doc-step" aria-labelledby="link-rejection-heading">
+        <h2 id="link-rejection-heading" class="doc-step-heading">6. Refusing symbolic links and reparse points</h2>
+        <p>Both <code>wait</code> and the sending side check, with <code>os.lstat()</code> and similar calls, that no symbolic link or Windows reparse point (such as a junction) lies on the way under <code>brain_dir</code>.</p>
+        <ul class="doc-list">
+          <li><strong>Before writing (<code>announce_waiting</code>)</strong>: if there is a link on the way, it writes nothing and fails with <code>unsafe_path</code>.</li>
+          <li><strong>Before deleting (<code>WaitNoticeHandle.close</code>)</strong>: if the path goes through a link, it returns without touching anything (no <code>unlink</code>).</li>
+          <li><strong>Before reading (<code>check_wait_notice</code>)</strong>: if there is a link on the way, it returns invalid at once (<code>reason: "unsafe_path"</code>).</li>
+        </ul>
+      </section>
+
+      <section id="sandbox-strict" class="doc-step" aria-labelledby="sandbox-strict-heading">
+        <h2 id="sandbox-strict-heading" class="doc-step-heading">7. Sandbox, strict permissions, and what is not confirmed</h2>
+        <ul class="doc-list">
+          <li><strong>We recommend <code>uv tool install wakebit</code> and allowing only <code>command(wakebit)</code></strong>: <code>uvx</code> can run anything, so allowing it is too broad, and <code>uvx</code> inside a sandbox may stop because it cannot open uv's lock file. We recommend installing <code>wakebit</code> beforehand and allowing only <code>"command(wakebit)"</code> (in one test each on real Windows and Linux machines, it ran with 0 permission prompts).</li>
+          <li><strong>A setting that asks every time (<code>strict</code>) does not suit automatic watching (the basic use)</strong>: under <code>strict</code>, a permission prompt appears for each command, and starting with <code>uvx</code> took four approvals. While a prompt is showing, <code>agy</code> does not go on even if a letter arrives (the number of prompts on restart, with <code>strict</code> or in other environments, or over several runs, is not confirmed).</li>
+          <li><strong>Also not confirmed</strong>: checking the notice on Linux systems other than Alpine Linux (not officially supported by <code>agy</code>; root) or as a regular user (on macOS the notice is always invalid); running <code>send</code> from inside a sandbox; quota use over long runs with the default 25 minutes or the maximum 2 hours; a letter that arrives while the model is generating; reopening a conversation, switching to another one, or using a shared server; and instruction files with a name other than <code>AGENTS.md</code>.</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="Previous and next pages">
+        <a class="doc-pager-link" href="messages-and-trust.html">← Previous: Message format and trust</a>
+        <a class="doc-pager-link doc-pager-link--next" href="receiver-rules.html">Next: Rules for the receiver →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="On this page">
+      <nav aria-label="Headings">
+        <p class="toc-title">On this page</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#two-ways">Two ways to wake</a></li>
+          <li><a class="toc-link" href="#sender-decision">What the sender decides</a></li>
+          <li><a class="toc-link" href="#valid-conditions">When a notice is “valid”</a></li>
+          <li><a class="toc-link" href="#invalid-reasons">Reasons for an invalid notice</a></li>
+          <li><a class="toc-link" href="#minimal-notice">The notice holds only the minimum</a></li>
+          <li><a class="toc-link" href="#link-rejection">Refusing symbolic links and reparse points</a></li>
+          <li><a class="toc-link" href="#sandbox-strict">Sandbox, strict, and what is not confirmed</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>This is a translation of the Japanese docs. It has not yet been reviewed by a native speaker. If the two differ, the Japanese version is correct. <a href="../windows-safety.html" hreflang="ja">Japanese version of this page</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

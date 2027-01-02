@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>静态检查 — wakebit_ 文档</title>
+  <meta name="description" content="介绍用 wakebit.testing 进行约定检查和 R2 静态检查的方法。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/static-checks.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/static-checks.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/static-checks.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/static-checks.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../static-checks.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/static-checks.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="static-checks.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html" aria-current="page"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">静态检查</h1>
+      <p class="article-lead"><code>wakebit.testing</code> 通过 AST 静态分析检查“<code>send()</code> 绝不会到达唤醒代码（R2）”。</p>
+
+      <section id="overview" class="doc-step" aria-labelledby="overview-heading">
+        <h2 id="overview-heading" class="doc-step-heading">1. wakebit.testing 保护什么</h2>
+        <p>可以在测试套件中运行静态检查，避免将来重构时误加入从 <code>wakebit.send()</code> 通往 <code>DeliveryAdapter</code> 或 Windows 控制台注入（<code>CONIN$</code>）的代码。</p>
+        <ul class="doc-list">
+          <li><strong>Fail-closed 设计</strong>：一旦检测到 <code>__import__</code>、<code>importlib</code>、<code>import_module</code> 等动态 import，就抛出 <code>AssertionError</code> 并停止。</li>
+          <li><strong>防止部分匹配造成误判</strong>：符号判定以模块分隔符 <code>.</code> 为单位进行比对，也会检测字符串字面量 <code>"CONIN$"</code> 和禁用名称的字面量（docstring 除外）。</li>
+        </ul>
+      </section>
+
+      <section id="shallow-vs-closure" class="doc-step" aria-labelledby="shallow-vs-closure-heading">
+        <h2 id="shallow-vs-closure-heading" class="doc-step-heading">2. 浅层检查与传递闭包检查的区别</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>函数</th>
+                <th>检查范围</th>
+                <th>用途与注意事项</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>assert_send_cannot_reach</code></td>
+                <td>仅检查指定函数／方法（或再导出）<strong>自身的主体</strong></td>
+                <td>用于简单确认适配器特有的禁用符号。不会追踪薄封装（例如 <code>wakebit.send</code> → <code>_default_client.send</code>）的调用目标。</td>
+              </tr>
+              <tr>
+                <td><code>assert_send_closure_cannot_reach</code></td>
+                <td>从 <code>module_path</code> 通过 <code>import</code> 可到达的所有 <code>wakebit.*</code> 模块（含父级 <code>__init__.py</code>）在 import 时执行的部分 ＋ 可到达函数与类初始化方法的整个闭包</td>
+                <td>即使实现主体藏在更深一层也不会遗漏，并返回已检查模块名的 <code>set[str]</code>（有意排除：通过 DI 注入的外部实现，以及接收方的 <code>run_op.run_send</code>）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="default-forbidden" class="doc-step" aria-labelledby="default-forbidden-heading">
+        <h2 id="default-forbidden-heading" class="doc-step-heading">3. 默认禁用符号（DEFAULT_FORBIDDEN_SYMBOLS）</h2>
+        <p>默认的 <code>DEFAULT_FORBIDDEN_SYMBOLS</code> 包含通往控制台注入和适配器唤醒的标识符（如需添加适配器特有的符号，请通过参数 <code>forbidden_symbols</code> 传入）。</p>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">主要禁用符号</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-forbidden-list"
+              data-copy-name="主要禁用符号一览"
+              aria-label="复制：主要禁用符号一览"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-forbidden-list">_adapter, _default_adapter, _win_console, _win_console_ctypes,
+CONIN$, AttachConsole, WriteConsoleInputW, OpenProcess, GetProcessTimes,
+wake, _inject, _find_pid, _find_process_identity,
+find_agy_pid_by_conversation_id, _find_agy_process_by_conversation_id,
+inject_console_input, inject_console_input_verified,
+find_pid_by_lock_path, find_process_by_lock_path</code></pre>
+        </div>
+      </section>
+
+      <section id="run-check" class="doc-step" aria-labelledby="run-check-heading">
+        <h2 id="run-check-heading" class="doc-step-heading">4. 在本地运行 R2 检查</h2>
+        <p>此示例对已安装包的 <code>wakebit/__init__.py</code> 同时运行浅层检查和传递闭包检查（<code>package_root</code> 请传入包含 <code>wakebit/</code> 文件夹的父目录）。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">verify_r2_static.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-r2-static"
+              data-copy-name="verify_r2_static.py 的代码"
+              aria-label="复制：verify_r2_static.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-r2-static">from pathlib import Path
+import wakebit
+from wakebit.testing import (
+    assert_send_cannot_reach,
+    assert_send_closure_cannot_reach,
+)
+
+pkg_dir = Path(wakebit.__file__).resolve().parent
+package_root = pkg_dir.parent
+init_file = pkg_dir / "__init__.py"
+
+assert_send_cannot_reach(init_file, entry_func_name="send")
+checked = assert_send_closure_cannot_reach(
+    init_file,
+    entry_func_name="send",
+    package_root=package_root,
+    extra_roots=[("send", "Wakebit")],
+)
+print("checked count:", len(checked), "includes core.mailbox:", "wakebit.core.mailbox" in checked)</code></pre>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">输出示例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-r2-out"
+              data-copy-name="verify_r2_static.py 的输出示例"
+              aria-label="复制：verify_r2_static.py 的输出示例"
+            >复制</button>
+          </div>
+          <pre class="code-pre"><code id="code-r2-out">checked count: 10 includes core.mailbox: True</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="adapters.html">← 上一页：4 个扩展点与实现规则</a>
+        <a class="doc-pager-link doc-pager-link--next" href="glossary.html">下一页：术语表 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#overview">wakebit.testing 保护什么</a></li>
+          <li><a class="toc-link" href="#shallow-vs-closure">浅层检查与传递闭包检查的区别</a></li>
+          <li><a class="toc-link" href="#default-forbidden">默认禁用符号</a></li>
+          <li><a class="toc-link" href="#run-check">在本地运行 R2 检查</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../static-checks.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

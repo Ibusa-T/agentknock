@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>按问题查找 — wakebit_ 文档</title>
+  <meta name="description" content="根据症状和目的，引导到相关说明与确认步骤。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/troubleshooting.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/troubleshooting.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/troubleshooting.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/troubleshooting.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../troubleshooting.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/troubleshooting.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="troubleshooting.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html" aria-current="page"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">按问题查找</h1>
+      <p class="article-lead">可以根据当前的症状或想了解的内容，前往对应的说明页面。</p>
+
+      <section id="delivery-issues" class="doc-step" aria-labelledby="delivery-issues-heading">
+        <h2 id="delivery-issues-heading" class="doc-step-heading">1. 收不到、唤不醒或停住时</h2>
+        <ul class="doc-ref-list">
+          <li>
+            <a class="doc-ref-link" href="stuck-troubleshooting.html">
+              <div>
+                <span>登记过期、<code>LookupError</code>、想查看 <code>audit.jsonl</code></span>
+                <span class="doc-ref-desc">→ 收不到或停住时</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="doc-ref-link" href="license-scope.html">
+              <div>
+                <span>因管道启动、管理员权限不同、WSL 等导致 <code>agy</code> 无法唤醒</span>
+                <span class="doc-ref-desc">→ 许可证与不支持的范围</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="doc-ref-link" href="install.html">
+              <div>
+                <span>想确认环境依赖、各 OS 的区别、<code>get_native_status()</code></span>
+                <span class="doc-ref-desc">→ 安装与运行环境</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section id="usage-issues" class="doc-step" aria-labelledby="usage-issues-heading">
+        <h2 id="usage-issues-heading" class="doc-step-heading">2. 会话上限、消息与接收方的行为</h2>
+        <ul class="doc-ref-list">
+          <li>
+            <a class="doc-ref-link" href="topics.html">
+              <div>
+                <span>出现 <code>TurnLimitReached</code> / <code>TopicAmbiguous</code>，或想限制往返次数</span>
+                <span class="doc-ref-desc">→ 话题与轮次上限</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="doc-ref-link" href="receiver-rules.html">
+              <div>
+                <span>出现 <code>AliasConflictError</code>，或未读标记不消失（R-M1）</span>
+                <span class="doc-ref-desc">→ 接收方的规则</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="doc-ref-link" href="messages-and-trust.html">
+              <div>
+                <span>消息进入 <code>dead_letter</code>，或想使用发送方过滤（<code>CONINJECT_ALLOWED_SENDERS</code>）</span>
+                <span class="doc-ref-desc">→ 消息格式与信任范围</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section id="design-dev" class="doc-step" aria-labelledby="design-dev-heading">
+        <h2 id="design-dev-heading" class="doc-step-heading">3. 设计、扩展与错误原因</h2>
+        <ul class="doc-ref-list">
+          <li>
+            <a class="doc-ref-link" href="pathsafe.html">
+              <div>
+                <span>出现标识符错误，或符号链接、联接点被拒绝（<code>ValueError</code>）</span>
+                <span class="doc-ref-desc">→ 路径安全检查</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="doc-ref-link" href="adapters.html">
+              <div>
+                <span>想为新的代理编写 <code>DeliveryAdapter</code></span>
+                <span class="doc-ref-desc">→ 4 个扩展点与实现规则</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="doc-ref-link" href="static-checks.html">
+              <div>
+                <span>想把 R2 的 AST 静态检查加入测试</span>
+                <span class="doc-ref-desc">→ 静态检查</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="doc-ref-link" href="watch-wait.html">
+              <div>
+                <span>想了解 <code>watch</code> 与 <code>wait</code>（<code>--announce</code> / <code>--signal-only</code>）的用法和退出码</span>
+                <span class="doc-ref-desc">→ 接收命令 watch 与 wait</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="doc-ref-link" href="windows-safety.html">
+              <div>
+                <span>想查看守候标记无效的原因、符号链接被拒绝、沙盒和 <code>strict</code> 的注意事项</span>
+                <span class="doc-ref-desc">→ 在 Windows 上安全唤醒</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="doc-ref-link" href="state-stop-quarantine.html">
+              <div>
+                <span>想确认 <code>states/</code> 的 8 种状态、<code>control</code> 停止步骤和 <code>quarantine</code></span>
+                <span class="doc-ref-desc">→ 状态、停止与隔离</span>
+              </div>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="features.html">← 上一页：核心功能与可选功能一览</a>
+        <a class="doc-pager-link doc-pager-link--next" href="python-api-mcp.html">下一页：Python API 与 MCP →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#delivery-issues">收不到、唤不醒或停住时</a></li>
+          <li><a class="toc-link" href="#usage-issues">会话上限、消息与接收方</a></li>
+          <li><a class="toc-link" href="#design-dev">设计、扩展与错误原因</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../troubleshooting.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

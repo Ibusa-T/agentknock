@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>核心功能与可选功能一览 — wakebit_ 文档</title>
+  <meta name="description" content="无需额外依赖即可使用的核心功能，以及 extras 和各环境功能的一览。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/features.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/features.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/features.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/features.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../features.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/features.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="features.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html" aria-current="page"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">核心功能与可选功能一览</h1>
+      <p class="article-lead">梳理仅靠标准库即可运行的核心功能，以及 <code>[watch]</code> 和各 OS 唤醒功能的区别。</p>
+
+      <section id="core" class="doc-step" aria-labelledby="core-heading">
+        <h2 id="core-heading" class="doc-step-heading">1. 核心功能（无额外依赖）</h2>
+        <p><code>wakebit</code> 本体仅靠 Python 3.10 及以上的标准库即可运行。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>功能</th>
+                <th>主要模块 / 命令</th>
+                <th>能做的事</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>发送与发现 API</td>
+                <td><code>wakebit</code>（<code>Wakebit</code>, <code>send</code>, <code>list_recipients</code>, <code>register_self</code>, <code>unregister_self</code>, <code>configure_default</code>）</td>
+                <td>发现对象、以原子方式写入 JSON 消息、替换 DI 组成</td>
+              </tr>
+              <tr>
+                <td>话题与轮次上限</td>
+                <td><code>wakebit.topics</code>（<code>TopicMessenger</code>, <code>start</code>, <code>reply</code>, <code>render_injected</code>）</td>
+                <td>带话题树（<code>chain</code>）的收发，达到 <code>DEFAULT_MAX_TURNS = 50</code> 时自动停止</td>
+              </tr>
+              <tr>
+                <td>信箱与隔离</td>
+                <td><code>wakebit.core.mailbox</code>（<code>Mailbox</code>, <code>FileSystemDeadLetterStore</code>）</td>
+                <td>经由临时文件用 <code>os.replace</code> 发布、格式校验、2 级隔离</td>
+              </tr>
+              <tr>
+                <td>登记表、存活确认与路径检查</td>
+                <td><code>wakebit.core.registry</code>, <code>probe</code>, <code>pathsafe</code></td>
+                <td>自行公布（opt-in，R1）、TTL 期限管理、锁确认、防止越出目录</td>
+              </tr>
+              <tr>
+                <td>等待通知（后备方式）</td>
+                <td><code>PollingNotifier</code>, <code>create_notifier</code></td>
+                <td>未安装 <code>watchdog</code> 时，用标准库定期扫描目录</td>
+              </tr>
+              <tr>
+                <td>CLI</td>
+                <td><code>wakebit --version</code>, <code>wakebit op</code>, <code>wakebit watch</code>, <code>wakebit wait</code>, <code>wakebit launch agy</code></td>
+                <td>版本确认（从 0.9.0 开始）、单次操作、常驻监视、等待未读、Linux 用 tmux 启动</td>
+              </tr>
+              <tr>
+                <td>MCP 服务器（stdio）</td>
+                <td><code>python -m wakebit.mcp_server</code></td>
+                <td>提供 <code>send</code> / <code>list_recipients</code> / <code>register_self</code> / <code>unregister_self</code> 共 4 个工具</td>
+              </tr>
+              <tr>
+                <td>通用适配器与静态检查</td>
+                <td><code>CallbackDeliveryAdapter</code>, <code>OutboxDeliveryAdapter</code>, <code>ClaudeSessionLivenessProbe</code>, <code>wakebit.testing</code></td>
+                <td>Python 回调、面向 Claude Code 的 Outbox 桥接、R2 静态约定检查</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="optional" class="doc-step" aria-labelledby="optional-heading">
+        <h2 id="optional-heading" class="doc-step-heading">2. 可选功能与各环境的功能</h2>
+        <p>这部分请按用途和 OS 选用。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>项目</th>
+                <th>安装方法 / 条件</th>
+                <th>行为</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>WatchdogNotifier</code></td>
+                <td><code>wakebit[watch]</code>（<code>watchdog&gt;=4.0.0</code>）</td>
+                <td>利用 OS 的文件系统事件实现低延迟检测。未安装时自动回退到 <code>PollingNotifier</code></td>
+              </tr>
+              <tr>
+                <td><code>win32</code> extra</td>
+                <td><code>wakebit[win32]</code></td>
+                <td>在 <code>pyproject.toml</code> 中为空（<code>[]</code>）。不会安装额外的包</td>
+              </tr>
+              <tr>
+                <td><code>AgyDeliveryAdapter</code> / <code>AgyLockLivenessProbe</code></td>
+                <td>仅 Windows（标准库 <code>ctypes</code>）</td>
+                <td>通过 <code>OpenProcess</code> 固定＋<code>AttachConsole</code>＋<code>WriteConsoleInputW</code> 在无焦点状态下唤醒。在 Windows 以外不会加载</td>
+              </tr>
+              <tr>
+                <td>Linux <code>tmux</code> 唤醒适配器 / <code>wakebit launch agy</code></td>
+                <td>Linux（需另行安装 <code>tmux</code>，从 0.9.0 开始）</td>
+                <td>仅当输入框为空时唤醒用 <code>wakebit launch agy</code> 启动的 <code>agy</code>。仅在 Alpine Linux（非官方支持、root、tmux 3.3a）上确认过</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="boundaries" class="doc-step" aria-labelledby="boundaries-heading">
+        <h2 id="boundaries-heading" class="doc-step-heading">3. 不能做的事（不在支持范围内）</h2>
+        <ul class="doc-list">
+          <li><strong>确认发送方身份</strong>：没有加密签名，<code>sender</code> 字段由发送方自己申报。</li>
+          <li><strong>通过画面唤醒 <code>agy</code> 以外的对象</strong>：没有向 Claude Code 画面输入按键来唤醒的功能（只能用 <code>OutboxDeliveryAdapter</code> 进行文件桥接，或用 <code>wakebit wait</code> 自行等待）。</li>
+          <li><strong>在 macOS 或未确认的环境中唤醒 <code>agy</code></strong>：面向 Windows 的 <code>_win_console_ctypes</code> 无法在其他 OS 上运行。在 Linux 上可以经由 <code>tmux</code> 唤醒，但只在 Alpine Linux（非官方支持、root、tmux 3.3a）上确认过；macOS、官方支持的 Linux、普通用户和长时间运行尚未确认。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="install.html">← 上一页：安装与运行环境</a>
+        <a class="doc-pager-link doc-pager-link--next" href="troubleshooting.html">下一页：按问题查找 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#core">核心功能</a></li>
+          <li><a class="toc-link" href="#optional">可选功能与各环境</a></li>
+          <li><a class="toc-link" href="#boundaries">不能做的事</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../features.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

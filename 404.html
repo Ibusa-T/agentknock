@@ -43,13 +43,33 @@
   <header class="mono">wakebit<span aria-hidden="true">_</span></header>
   <main>
     <p class="code mono">404</p>
-    <h1>このページは見つかりません</h1>
-    <p>アドレスが間違っているか、ページの名前が変わっています。下のリンクから探してください。</p>
+    <h1 id="title">このページは見つかりません</h1>
+    <p id="lead">アドレスが間違っているか、ページの名前が変わっています。下のリンクから探してください。</p>
     <div class="meanwhile">
       <a href="/wakebit/">トップ</a>
       <a href="/wakebit/getting-started.html">はじめに</a>
       <a href="/wakebit/troubleshooting.html">困りごとから引く</a>
     </div>
   </main>
+  <script>
+    /* A missing address below en/ or zh/ gets that language, and links to its pages. */
+    (function () {
+      var TEXTS = {
+        en: ["en", "Page not found — wakebit_", "This page was not found", "The address is wrong, or the page has a new name. Look for it from the links below.", "Top page", "Getting started", "Find help by problem"],
+        zh: ["zh-CN", "找不到页面 — wakebit_", "找不到此页面", "地址有误，或页面名称已更改。请从下面的链接查找。", "首页", "快速开始", "按问题查找"]
+      };
+      var folder = (/^\/wakebit\/(en|zh)(\/|$)/.exec(window.location.pathname) || [])[1];
+      var text = TEXTS[folder];
+      if (!text) return;
+      document.documentElement.lang = text[0];
+      document.title = text[1];
+      document.getElementById("title").textContent = text[2];
+      document.getElementById("lead").textContent = text[3];
+      document.querySelectorAll(".meanwhile a").forEach(function (link, i) {
+        link.textContent = text[4 + i];
+        link.setAttribute("href", link.getAttribute("href").replace("/wakebit/", "/wakebit/" + folder + "/"));
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receiving with watch and wait — wakebit_ docs</title>
+  <meta name="description" content="watch, which runs in the background and wakes, and wait, which waits once and only reads (--announce / --signal-only).">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/watch-wait.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/watch-wait.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/watch-wait.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/watch-wait.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="Global navigation">
+        <a href="getting-started.html">Docs</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="Choose a language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../watch-wait.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="watch-wait.html" lang="en" hreflang="en" aria-current="true">English</a></li>
+            <li><a href="../zh/watch-wait.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light mode">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>Contents</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>On this page</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="Docs contents">
+      <nav aria-label="Page list">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">Start here</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>Getting started</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>Installation and requirements</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>Core and optional features</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>Find help by problem</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Using wakebit</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API and MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>Topics and turn limits</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html" aria-current="page"><span>Receiving with watch and wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>Examples</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>When nothing arrives or it stops</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">How it works and what to trust</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>Wake, not command</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>Message format and trust</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Safe waking on Windows</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>Rules for the receiver</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>Path safety checks</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>State, stop, and quarantine</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Building adapters</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>Four extension points and their rules</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>Static checks</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Reference</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>Glossary</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>License and out of scope</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ More below</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Receiving with watch and wait</h1>
+      <p class="article-lead">How to use <code>watch</code>, which runs in the background and wakes, and <code>wait</code>, which waits once and only reads (<code>--announce</code> / <code>--signal-only</code>).</p>
+
+      <section id="diff" class="doc-step" aria-labelledby="diff-heading">
+        <h2 id="diff-heading" class="doc-step-heading">1. How watch and wait differ</h2>
+        <p><code>wakebit</code> has two subcommands for receiving, each with a different role.</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>Role and behavior</th>
+                <th>Effect on the mailbox</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>wakebit watch</code></td>
+                <td>Watches an inbox as a background daemon and wakes the other side with <code>DeliveryAdapter.wake()</code> when mail arrives (<code>--adapter</code> is <code>agy</code> by default).</td>
+                <td>Consumes the marker according to the adapter's contract (<code>consumes_marker_on_wake</code>), and records to <code>audit.jsonl</code>.</td>
+              </tr>
+              <tr>
+                <td><code>wakebit wait</code></td>
+                <td>Waits once, only reading, until unread mail arrives, then returns the result to standard output as one line of JSON and ends.</td>
+                <td>Changes nothing in the inbox, markers, or <code>read.json</code> (only with <code>--announce</code>, it manages a wait notice that disappears when it ends).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">Main options of watch</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-watch-help"
+              data-copy-name="Example of running watch (excerpt)"
+              aria-label="Copy: Example of running watch (excerpt)"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-watch-help"># Start a background watcher (add --once to wake once and stop)
+wakebit watch --target &lt;alias or conversation ID&gt; --adapter agy --notifier auto --poll-interval 0.5</code></pre>
+        </div>
+      </section>
+
+      <section id="wait-options" class="doc-step" aria-labelledby="wait-options-heading">
+        <h2 id="wait-options-heading" class="doc-step-heading">2. Options of wait, with --announce / --signal-only</h2>
+        <aside class="callout-warning" aria-labelledby="wait-no-autostart-title">
+          <p id="wait-no-autostart-title" class="callout-title">wait does not start on its own</p>
+          <p class="callout-body">wait does not start on its own. Installing wakebit does not make agy wait for letters. It starts only when you ask agy to, or when you have written it in the instruction file that agy reads first. While waiting, agy runs once at every timeout and uses a little of your quota.</p>
+        </aside>
+        <p><code>wakebit wait</code> takes <code>--target</code> (required) and checks for unread mail every 2 seconds by default (<code>--interval 2.0</code>).</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Option</th>
+                <th>Default / range</th>
+                <th>Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>--target</code> / <code>-t</code></td>
+                <td>Required</td>
+                <td>The conversation ID (UUID) to watch, or an alias in the registry.</td>
+              </tr>
+              <tr>
+                <td><code>--mailbox</code> / <code>-m</code></td>
+                <td><code>~/.gemini/antigravity-cli/brain</code></td>
+                <td>The root directory of the mailbox.</td>
+              </tr>
+              <tr>
+                <td><code>--timeout</code></td>
+                <td>Default <code>1500</code> seconds (25 minutes) / at most <code>7200</code> seconds (2 hours)</td>
+                <td>With 0 or less, or more than 7200 seconds, it ends with exit code <code>2</code> without leaving a wait notice.</td>
+              </tr>
+              <tr>
+                <td><code>--interval</code></td>
+                <td>Default <code>2.0</code> seconds (more than 0)</td>
+                <td>How often to check for unread mail (seconds).</td>
+              </tr>
+              <tr>
+                <td><code>--ignore</code></td>
+                <td>None (can be given more than once)</td>
+                <td>Message IDs to ignore while waiting.</td>
+              </tr>
+              <tr>
+                <td><code>--announce</code></td>
+                <td>Off by default</td>
+                <td>Leaves a small “watching” notice (<code>wait_notice.json</code>) only while it waits, so that senders do not type into the screen.</td>
+              </tr>
+              <tr>
+                <td><code>--signal-only</code></td>
+                <td>Off by default</td>
+                <td>Reduces each item of <code>unread</code> to <code>message_id</code> (and the integer <code>turn</code>), and leaves out <code>title</code>, <code>topic</code>, <code>sender</code>, and <code>untrusted_fields</code>. A result with mail gets <code>"signal_only": true</code> (a timeout or an error does not).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-warning" aria-labelledby="wait-title-warning">
+          <p id="wait-title-warning" class="callout-title">A caution about <code>title</code></p>
+          <p class="callout-body">The <code>title</code> that a plain <code>wait</code> prints is display text written by the sender. Do not treat it as a command. If you do not want any text chosen by the sender in the output, add <code>--signal-only</code> (it can be freely combined with <code>--announce</code>).</p>
+        </aside>
+      </section>
+
+      <section id="exit-codes" class="doc-step" aria-labelledby="exit-codes-heading">
+        <h2 id="exit-codes-heading" class="doc-step-heading">3. Exit codes and example output</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Exit code</th>
+                <th>Meaning</th>
+                <th>Where the output goes, and its form</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>0</code></td>
+                <td>There is unread mail (<code>"result": "mail"</code>)</td>
+                <td>One line of JSON on standard output.</td>
+              </tr>
+              <tr>
+                <td><code>10</code></td>
+                <td>Timed out with no unread mail (<code>"result": "timeout"</code>)</td>
+                <td>One line of JSON on standard output.</td>
+              </tr>
+              <tr>
+                <td><code>2</code></td>
+                <td>Wrong usage</td>
+                <td>Errors that <code>wait</code> itself detects, such as <code>--timeout</code> out of range, give one line of JSON on standard output (<code>WaitUsageError</code>). Command syntax errors, such as a missing <code>--target</code>, give plain text on standard error.</td>
+              </tr>
+              <tr>
+                <td><code>1</code></td>
+                <td>Any other error</td>
+                <td>One line of JSON on standard output (<code>ValueError</code> / <code>OSError</code> and so on).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">Example output of wait (excerpt)</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-wait-outputs"
+              data-copy-name="Example output of wait (excerpt)"
+              aria-label="Copy: Example output of wait (excerpt)"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-wait-outputs"># 1. No option (same form as 0.7.0)
+{"ok": true, "action": "wait", "result": "mail", "unread": [{"message_id": "&lt;id&gt;", "sender": "alice", "topic": "abcd1234", "turn": 2, "title": "[sender-supplied] check"}], "truncated": false, "waited_sec": 1.2, "untrusted_fields": ["title"]}
+
+# 2. With --signal-only (no text from the sender)
+{"ok": true, "action": "wait", "result": "mail", "unread": [{"message_id": "&lt;id&gt;", "turn": 2}], "truncated": false, "waited_sec": 1.2, "signal_only": true}
+
+# 3. Timeout (exit code 10; no signal_only)
+{"ok": true, "action": "wait", "result": "timeout", "unread": [], "truncated": false, "waited_sec": 60.0}</code></pre>
+        </div>
+      </section>
+
+      <section id="before-start" class="doc-step" aria-labelledby="before-start-heading">
+        <h2 id="before-start-heading" class="doc-step-heading">4. Clear old unread mail first, and how to go on</h2>
+
+        <aside class="callout-info" aria-labelledby="wait-clean-inbox-title">
+          <p id="wait-clean-inbox-title" class="callout-title">Clear old unread mail before you start</p>
+          <p class="callout-body">If unread letters are left in the inbox, <code>wait</code> ends at once without waiting (exit code 0). Clear them before you start, and before each new <code>wait</code> (<code>agy</code> marks them as read automatically; where that does not happen, mark them with <code>ack</code>).</p>
+        </aside>
+
+        <h3 class="doc-sub-heading">Basic use (set up to move on without a person in between)</h3>
+        <p>wait does not start on its own. wakebit never rewrites your settings or instruction files. To start, add the following settings yourself (you also choose the permissions yourself, after reading what will run).</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>Install</strong>: install the command with <code>uv tool install wakebit</code>, then add the wakebit skill to <code>agy</code>.</li>
+          <li><strong>Register</strong>: have <code>agy</code> register in the <code>wakebit</code> registry under its own name.</li>
+          <li><strong>Start watching automatically (write it in <code>AGENTS.md</code>)</strong>: write the following block in <code>AGENTS.md</code> in the working folder, and after its first reply <code>agy</code> starts a background <code>wait</code> on its own (<code>--timeout 7200</code>, the maximum of 2 hours, reduces needless wakes).</li>
+          <li><strong>Allow only <code>wakebit</code></strong>: add <code>"command(wakebit)"</code> to <code>permissions.allow</code> in <code>~/.gemini/antigravity-cli/settings.json</code> (no need to allow <code>uvx</code>).</li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">Watching block for AGENTS.md</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-wait-agents-block"
+              data-copy-name="Watching block for AGENTS.md"
+              aria-label="Copy: Watching block for AGENTS.md"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-wait-agents-block">## wakebit: watching for letters
+After your first reply, run this in the background: wakebit wait --announce --signal-only --timeout 7200 --target &lt;value of the environment variable ANTIGRAVITY_CONVERSATION_ID&gt;
+- When it ends and there is a letter (result is mail), read the inbox and reply. Then always run the same command in the background again.
+- If it timed out (no letter; exit code 10; not a fault even if the screen shows "failed"), do not write a reply (a single "." at most). Just run the same command again.
+- When there is no letter, do not stop other work before running it again.
+- Run replies and other wakebit operations with wakebit op, without uvx.
+- If the user says "stop watching", do not run it again.</code></pre>
+        </div>
+
+        <p>In PowerShell, <code>"$ANTIGRAVITY_CONVERSATION_ID"</code> comes out empty as the value of <code>--target</code>, so describe it in words as above (on a real Windows machine, <code>agy</code> worked out the value and ran it).</p>
+
+        <p><strong>Confirmed</strong>: with <code>agy</code> 1.6.7 on Windows and Linux (Alpine + glibc, not officially supported; root), <code>wakebit</code> 0.9.0, only <code>wakebit</code> allowed, and the Japanese version of the block, it replied to letter after letter and went back to watching every time without being asked. No <code>agy</code> permission prompt appeared (1 to a few runs per environment). Long runs are not confirmed yet (we also confirmed that without <code>AGENTS.md</code>, watching had not started on Windows after 190 seconds).</p>
+
+        <h3 class="doc-sub-heading">If you want to be more cautious</h3>
+        <p>This is how to use it without automatic watching or permissions given in advance. Do not add anything to <code>AGENTS.md</code> or <code>permissions.allow</code>; ask for <code>wait</code> or an inbox check on the screen only when you need it, and approve each command there (while you are away, it stops at the permission prompt). For the setup with Claude Code, see <a href="getting-started.html#claude-code">Getting started (when the other side is Claude Code)</a>.</p>
+
+        <h3 class="doc-sub-heading">When notices collide or fail, and how to stop</h3>
+        <ul class="doc-list">
+          <li><strong>Two <code>wait</code> commands in the same conversation</strong>: the notice written later wins. On ending, each one deletes the notice only if its one-time number (<code>owner</code>) is its own, so the earlier <code>wait</code> does not delete the later notice.</li>
+          <li><strong>When the notice cannot be written</strong>: even if it cannot be written (for example, the conversation folder is missing), <code>wait</code> keeps waiting and prints one line, <code>Warning: wait notice not written (&lt;reason&gt;)</code>, on standard error.</li>
+          <li><strong>Stopping</strong>: ask it to “stop watching”, stop the background command, or close the conversation (if only the notice remains, for example after a forced stop, the sender finds that the PID and start time do not match and treats it as invalid).</li>
+        </ul>
+      </section>
+
+      <section id="unverified" class="doc-step" aria-labelledby="unverified-heading">
+        <h2 id="unverified-heading" class="doc-step-heading">5. Not confirmed yet</h2>
+        <ul class="doc-list">
+          <li><strong>macOS (not supported), and Linux systems not confirmed yet</strong>: the start-time check of the wait notice (<code>wait --announce</code>) works on Windows and, since 0.9.0, on Linux. macOS is not supported (the notice is always invalid). On Linux, we tested the wait notice, <code>wakebit launch agy</code> (needs <code>tmux</code>), and automatic watching on real machines only with Alpine Linux (not officially supported by <code>agy</code>; root user) and <code>agy</code> 1.6.7. Regular users and officially supported Linux such as Ubuntu are not confirmed (with <code>agy</code> 1.3.3, if an unread letter was already there, it did not notice when the background <code>wait</code> ended).</li>
+          <li><strong>When the sender is inside a sandbox</strong>: in the environment we tried, the notice could not be read and writing gave <code>Permission denied</code>, so we expect no double wake. We have not run <code>send</code> itself from inside a sandbox.</li>
+          <li><strong>Long runs and quota</strong>: we have not measured how much quota a long run with the default 25 minutes really uses.</li>
+          <li><strong>Running again under <code>strict</code></strong>: we have not confirmed how many times it asks for permission at each restart.</li>
+          <li><strong>Interruptions during generation, and switching conversations</strong>: not confirmed for a letter that arrives while the model is writing, after reopening a conversation, after switching to another conversation in one screen, or with a shared server (each situation was tested on real machines 1 to 3 times).</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="Previous and next pages">
+        <a class="doc-pager-link" href="topics.html">← Previous: Topics and turn limits</a>
+        <a class="doc-pager-link doc-pager-link--next" href="examples.html">Next: Examples →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="On this page">
+      <nav aria-label="Headings">
+        <p class="toc-title">On this page</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#diff">How watch and wait differ</a></li>
+          <li><a class="toc-link" href="#wait-options">Options of wait, with --announce / --signal-only</a></li>
+          <li><a class="toc-link" href="#exit-codes">Exit codes and example output</a></li>
+          <li><a class="toc-link" href="#before-start">Clear old unread mail before you start</a></li>
+          <li><a class="toc-link" href="#unverified">Not confirmed yet</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>This is a translation of the Japanese docs. It has not yet been reviewed by a native speaker. If the two differ, the Japanese version is correct. <a href="../watch-wait.html" hreflang="ja">Japanese version of this page</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

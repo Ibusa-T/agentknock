@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python API 与 MCP — wakebit_ 文档</title>
+  <meta name="description" content="说明 Python API、Wakebit 客户端和 MCP 服务器的用法。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/python-api-mcp.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/python-api-mcp.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/python-api-mcp.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/python-api-mcp.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../python-api-mcp.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/python-api-mcp.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="python-api-mcp.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html" aria-current="page"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Python API 与 MCP</h1>
+      <p class="article-lead">说明从 Python 代码调用的公开 API，以及 MCP（stdio）服务器的 4 个工具。</p>
+
+      <section id="api-overview" class="doc-step" aria-labelledby="api-overview-heading">
+        <h2 id="api-overview-heading" class="doc-step-heading">1. 公开 API 的 2 种用法</h2>
+        <p><code>wakebit</code> 包的公开接口（<code>wakebit.__all__</code>）精简为 6 个符号。</p>
+        <ul class="doc-list">
+          <li><strong>顶层函数（默认实例）</strong>：<code>register_self</code>、<code>list_recipients</code>、<code>send</code>、<code>unregister_self</code>、<code>configure_default</code>。适合快速试用，或在进程内使用共同设置。</li>
+          <li><strong>DI 类 <code>Wakebit</code></strong>：可以分别替换 <code>Mailbox</code> / <code>AliasRegistry</code> / <code>LivenessProbe</code>。用于测试、临时目录隔离，或在独立实例中使用话题功能（<code>wb.start</code> / <code>wb.reply</code>）。</li>
+        </ul>
+        <p>如果想划分话题并设置轮次上限，请使用 <code>Wakebit.start()</code> / <code>Wakebit.reply()</code>，或 <code>wakebit.topics</code> 的 <code>start()</code> / <code>reply()</code>。</p>
+      </section>
+
+      <section id="api-reference" class="doc-step" aria-labelledby="api-reference-heading">
+        <h2 id="api-reference-heading" class="doc-step-heading">2. 主要函数与方法一览</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>作用与主要参数</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>register_self(alias, target_id, *, role="", capabilities=None, ttl_sec=86400.0, replace_from=None)</code></td>
+                <td>在登记表中登记别名（opt-in，R1）。如果其他 ID 正持有该别名，则为 <code>AliasConflictError</code>。仅在明确接管时，才把对方的 ID 传给 <code>replace_from</code>。</td>
+              </tr>
+              <tr>
+                <td><code>list_recipients()</code></td>
+                <td>返回格式有效、未过期且 <code>probe.is_alive()</code> 为真的对象列表（<code>alias</code>、<code>role</code>、<code>capabilities</code>）。不返回原始 <code>target_id</code>。</td>
+              </tr>
+              <tr>
+                <td><code>send(recipient, content, *, sender)</code></td>
+                <td>解析 <code>recipient</code>（alias），并以原子方式写入 JSON 和未读标记。返回值为 <code>message_id</code>。在静态和类型层面都不会到达唤醒处理（R2）。</td>
+              </tr>
+              <tr>
+                <td><code>Wakebit.start(recipient, content, *, sender, max_turns=50)</code></td>
+                <td>开始新话题（<code>turn=0</code>）。</td>
+              </tr>
+              <tr>
+                <td><code>Wakebit.reply(recipient, content, *, sender, topic=None, in_reply_to=None)</code></td>
+                <td>回复已有话题（<code>turn = parent.turn + 1</code>）。超过上限时为 <code>TurnLimitReached</code>。</td>
+              </tr>
+              <tr>
+                <td><code>unregister_self(alias)</code></td>
+                <td>Kill switch。从登记表中删除别名，停止之后的解析与接收。</td>
+              </tr>
+              <tr>
+                <td><code>configure_default(*, mailbox=None, registry=None, probe=None, short_generator=None, clock=None)</code></td>
+                <td>替换顶层便捷函数所使用的默认 <code>Wakebit</code> 和默认 <code>TopicMessenger</code>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="mcp-server" class="doc-step" aria-labelledby="mcp-server-heading">
+        <h2 id="mcp-server-heading" class="doc-step-heading">3. MCP 服务器（stdio）与 4 个工具</h2>
+        <p>为了供外部 MCP 客户端使用，内置了仅靠标准库运行的 JSON-RPC 2.0（stdio）服务器 <code>wakebit.mcp_server</code>。</p>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="MCP 服务器启动命令">
+          <div class="tablist" role="tablist" aria-label="包管理工具" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-mcp-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-mcp-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-mcp-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-mcp-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-mcp-uv" role="tabpanel" aria-labelledby="tab-mcp-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-mcp-uv">uv run python -m wakebit.mcp_server</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-mcp-uv"
+                  data-copy-name="uv MCP 服务器启动命令"
+                  aria-label="复制：uv MCP 服务器启动命令"
+                >复制</button>
+              </div>
+            </div>
+            <div id="panel-mcp-pip" role="tabpanel" aria-labelledby="tab-mcp-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-mcp-pip">python -m wakebit.mcp_server</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-mcp-pip"
+                  data-copy-name="pip MCP 服务器启动命令"
+                  aria-label="复制：pip MCP 服务器启动命令"
+                >复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>MCP 工具名</th>
+                <th>必填 / 可选参数（<code>additionalProperties: False</code>）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>register_self</code></td>
+                <td>必填：<code>alias</code>（<code>ALIAS_PATTERN</code>）、<code>target_id</code>（UUID）、<code>role</code>。可选：<code>ttl_sec</code>（1 以上）、<code>replace_from</code></td>
+              </tr>
+              <tr>
+                <td><code>list_recipients</code></td>
+                <td>无参数（只允许 <code>{}</code>）</td>
+              </tr>
+              <tr>
+                <td><code>send</code></td>
+                <td>必填：<code>recipient</code>（<code>ALIAS_PATTERN</code> 且不能是 UUID）、<code>content</code>（1 个字符以上）、<code>sender</code>（<code>ALIAS_PATTERN</code>）</td>
+              </tr>
+              <tr>
+                <td><code>unregister_self</code></td>
+                <td>必填：<code>alias</code>（<code>ALIAS_PATTERN</code>）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="mcp-strict-note">
+          <p id="mcp-strict-note" class="callout-title">严格的模式与未包含的工具</p>
+          <p class="callout-body">所有工具均为 <code>additionalProperties: False</code>，传入未定义的键会产生 <code>ValueError</code>（<code>register_self</code> 的别名冲突为 <code>isError: True</code> + <code>error_type: "alias_conflict"</code>）。带话题的发送（<code>start</code> / <code>reply</code>）不包含在 MCP 中，请使用 Python API 或 <code>wakebit op</code>。</p>
+        </aside>
+      </section>
+
+      <section id="try-api" class="doc-step" aria-labelledby="try-api-heading">
+        <h2 id="try-api-heading" class="doc-step-heading">4. 在隔离环境中试用（DI 与 MCP 分发器）</h2>
+        <p>此示例在临时目录中运行 <code>Wakebit</code> 和 <code>dispatch_mcp_tool</code>，确认登记、列表、发送、拒绝模式外的键以及取消登记。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">api_mcp_demo.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-api-mcp-demo"
+              data-copy-name="api_mcp_demo.py 的代码"
+              aria-label="复制：api_mcp_demo.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-api-mcp-demo">import tempfile
+from pathlib import Path
+
+from wakebit import Wakebit, configure_default
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import FileSystemAliasRegistry
+from wakebit.mcp_server import dispatch_mcp_tool
+
+TARGET_UUID = "00000000-0000-4000-8000-000000000001"
+
+with tempfile.TemporaryDirectory(prefix="wakebit-api-") as tmp:
+    base = Path(tmp)
+    mb = Mailbox(root_dir=base / "brain")
+    reg = FileSystemAliasRegistry(registry_dir=base / "registry")
+
+    # 1. 在隔离目录中使用 DI 客户端
+    client = Wakebit(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    client.register_self("worker", TARGET_UUID, role="reviewer", ttl_sec=3600.0)
+    recs = client.list_recipients()
+    print("DI recipients:", [r["alias"] for r in recs])
+
+    # 2. 把 MCP 分发器切换到相同的隔离设置并试用
+    configure_default(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    res = dispatch_mcp_tool(
+        "send",
+        {"recipient": "worker", "content": "Review PR #1", "sender": "orchestrator"},
+    )
+    print("MCP send ok:", bool(res["message_id"]))
+
+    try:
+        dispatch_mcp_tool(
+            "send",
+            {"recipient": "worker", "content": "hi", "sender": "orchestrator", "locale": "ja"},
+        )
+    except ValueError as exc:
+        print("extra key rejected:", type(exc).__name__)
+
+    unreg = dispatch_mcp_tool("unregister_self", {"alias": "worker"})
+    print("unregistered:", unreg["unregistered"])</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="api_mcp_demo.py 的运行命令">
+          <div class="tablist" role="tablist" aria-label="包管理工具" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-api-run-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-api-run-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-api-run-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-api-run-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-api-run-uv" role="tabpanel" aria-labelledby="tab-api-run-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-api-run-uv">uv run python api_mcp_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-api-run-uv"
+                  data-copy-name="api_mcp_demo.py 运行命令（uv）"
+                  aria-label="复制：api_mcp_demo.py 运行命令（uv）"
+                >复制</button>
+              </div>
+            </div>
+            <div id="panel-api-run-pip" role="tabpanel" aria-labelledby="tab-api-run-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-api-run-pip">python api_mcp_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-api-run-pip"
+                  data-copy-name="api_mcp_demo.py 运行命令（pip）"
+                  aria-label="复制：api_mcp_demo.py 运行命令（pip）"
+                >复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">输出示例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-api-out"
+              data-copy-name="api_mcp_demo.py 的输出示例"
+              aria-label="复制：api_mcp_demo.py 的输出示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-api-out">DI recipients: ['worker']
+MCP send ok: True
+extra key rejected: ValueError
+unregistered: True</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="troubleshooting.html">← 上一页：按问题查找</a>
+        <a class="doc-pager-link doc-pager-link--next" href="topics.html">下一页：话题与轮次上限 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#api-overview">公开 API 的用法</a></li>
+          <li><a class="toc-link" href="#api-reference">主要函数与方法一览</a></li>
+          <li><a class="toc-link" href="#mcp-server">MCP 服务器与 4 个工具</a></li>
+          <li><a class="toc-link" href="#try-api">在隔离环境中试用</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../python-api-mcp.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

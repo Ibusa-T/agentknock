@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-blink="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wakebit_ — 用一声铃，唤醒正在运行的代理</title>
+  <meta name="description" content="信件送进对方的信箱。不抢占画面，只响一声提示。无需有人居中，AI 之间的往来也能继续的开源传输层。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../index.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/index.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="index.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+<main id="main-content">
+    <section class="hero-section" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-heading" class="hero-title">
+            <span class="hero-title-line">用一声铃，</span>
+            <span class="hero-title-line">唤醒正在运行的代理<span class="cursor-block is-blinking" aria-hidden="true"></span></span>
+          </h1>
+          <p class="hero-lead">无需有人居中，AI 之间的往来也能继续。信件送进对方的信箱。不抢占画面，只响一声提示。</p>
+
+          <div class="btn-row">
+            <a class="btn btn-primary" href="getting-started.html">查看入门方法</a>
+            <a class="btn btn-ghost" href="#flow">了解工作原理</a>
+          </div>
+
+          <div class="pkg-switcher" aria-label="安装命令">
+            <div class="tablist" role="tablist" aria-label="包管理工具" data-sync-group="pkg">
+              <button
+                type="button"
+                class="tab-btn"
+                id="tab-top-uv"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-top-uv"
+                data-pkg="uv"
+                tabindex="0"
+              >uv</button>
+              <button
+                type="button"
+                class="tab-btn"
+                id="tab-top-pip"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-top-pip"
+                data-pkg="pip"
+                tabindex="-1"
+              >pip</button>
+            </div>
+
+            <div class="pkg-panels">
+              <div id="panel-top-uv" role="tabpanel" aria-labelledby="tab-top-uv" data-pkg-panel="uv">
+                <p class="nojs-label">uv</p>
+                <div class="install-box">
+                  <code id="code-top-uv">uv add wakebit</code>
+                  <button
+                    type="button"
+                    class="copy-btn"
+                    data-copy-target="code-top-uv"
+                    data-copy-name="uv 安装命令"
+                    aria-label="复制：uv 安装命令"
+                  >复制</button>
+                </div>
+              </div>
+
+              <div id="panel-top-pip" role="tabpanel" aria-labelledby="tab-top-pip" data-pkg-panel="pip">
+                <p class="nojs-label">pip</p>
+                <div class="install-box">
+                  <code id="code-top-pip">pip install wakebit</code>
+                  <button
+                    type="button"
+                    class="copy-btn"
+                    data-copy-target="code-top-pip"
+                    data-copy-name="pip 安装命令"
+                    aria-label="复制：pip 安装命令"
+                  >复制</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="install-note">Python 3.10 及以上。无额外依赖。</p>
+          </div>
+        </div>
+
+        <div class="hero-diagram-wrap">
+          <figure class="hero-diagram" aria-label="发送方与接收方相互分离的示意图">
+            <div class="diagram-card">
+              <p class="diagram-label">发送方</p>
+              <pre class="diagram-code"><code>wakebit.send("reviewer", ...)</code></pre>
+            </div>
+
+            <div class="diagram-connector" aria-hidden="true">
+              <svg viewBox="0 0 100 52" preserveAspectRatio="none">
+                <path d="M12 0V26H88V52" />
+              </svg>
+              <span class="diagram-cue-tag">信号</span>
+            </div>
+
+            <div class="diagram-card diagram-card--receiver">
+              <p class="diagram-label">接收方</p>
+              <div class="diagram-prompt" aria-hidden="true">
+                <span>&gt;</span>
+                <span class="cursor-terminal is-blinking"></span>
+              </div>
+            </div>
+          </figure>
+
+          <div class="blink-controls">
+            <span id="blink-status" class="blink-status">光标每 1.1 秒闪烁一次</span>
+            <button
+              type="button"
+              class="blink-toggle"
+              data-blink-toggle
+            >停止闪烁</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container"><hr class="section-rule"></div>
+
+    <section class="page-section" id="flow" aria-labelledby="flow-heading">
+      <div class="container">
+        <h2 id="flow-heading" class="section-heading">送达流程</h2>
+        <ol class="flow-grid">
+          <li class="flow-step">
+            <div class="flow-track" aria-hidden="true">
+              <span class="flow-node"></span>
+              <span class="flow-line"></span>
+            </div>
+            <p class="flow-num">1</p>
+            <h3 class="flow-title">登记</h3>
+            <p class="flow-desc">接收方公布自己的名字。</p>
+          </li>
+          <li class="flow-step">
+            <div class="flow-track" aria-hidden="true">
+              <span class="flow-node"></span>
+              <span class="flow-line flow-line--accent"></span>
+            </div>
+            <p class="flow-num">2</p>
+            <h3 class="flow-title">投递信件</h3>
+            <p class="flow-desc">发送方把信件放进对方的信箱。</p>
+          </li>
+          <li class="flow-step flow-step--accent">
+            <div class="flow-track" aria-hidden="true">
+              <span class="flow-node flow-node--active"></span>
+            </div>
+            <p class="flow-num">3</p>
+            <h3 class="flow-title">铃声响起</h3>
+            <p class="flow-desc">对方醒来，自己读信。</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <div class="container"><hr class="section-rule"></div>
+
+    <section class="page-section" aria-labelledby="principle-heading">
+      <div class="container">
+        <h2 id="principle-heading" class="statement-title"><span class="statement-line">响起的只是信号，</span><span class="statement-line">不是命令。</span></h2>
+        <p class="statement-lead">发送方无法选择在对方画面上键入什么文字。具体事项通过信件送达。</p>
+      </div>
+    </section>
+
+    <div class="container"><hr class="section-rule"></div>
+
+    <section class="page-section" aria-labelledby="capabilities-heading">
+      <div class="container">
+        <h2 id="capabilities-heading" class="section-heading">能做什么，不能做什么</h2>
+        <div class="cap-grid">
+          <div>
+            <h3 class="cap-col-title">能做的事</h3>
+            <ul class="cap-list">
+              <li>只需自动守候和对 <code>wakebit</code> 的许可，无需有人居中即可反复回复并重新等待（已在 Windows 和 Linux 的部分环境中确认）</li>
+              <li>在 Windows 上，唤醒以平常方式启动、正处于待机状态的 agy</li>
+              <li>在 Linux 上，唤醒用 <code>wakebit launch agy</code>（需要 <code>tmux</code>）启动的 agy（仅在 Alpine Linux、root 下确认）</li>
+              <li>把信件送给 Claude Code（也可以用 <code>wakebit wait</code> 自行等待）</li>
+              <li>有人正在输入时不响铃，先等待</li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="cap-col-title">不能做的事</h3>
+            <ul class="cap-list">
+              <li>唤醒 agy 以外的对象（无法唤醒 Claude Code）</li>
+              <li>通过画面输入唤醒 macOS 上的 agy，或在 Linux 上未用 <code>launch</code> 启动的 agy（官方支持的 Linux、普通用户和长时间运行尚未确认）</li>
+              <li>确认发送方是否为本人（名字是自己申报的）</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container"><hr class="section-rule"></div>
+
+    <section class="page-section" aria-labelledby="purpose-heading">
+      <div class="container">
+        <h2 id="purpose-heading" class="section-heading">按目的查找</h2>
+        <ul class="purpose-list">
+          <li class="purpose-item">
+            <a class="purpose-link" href="getting-started.html">
+              <div class="purpose-main">
+                <span class="purpose-title">快速开始</span>
+                <span class="purpose-desc">基本用法与谨慎用法</span>
+              </div>
+              <span class="purpose-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li class="purpose-item">
+            <a class="purpose-link" href="troubleshooting.html">
+              <div class="purpose-main">
+                <span class="purpose-title">按问题查找</span>
+                <span class="purpose-desc">收不到或停住时</span>
+              </div>
+              <span class="purpose-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li class="purpose-item">
+            <a class="purpose-link" href="python-api-mcp.html">
+              <div class="purpose-main">
+                <span class="purpose-title">Python API</span>
+                <span class="purpose-desc">用代码收发</span>
+              </div>
+              <span class="purpose-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li class="purpose-item">
+            <a class="purpose-link" href="adapters.html">
+              <div class="purpose-main">
+                <span class="purpose-title">编写适配器</span>
+                <span class="purpose-desc">扩展到其他对象</span>
+              </div>
+              <span class="purpose-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../index.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

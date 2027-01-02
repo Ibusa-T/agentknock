@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Static checks — wakebit_ docs</title>
+  <meta name="description" content="How to use the contract checks and static R2 checks in wakebit.testing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/static-checks.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/static-checks.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/static-checks.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/static-checks.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="Global navigation">
+        <a href="getting-started.html">Docs</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="Choose a language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../static-checks.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="static-checks.html" lang="en" hreflang="en" aria-current="true">English</a></li>
+            <li><a href="../zh/static-checks.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light mode">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>Contents</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>On this page</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="Docs contents">
+      <nav aria-label="Page list">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">Start here</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>Getting started</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>Installation and requirements</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>Core and optional features</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>Find help by problem</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Using wakebit</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API and MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>Topics and turn limits</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>Receiving with watch and wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>Examples</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>When nothing arrives or it stops</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">How it works and what to trust</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>Wake, not command</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>Message format and trust</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Safe waking on Windows</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>Rules for the receiver</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>Path safety checks</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>State, stop, and quarantine</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Building adapters</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>Four extension points and their rules</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html" aria-current="page"><span>Static checks</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Reference</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>Glossary</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>License and out of scope</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ More below</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Static checks</h1>
+      <p class="article-lead"><code>wakebit.testing</code> uses static AST analysis to check that <code>send()</code> can never reach the waking code (R2).</p>
+
+      <section id="overview" class="doc-step" aria-labelledby="overview-heading">
+        <h2 id="overview-heading" class="doc-step-heading">1. What wakebit.testing protects</h2>
+        <p>You can run these static checks from a test suite, so that a later refactoring does not accidentally connect <code>wakebit.send()</code> to <code>DeliveryAdapter</code> or to Windows console injection (<code>CONIN$</code>).</p>
+        <ul class="doc-list">
+          <li><strong>Fail-closed design</strong>: as soon as it finds a dynamic import such as <code>__import__</code>, <code>importlib</code>, or <code>import_module</code>, it raises <code>AssertionError</code> and stops.</li>
+          <li><strong>No false matches on partial names</strong>: symbols are compared by whole module parts separated by <code>.</code>. The string literal <code>"CONIN$"</code> and literals of forbidden names are detected too (docstrings are excluded).</li>
+        </ul>
+      </section>
+
+      <section id="shallow-vs-closure" class="doc-step" aria-labelledby="shallow-vs-closure-heading">
+        <h2 id="shallow-vs-closure-heading" class="doc-step-heading">2. Shallow check and transitive closure check</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Function</th>
+                <th>What is checked</th>
+                <th>Use and cautions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>assert_send_cannot_reach</code></td>
+                <td><strong>Only the body itself</strong> of the given function or method (or re-export)</td>
+                <td>Use it for a quick check of symbols that an adapter must not use. It does not follow calls out of a thin wrapper (for example <code>wakebit.send</code> → <code>_default_client.send</code>).</td>
+              </tr>
+              <tr>
+                <td><code>assert_send_closure_cannot_reach</code></td>
+                <td>The import-time code of every <code>wakebit.*</code> module that can be reached by <code>import</code> from <code>module_path</code> (parent <code>__init__.py</code> included), plus the whole closure of reachable functions and class initializers</td>
+                <td>It checks the real implementation even when it is hidden one level deeper, and returns the names of the checked modules as <code>set[str]</code> (left out on purpose: external implementations injected by DI, and the receiving side's <code>run_op.run_send</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="default-forbidden" class="doc-step" aria-labelledby="default-forbidden-heading">
+        <h2 id="default-forbidden-heading" class="doc-step-heading">3. Default forbidden symbols (DEFAULT_FORBIDDEN_SYMBOLS)</h2>
+        <p>The default <code>DEFAULT_FORBIDDEN_SYMBOLS</code> lists identifiers that lead to console injection or to waking by an adapter (to add symbols of your own adapter, pass them in the <code>forbidden_symbols</code> argument).</p>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">Main forbidden symbols</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-forbidden-list"
+              data-copy-name="List of the main forbidden symbols"
+              aria-label="Copy: List of the main forbidden symbols"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-forbidden-list">_adapter, _default_adapter, _win_console, _win_console_ctypes,
+CONIN$, AttachConsole, WriteConsoleInputW, OpenProcess, GetProcessTimes,
+wake, _inject, _find_pid, _find_process_identity,
+find_agy_pid_by_conversation_id, _find_agy_process_by_conversation_id,
+inject_console_input, inject_console_input_verified,
+find_pid_by_lock_path, find_process_by_lock_path</code></pre>
+        </div>
+      </section>
+
+      <section id="run-check" class="doc-step" aria-labelledby="run-check-heading">
+        <h2 id="run-check-heading" class="doc-step-heading">4. Run the R2 checks yourself</h2>
+        <p>This example runs both the shallow check and the transitive closure check on <code>wakebit/__init__.py</code> of the installed package (pass the parent directory that contains the <code>wakebit/</code> folder as <code>package_root</code>).</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">verify_r2_static.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-r2-static"
+              data-copy-name="verify_r2_static.py code"
+              aria-label="Copy: verify_r2_static.py code"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-r2-static">from pathlib import Path
+import wakebit
+from wakebit.testing import (
+    assert_send_cannot_reach,
+    assert_send_closure_cannot_reach,
+)
+
+pkg_dir = Path(wakebit.__file__).resolve().parent
+package_root = pkg_dir.parent
+init_file = pkg_dir / "__init__.py"
+
+assert_send_cannot_reach(init_file, entry_func_name="send")
+checked = assert_send_closure_cannot_reach(
+    init_file,
+    entry_func_name="send",
+    package_root=package_root,
+    extra_roots=[("send", "Wakebit")],
+)
+print("checked count:", len(checked), "includes core.mailbox:", "wakebit.core.mailbox" in checked)</code></pre>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">Example output</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-r2-out"
+              data-copy-name="Example output of verify_r2_static.py"
+              aria-label="Copy: Example output of verify_r2_static.py"
+            >Copy</button>
+          </div>
+          <pre class="code-pre"><code id="code-r2-out">checked count: 10 includes core.mailbox: True</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="Previous and next pages">
+        <a class="doc-pager-link" href="adapters.html">← Previous: Four extension points and their rules</a>
+        <a class="doc-pager-link doc-pager-link--next" href="glossary.html">Next: Glossary →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="On this page">
+      <nav aria-label="Headings">
+        <p class="toc-title">On this page</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#overview">What wakebit.testing protects</a></li>
+          <li><a class="toc-link" href="#shallow-vs-closure">Shallow check and transitive closure check</a></li>
+          <li><a class="toc-link" href="#default-forbidden">Default forbidden symbols</a></li>
+          <li><a class="toc-link" href="#run-check">Run the R2 checks yourself</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>This is a translation of the Japanese docs. It has not yet been reviewed by a native speaker. If the two differ, the Japanese version is correct. <a href="../static-checks.html" hreflang="ja">Japanese version of this page</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

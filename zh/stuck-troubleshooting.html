@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>收不到或停住时 — wakebit_ 文档</title>
+  <meta name="description" content="投递停止时的排查与恢复步骤。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/stuck-troubleshooting.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/stuck-troubleshooting.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/stuck-troubleshooting.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/stuck-troubleshooting.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../stuck-troubleshooting.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/stuck-troubleshooting.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="stuck-troubleshooting.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html" aria-current="page"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">收不到或停住时</h1>
+      <p class="article-lead">对发送错误、无法唤醒、重复确认等情况，按登记表、存活状态、监视日志的顺序排查。</p>
+
+      <section id="checklist" class="doc-step" aria-labelledby="checklist-heading">
+        <h2 id="checklist-heading" class="doc-step-heading">1. 排查的基本步骤（从上到下依次确认）</h2>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>别名的登记与有效期（<code>registry</code>）</strong>：使用 <code>FileSystemAliasRegistry</code> 时，只有 <code>&lt;registry_dir&gt;/&lt;alias&gt;.json</code> 存在、文件名与 <code>alias</code> 一致、<code>ttl</code>（默认 86400 秒）晚于当前 UTC 时间，且 <code>conversation_id</code> 为安全的单个标识符，才会被解析。如果已过期，请在接收方重新执行 <code>register_self()</code>。</li>
+          <li><strong>存活判定（<code>LivenessProbe</code>）</strong>：默认的 <code>FileLockLivenessProbe</code> 在没有 <code>~/.gemini/antigravity-cli/presence/&lt;id&gt;.lock</code> 时返回 <code>False</code>。不创建锁文件的 Python 程序之间请指定 <code>AlwaysAliveProbe()</code>，Claude 会话请指定 <code>ClaudeSessionLivenessProbe()</code>。</li>
+          <li><strong>各异常的含义</strong>：<code>LookupError</code> 表示未登记、已过期或未存活；<code>ValueError</code> 表示 <code>alias</code> 非法、<code>content</code> 仅含空白，或 <code>sender</code> 非法或不在 <code>CONINJECT_ALLOWED_SENDERS</code> 中。</li>
+        </ol>
+      </section>
+
+      <section id="watcher-events" class="doc-step" aria-labelledby="watcher-events-heading">
+        <h2 id="watcher-events-heading" class="doc-step-heading">2. 监视日志（audit.jsonl）与等待、隔离的动作</h2>
+        <p><code>ResidentWatcher</code>（<code>WatchDaemon</code>）会把投递的各阶段以每行 1 条 JSON 的形式记录，默认位于 <code>~/.gemini/antigravity-cli/audit.jsonl</code>。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>事件</th>
+                <th>含义与后续动作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>WOKEN</code></td>
+                <td><code>adapter.wake(target_id)</code> 为 <code>True</code>。在 <code>consumes_marker_on_wake=False</code>（<code>agy</code> 等）时，之后由接收方自己消费 <code>undelivered/</code>。</td>
+              </tr>
+              <tr>
+                <td><code>CONSUMED</code></td>
+                <td>同步适配器删除了标记（<code>consumed_by_adapter</code>），或接收方已先行取出（<code>consumed_externally</code>）。</td>
+              </tr>
+              <tr>
+                <td><code>DEFERRED</code></td>
+                <td><code>wake_reason</code> 为 <code>not_at_input_prompt</code> 或 <code>deferred_user_typing</code>（等待所有者应答或输入）时。消息<strong>不会被隔离</strong>，并按相同的退避间隔自动重新确认。</td>
+              </tr>
+              <tr>
+                <td><code>RETRY</code></td>
+                <td>暂时性的唤醒失败。从 <code>base_backoff_sec=0.5</code> 起按 <code>backoff_factor=2.0</code>（上限 <code>8.0</code> 秒）最多重试 <code>max_attempts=5</code> 次。</td>
+              </tr>
+              <tr>
+                <td><code>DEAD_LETTER</code></td>
+                <td><code>validate_marker()</code> 失败（<code>validation_failed</code>）或达到尝试次数上限（<code>max_attempts_exhausted</code>）。已隔离到 <code>dead_letter/</code>。</td>
+              </tr>
+              <tr>
+                <td><code>REAPED</code></td>
+                <td>孤立标记超过 <code>stale_marker_ttl_sec</code>（默认 300 秒），由 <code>reap_stale_markers()</code> 回收（等待中或处理中不会回收）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="cooldown-note">
+          <p id="cooldown-note" class="callout-title">不再唤醒，或要等 60 秒时</p>
+          <p class="callout-body">如果同一 <code>message_id</code> 的 <code>undelivered/&lt;id&gt;</code> 一直存在，在 <code>rewake_cooldown_sec</code>（默认 60 秒）期间会抑制重复唤醒。请确认接收方是否删除了标记并更新了 <code>read.json</code>。</p>
+        </aside>
+      </section>
+
+      <section id="doctor-command" class="doc-step" aria-labelledby="doctor-command-heading">
+        <h2 id="doctor-command-heading" class="doc-step-heading">3. 诊断命令与话题错误的处理</h2>
+        <ul class="doc-list">
+          <li><strong>环境诊断（只读）</strong>：把 <code>{"action": "doctor"}</code> 传给 <code>wakebit op --payload ...</code>，即可在不更改文件、不唤醒的情况下，以 1 行 JSON 确认原生状态、锁的数量、失效别名和有效 locale。</li>
+          <li><strong><code>TopicAmbiguous</code></strong>：<code>reply()</code> 中的 <code>short</code> 标签与多个话题匹配。请把收到消息第 1 行的 <code>id=&lt;uuid&gt;</code> 放入 <code>in_reply_to</code> 后重试。</li>
+          <li><strong><code>TurnLimitReached</code> / <code>TopicClosed</code></strong>：已达到轮次上限，话题已关闭。不要作为另一个话题重新发送，而应把目前为止的结果向上级报告并等待指示。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="examples.html">← 上一页：示例集</a>
+        <a class="doc-pager-link doc-pager-link--next" href="wake-not-command.html">下一页：只唤醒，不下命令 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#checklist">排查的基本步骤</a></li>
+          <li><a class="toc-link" href="#watcher-events">监视日志与等待、隔离的动作</a></li>
+          <li><a class="toc-link" href="#doctor-command">诊断命令与话题错误的处理</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../stuck-troubleshooting.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

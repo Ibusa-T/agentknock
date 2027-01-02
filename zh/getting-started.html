@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>快速开始 — wakebit_ 文档</title>
+  <meta name="description" content="介绍适用场景、基本用法（agy 之间、与 Claude Code 之间）、谨慎用法以及在 Linux 上的启动方法。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/getting-started.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/getting-started.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/getting-started.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/getting-started.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html" aria-current="page">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../getting-started.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/getting-started.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="getting-started.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html" aria-current="page"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">快速开始</h1>
+      <p class="article-lead"><code>wakebit</code> 的基本用法，就是让 AI 之间的往来无需有人居中也能继续。本页介绍 <code>agy</code> 之间的用法（安装 → 登记 → 自动开始守候 → 只许可 <code>wakebit</code>），以及对方是 Claude Code 时的用法、谨慎用法和在 Linux 上的启动方法。</p>
+
+      <section id="fit-tasks" class="doc-step" aria-labelledby="fit-tasks-heading">
+        <h2 id="fit-tasks-heading" class="doc-step-heading">1. wakebit 适合的工作（使用参考）</h2>
+        <ul class="doc-list">
+          <li><strong>适合</strong>：与在不同会话中运行的多个对象分工的大型工作；想让另一双眼睛来确认时；对方记得来龙去脉时。</li>
+          <li><strong>用子代理就够</strong>：1 个代理就能做到底的中小型工作；简短的查询。</li>
+          <li>对象增多后，1 个卡住就可能让全体等待。</li>
+        </ul>
+      </section>
+
+      <section id="basic-usage" class="doc-step" aria-labelledby="basic-usage-heading">
+        <h2 id="basic-usage-heading" class="doc-step-heading">2. 基本用法（无需有人居中即可推进）</h2>
+        <p>即使你不在座位上，信件一到，<code>agy</code> 也会自己醒来、读信、回复，然后继续等待下一封信。</p>
+
+        <aside class="callout-warning" aria-labelledby="gs-no-autostart-title">
+          <p id="gs-no-autostart-title" class="callout-title">wait 不会自动开始</p>
+          <p class="callout-body">wait 不会自动开始。仅仅安装 wakebit，agy 并不会等待信件。只有当你要求 agy 这样做，或者事先写在 agy 最先读取的指示文件里时，它才会开始。等待期间，每次超时 agy 都会运行一次，并消耗少量用量。wakebit 也不会改写你的设置或指示文件。许可由你在了解会运行什么之后自行选择。要开始使用，请自己加入以下设置。</p>
+        </aside>
+
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>安装</strong>：用 <code>uv tool install wakebit</code> 让 <code>wakebit</code> 命令可用，然后为 <code>agy</code> 安装 wakebit 的<a href="https://github.com/Ibusa-T/wakebit/tree/skill" target="_blank" rel="noopener noreferrer">技能</a>（作为 Python 库安装的方法请参阅<a href="install.html">安装与运行环境</a>）。</li>
+          <li><strong>登记</strong>：对 <code>agy</code> 说“用『coder』这个名字在 wakebit 登记”（为每个对象各取一个名字）。</li>
+          <li><strong>自动开始守候（写进 <code>AGENTS.md</code>）</strong>：在使用 <code>agy</code> 的文件夹中，把下面的内容加进 <code>AGENTS.md</code>。第一次回复之后，<code>agy</code> 会自己开始守候。</li>
+          <li><strong>只许可 <code>wakebit</code></strong>：在 <code>agy</code> 的设置文件（<code>~/.gemini/antigravity-cli/settings.json</code>）中，把 <code>"command(wakebit)"</code> 加到 <code>permissions</code> 的 <code>allow</code> 里。不需要许可什么都能运行的 <code>uvx</code>。</li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">添加到 AGENTS.md 的内容</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-agents-block"
+              data-copy-name="添加到 AGENTS.md 的内容"
+              aria-label="复制：添加到 AGENTS.md 的内容"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-gs-agents-block">## wakebit: 守候信件
+第一次回复之后，在后台运行: wakebit wait --announce --signal-only --timeout 7200 --target &lt;环境变量 ANTIGRAVITY_CONVERSATION_ID 的值&gt;
+- 结束时如果有信件(result 为 mail)，就读取收件箱并回复，然后务必在后台重新运行同一条命令。
+- 如果是超时(没有信件。退出码 10。画面显示「failed」也不是故障)，不要写回复(要写也最多 1 个「.」)，只需重新运行同一条命令。
+- 没有信件时，不要在重新运行之前停下其他工作。
+- 回复等 wakebit 操作也不加 uvx，用 wakebit op 运行。
+- 如果用户说「停止守候」，就不要重新运行。</code></pre>
+        </div>
+
+        <p>在 PowerShell 中，用 <code>"$ANTIGRAVITY_CONVERSATION_ID"</code> 作为 <code>--target</code> 的值会变成空，因此请像上面那样用文字描述（在 Windows 实机上，<code>agy</code> 自己得出了该值并成功运行）。</p>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">~/.gemini/antigravity-cli/settings.json（许可示例）</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-settings-json"
+              data-copy-name="settings.json 的许可示例"
+              aria-label="复制：settings.json 的许可示例"
+            >复制</button>
+          </div>
+          <pre class="code-pre"><code id="code-gs-settings-json">{"permissions": {"allow": ["command(wakebit)"]}}</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">事先须知与已确认的范围</h3>
+        <ul class="doc-list">
+          <li><strong>没有信件时也会消耗少量用量</strong>：每次超时（上例中 <code>--timeout 7200</code> 为 2 小时），<code>agy</code> 都会运行 1 次并消耗少量用量（信件到达时会立即结束，不再等待）。要停止时，请对它说“停止守候”，或关闭会话。</li>
+          <li><strong>不要增加 <code>wakebit</code> 以外的许可</strong>：在有人看到之前，<code>agy</code> 就会读取信件内容并据此行动。请确认会运行什么，并把许可控制在最低限度。</li>
+          <li><strong>在 Windows、Linux 实机上确认的范围</strong>（<code>agy</code> 1.6.7、<code>wakebit</code> 0.9.0、只许可 <code>wakebit</code>、每个环境 1 至数次，使用上述内容的日文版）：在 Windows 和 Linux（在 Alpine 上添加 glibc 组件的非官方支持环境，root）上，有 <code>AGENTS.md</code> 时，它都能连续回复信件，并且每次无需吩咐就回到守候状态。没有出现 <code>agy</code> 的许可画面（也已确认没有 <code>AGENTS.md</code> 时，在 Windows 上等待 190 秒也不会开始）。</li>
+          <li><strong>尚未确认</strong>：长时间运行（25 分钟或 2 小时）时的用量、<code>AGENTS.md</code> 以外的指示文件（<code>GEMINI.md</code> 等）是否会被读取、工作中的打断、没有技能的环境，以及普通用户（非 root）、Ubuntu 等官方支持环境和 macOS 上的表现。</li>
+        </ul>
+      </section>
+
+      <section id="claude-code" class="doc-step" aria-labelledby="claude-code-heading">
+        <h2 id="claude-code-heading" class="doc-step-heading">3. 对方是 Claude Code 时</h2>
+        <p>Claude Code 无法被唤醒，但在需要回复期间，它可以自己在后台运行 <code>wakebit wait</code> 来等待。如果想离开座位交给它处理，请在使用 Claude Code 的文件夹中准备以下 2 项。也请为 Claude Code 安装 wakebit 的<a href="https://github.com/Ibusa-T/wakebit/tree/skill" target="_blank" rel="noopener noreferrer">技能</a>。</p>
+
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>告诉它如何运行</strong>：把下面的内容加进 <code>CLAUDE.md</code>。</li>
+          <li><strong>只许可需要的部分</strong>：在 <code>.claude/settings.json</code> 中写入最低限度的许可（不建议许可什么都能运行的整个 <code>uvx</code>）。</li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">添加到 CLAUDE.md 的内容</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-claude-md"
+              data-copy-name="添加到 CLAUDE.md 的内容"
+              aria-label="复制：添加到 CLAUDE.md 的内容"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-gs-claude-md">## wakebit: 信件往来
+- 用已安装的 `wakebit op` 和 `wakebit wait` 运行 wakebit。即使技能中的示例是 `uvx --from wakebit==... wakebit`，也不要加 `uvx --from wakebit==...` 部分(没有许可 uvx)。
+- JSON 文件用 Write 在此文件夹内创建。信件用 Read 逐封读取。命令不要连接，逐条运行。
+- 等待回复时，在后台运行 `wakebit wait --target &lt;自己的 ID&gt;`，然后结束本回合。</code></pre>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">.claude/settings.json（许可示例）</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-claude-settings"
+              data-copy-name=".claude/settings.json 的许可示例"
+              aria-label="复制：.claude/settings.json 的许可示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-gs-claude-settings">{
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(wakebit:*)",
+      "Bash(printenv CLAUDE_CODE_SESSION_ID)",
+      "Read(~/.gemini/antigravity-cli/registry/**)",
+      "Read(~/.gemini/antigravity-cli/brain/*/.system_generated/messages/**)"
+    ]
+  }
+}</code></pre>
+        </div>
+
+        <ul class="doc-list">
+          <li><strong>许可范围与 <code>acceptEdits</code> 的注意事项</strong>：许可的是运行 <code>wakebit</code>、确认自己的 ID，以及读取名册和收件箱（不仅能读自己的收件箱，也能读这台 PC 上其他会话的收件箱）。加上 <code>acceptEdits</code> 后，<strong>对此文件夹内文件的所有更改都不再逐一确认。</strong> 如果不希望这样，请删除 <code>defaultMode</code> 那一行（之后每次写信都会要求确认）。</li>
+          <li><strong>信任文件夹</strong>：请先用 Claude Code 打开此文件夹一次，并选择信任。在未信任的文件夹中，许可设置会被忽略。</li>
+          <li><strong>已确认与未确认的范围</strong>：在 Windows 上，Claude Code 2.1.358 与守候中的 <code>agy</code> 1.6.7 在无人触碰的情况下连续进行了 5 个来回的计算往来，没有操作因许可被拒绝（1 次）。Claude Code 以无画面模式（<code>-p</code>）运行，并在启动时传入相同的许可。在 Linux（Alpine Linux 的管理员用户）上，普通画面的 Claude Code 按上述说明（日文版）和许可连续进行了 5 个来回（1 次）。在 Windows 的普通画面上无人值守尚未确认。</li>
+        </ul>
+      </section>
+
+      <section id="cautious-usage" class="doc-step" aria-labelledby="cautious-usage-heading">
+        <h2 id="cautious-usage-heading" class="doc-step-heading">4. 想谨慎使用的人</h2>
+        <p>如果对全部自动处理感到担心，可以不做上面的第 3 步（写进 <code>AGENTS.md</code>）和第 4 步（事先许可）。</p>
+        <ul class="doc-list">
+          <li><strong>不自动开始守候</strong>：只在需要时从画面上说“看一下 wakebit 的信件”（信件在读取之前会留在收件箱里）。</li>
+          <li><strong>每次都在画面上确认许可</strong>：不添加到 <code>permissions.allow</code>，每当 <code>agy</code> 要运行命令时，在画面上查看内容后再许可（你不在时，它会停在许可画面）。</li>
+          <li><strong>两种用法都只发送信号</strong>：进入画面的只有本地的固定提示，不包含信件内容（详见<a href="watch-wait.html">接收命令 watch 与 wait</a>）。</li>
+        </ul>
+      </section>
+
+      <section id="linux-usage" class="doc-step" aria-labelledby="linux-usage-heading">
+        <h2 id="linux-usage-heading" class="doc-step-heading">5. 在 Linux 上使用</h2>
+        <p>守候期间，以平常方式启动的 <code>agy</code> 也会因信件而醒来。如果想在未守候时也能唤醒它，请按以下方式启动 <code>agy</code>（需要 <a href="https://github.com/tmux/tmux" target="_blank" rel="noopener noreferrer">tmux</a>，从 0.9.0 开始支持）。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">在 Linux 上启动 agy</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-linux-launch"
+              data-copy-name="在 Linux 上启动 agy 的命令"
+              aria-label="复制：在 Linux 上启动 agy 的命令"
+            >复制</button>
+          </div>
+          <pre class="code-pre"><code id="code-gs-linux-launch">wakebit launch agy</code></pre>
+        </div>
+
+        <ul class="doc-list">
+          <li>外观和用法与平常的 <code>agy</code> 几乎相同。传给 <code>agy</code> 的参数可以直接写在后面。关闭窗口后 <code>agy</code> 也会结束。</li>
+          <li>发送方只在输入框为空时键入信号。有未写完的文字、正在询问许可或画面宽度不足时，不会键入，信件留在收件箱里。</li>
+          <li>对于未用 <code>launch</code> 启动的 <code>agy</code>，不会键入。</li>
+          <li>在早于 1.6.7 的 <code>agy</code> 上请不要使用守候。它可能察觉不到信件已送达。</li>
+          <li><strong>已确认的范围</strong>：仅 Alpine Linux（不在 <code>agy</code> 的官方支持范围内，管理员用户）和 tmux 3.3a。普通用户、Ubuntu 等官方支持环境以及长时间运行尚未确认。</li>
+        </ul>
+      </section>
+
+      <section id="python-quickstart" class="doc-step" aria-labelledby="python-quickstart-heading">
+        <h2 id="python-quickstart-heading" class="doc-step-heading">6. 用 Python 试一次最小往返（代码示例）</h2>
+        <p>作为库使用，在 2 个终端之间确认 <code>CallbackDeliveryAdapter</code> 往返的最小示例。</p>
+
+        <h3 class="doc-sub-heading">安装</h3>
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="安装命令">
+          <div class="tablist" role="tablist" aria-label="包管理工具" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-gs-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-gs-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-gs-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-gs-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+
+          <div class="pkg-panels">
+            <div id="panel-gs-uv" role="tabpanel" aria-labelledby="tab-gs-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-gs-uv">uv add wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-gs-uv"
+                  data-copy-name="uv 安装命令"
+                  aria-label="复制：uv 安装命令"
+                >复制</button>
+              </div>
+            </div>
+
+            <div id="panel-gs-pip" role="tabpanel" aria-labelledby="tab-gs-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-gs-pip">pip install wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-gs-pip"
+                  data-copy-name="pip 安装命令"
+                  aria-label="复制：pip 安装命令"
+                >复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="doc-sub-heading">准备接收方（recv.py）</h3>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">recv.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-recv"
+              data-copy-name="recv.py 的代码"
+              aria-label="复制：recv.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-recv">from pathlib import Path
+import wakebit
+from wakebit.adapters.callback import CallbackDeliveryAdapter
+from wakebit.cli import WatchDaemon
+from wakebit.core.mailbox import Mailbox
+
+# 1. 用 alias 和固定的 target id 公布自己（opt-in，R1）
+wakebit.register_self("hello-recv", target_id="recv-1", role="greeter")
+
+# 2. 定义唤醒回调
+# 【A1 类型层面的 R2 保证】: wake 只接收 target_id（1 比特门铃原则）。
+# 实际的指示内容由自己从 mailbox 的 JSON 消息文件中读取。
+mailbox = Mailbox()
+
+def on_wake(target_id: str) -&gt; bool:
+    print(f"[recv] Woken up for target: {target_id}")
+    undelivered = mailbox.get_undelivered_dir(target_id)
+    if undelivered.exists():
+        for marker in undelivered.iterdir():
+            msg = mailbox.validate_marker(marker)
+            if msg:
+                print(f"[recv] from={msg['sender']} content={msg['content']!r}")
+    return True
+
+adapter = CallbackDeliveryAdapter(callback=on_wake)
+
+# 3. 启动常驻后台的监视守护进程
+daemon = WatchDaemon(target="hello-recv", adapter=adapter, mailbox=mailbox)
+daemon.start()
+try:
+    input("Press Enter to stop...\n")
+finally:
+    daemon.stop()</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">发送（send.py）</h3>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">send.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-send"
+              data-copy-name="send.py 的代码"
+              aria-label="复制：send.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-send">import wakebit
+from wakebit.core.probe import AlwaysAliveProbe
+
+# 默认的 LivenessProbe（FileLockLivenessProbe）只在 &lt;presence_dir&gt;/&lt;target_id&gt;.lock
+# 存在时才判定为存活。这个独立示例不创建锁文件，
+# 因此改用 AlwaysAliveProbe（接收方仍需事先登记）。
+wakebit.configure_default(probe=AlwaysAliveProbe())
+
+# 1. 查找可到达的对象（R1: opt-in 登记表 ＋ 存活状态）
+for r in wakebit.list_recipients():
+    print(r["alias"], r["role"], r["capabilities"])
+
+# 2. 向该 alias 发送 JSON 消息
+msg_id = wakebit.send(
+    recipient="hello-recv",
+    content="hello from the OSS Quickstart",
+    sender="quickstart-sender",
+)
+print("sent:", msg_id)</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">运行</h3>
+        <div class="pkg-panels" data-pkg-panel="uv">
+          <p class="nojs-label">uv</p>
+          <div class="terminal-grid">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">终端 1</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t1-uv"
+                  data-copy-name="终端 1 的运行命令（uv）"
+                  aria-label="复制：终端 1 的运行命令（uv）"
+                >复制</button>
+              </div>
+              <pre class="code-pre"><code id="code-t1-uv">uv run python recv.py</code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">终端 2</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t2-uv"
+                  data-copy-name="终端 2 的运行命令（uv）"
+                  aria-label="复制：终端 2 的运行命令（uv）"
+                >复制</button>
+              </div>
+              <pre class="code-pre"><code id="code-t2-uv">uv run python send.py</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="pkg-panels" data-pkg-panel="pip">
+          <p class="nojs-label">pip</p>
+          <div class="terminal-grid">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">终端 1</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t1-pip"
+                  data-copy-name="终端 1 的运行命令（pip）"
+                  aria-label="复制：终端 1 的运行命令（pip）"
+                >复制</button>
+              </div>
+              <pre class="code-pre"><code id="code-t1-pip">python recv.py</code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">终端 2</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t2-pip"
+                  data-copy-name="终端 2 的运行命令（pip）"
+                  aria-label="复制：终端 2 的运行命令（pip）"
+                >复制</button>
+              </div>
+              <pre class="code-pre"><code id="code-t2-pip">python send.py</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">输出示例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-output"
+              data-copy-name="输出示例"
+              aria-label="复制：输出示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-output"># 终端 1: 显示「Press Enter to stop...」并等待输入
+
+# 终端 2（在 recv.py 运行期间）
+hello-recv greeter {'surface_custom_json': False, 'honor_sender_locale': False, 'injected_input_trust_label': 'USER_EXPLICIT'}
+sent: &lt;message-id&gt;
+
+# 终端 1 会输出以下内容:
+[recv] Woken up for target: recv-1
+[recv] from=quickstart-sender content='hello from the OSS Quickstart'</code></pre>
+        </div>
+
+        <aside class="callout-warning" aria-labelledby="callout-note-title">
+          <p id="callout-note-title" class="callout-title">注意</p>
+          <p class="callout-body">此示例是 Python 程序之间的往来。通过 <code>AgyDeliveryAdapter</code> 向画面输入来唤醒仅适用于 Windows；在 Linux 上，从 0.9.0 开始使用 <code>wakebit launch agy</code>（需要 <code>tmux</code>，仅在 Alpine、root 下确认）。</p>
+        </aside>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="index.html">← 返回首页</a>
+        <a class="doc-pager-link doc-pager-link--next" href="install.html">下一页：安装与运行环境 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#fit-tasks">wakebit 适合的工作</a></li>
+          <li><a class="toc-link" href="#basic-usage">基本用法</a></li>
+          <li><a class="toc-link" href="#claude-code">对方是 Claude Code 时</a></li>
+          <li><a class="toc-link" href="#cautious-usage">想谨慎使用的人</a></li>
+          <li><a class="toc-link" href="#linux-usage">在 Linux 上使用</a></li>
+          <li><a class="toc-link" href="#python-quickstart">用 Python 试一次最小往返</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../getting-started.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

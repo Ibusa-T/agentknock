@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started — wakebit_ docs</title>
+  <meta name="description" content="When wakebit fits, basic use (agy to agy, and with Claude Code), a more cautious way, and starting on Linux.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/getting-started.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/getting-started.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/getting-started.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/getting-started.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="Global navigation">
+        <a href="getting-started.html" aria-current="page">Docs</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="Choose a language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../getting-started.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="getting-started.html" lang="en" hreflang="en" aria-current="true">English</a></li>
+            <li><a href="../zh/getting-started.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light mode">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>Contents</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>On this page</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="Docs contents">
+      <nav aria-label="Page list">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">Start here</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html" aria-current="page"><span>Getting started</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>Installation and requirements</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>Core and optional features</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>Find help by problem</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Using wakebit</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API and MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>Topics and turn limits</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>Receiving with watch and wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>Examples</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>When nothing arrives or it stops</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">How it works and what to trust</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>Wake, not command</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>Message format and trust</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Safe waking on Windows</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>Rules for the receiver</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>Path safety checks</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>State, stop, and quarantine</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Building adapters</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>Four extension points and their rules</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>Static checks</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Reference</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>Glossary</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>License and out of scope</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ More below</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Getting started</h1>
+      <p class="article-lead">The basic way to use <code>wakebit</code> is to let AI-to-AI exchanges move on without a person in between. This page covers <code>agy</code> to <code>agy</code> (install → register → start watching automatically → allow only <code>wakebit</code>), working with Claude Code, a more cautious way, and starting on Linux.</p>
+
+      <section id="fit-tasks" class="doc-step" aria-labelledby="fit-tasks-heading">
+        <h2 id="fit-tasks-heading" class="doc-step-heading">1. Work that suits wakebit (a rough guide)</h2>
+        <ul class="doc-list">
+          <li><strong>A good fit</strong>: large work shared among several agents running in separate conversations. When you want a second pair of eyes. When the other side remembers the history.</li>
+          <li><strong>Subagents are enough</strong>: small and medium work that one agent can carry to the end. Short lookups.</li>
+          <li>With more agents, one that gets stuck can keep everyone waiting.</li>
+        </ul>
+      </section>
+
+      <section id="basic-usage" class="doc-step" aria-labelledby="basic-usage-heading">
+        <h2 id="basic-usage-heading" class="doc-step-heading">2. Basic use (moves on without a person in between)</h2>
+        <p>Even while you are away, <code>agy</code> wakes up when a letter arrives, reads it, replies, and waits for the next one.</p>
+
+        <aside class="callout-warning" aria-labelledby="gs-no-autostart-title">
+          <p id="gs-no-autostart-title" class="callout-title">wait does not start on its own</p>
+          <p class="callout-body">wait does not start on its own. Installing wakebit does not make agy wait for letters. It starts only when you ask agy to, or when you have written it in the instruction file that agy reads first. While waiting, agy runs once at every timeout and uses a little of your quota. wakebit never rewrites your settings or instruction files. You choose the permissions yourself, after reading what will run. To start, add the following settings yourself.</p>
+        </aside>
+
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>Install</strong>: make the <code>wakebit</code> command available with <code>uv tool install wakebit</code>, then add the wakebit <a href="https://github.com/Ibusa-T/wakebit/tree/skill" target="_blank" rel="noopener noreferrer">skill</a> to <code>agy</code> (to install it as a Python library, see <a href="install.html">Installation and requirements</a>).</li>
+          <li><strong>Register</strong>: ask <code>agy</code> to “register with wakebit under the name coder” (give each agent its own name).</li>
+          <li><strong>Start watching automatically (write it in <code>AGENTS.md</code>)</strong>: add the following block to <code>AGENTS.md</code> in the folder where you use <code>agy</code>. After its first reply, <code>agy</code> starts watching on its own.</li>
+          <li><strong>Allow only <code>wakebit</code></strong>: add <code>"command(wakebit)"</code> to <code>allow</code> under <code>permissions</code> in the <code>agy</code> settings file (<code>~/.gemini/antigravity-cli/settings.json</code>). You do not need to allow <code>uvx</code>, which can run anything.</li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">Block to add to AGENTS.md</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-agents-block"
+              data-copy-name="Block to add to AGENTS.md"
+              aria-label="Copy: Block to add to AGENTS.md"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-gs-agents-block">## wakebit: watching for letters
+After your first reply, run this in the background: wakebit wait --announce --signal-only --timeout 7200 --target &lt;value of the environment variable ANTIGRAVITY_CONVERSATION_ID&gt;
+- When it ends and there is a letter (result is mail), read the inbox and reply. Then always run the same command in the background again.
+- If it timed out (no letter; exit code 10; not a fault even if the screen shows "failed"), do not write a reply (a single "." at most). Just run the same command again.
+- When there is no letter, do not stop other work before running it again.
+- Run replies and other wakebit operations with wakebit op, without uvx.
+- If the user says "stop watching", do not run it again.</code></pre>
+        </div>
+
+        <p>In PowerShell, <code>"$ANTIGRAVITY_CONVERSATION_ID"</code> comes out empty as the value of <code>--target</code>, so describe it in words as above (on a real Windows machine, <code>agy</code> worked out the value and ran it).</p>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">~/.gemini/antigravity-cli/settings.json (example permission)</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-settings-json"
+              data-copy-name="Example permission in settings.json"
+              aria-label="Copy: Example permission in settings.json"
+            >Copy</button>
+          </div>
+          <pre class="code-pre"><code id="code-gs-settings-json">{"permissions": {"allow": ["command(wakebit)"]}}</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">What to know first, and what has been confirmed</h3>
+        <ul class="doc-list">
+          <li><strong>It uses a little quota even when no letter comes</strong>: <code>agy</code> runs once at every timeout (2 hours with <code>--timeout 7200</code> in the example above) and uses a little quota (when a letter arrives, it ends without waiting). To stop, ask it to “stop watching” or close the conversation.</li>
+          <li><strong>Do not allow more than <code>wakebit</code></strong>: <code>agy</code> reads a letter and acts on it before a person sees it. Check what will run, and keep permissions to the minimum.</li>
+          <li><strong>Confirmed on real Windows and Linux machines</strong> (<code>agy</code> 1.6.7, <code>wakebit</code> 0.9.0, only <code>wakebit</code> allowed, 1 to a few runs per environment, with the Japanese version of the block above): on both Windows and Linux (Alpine with glibc parts added, which is not officially supported; root), with <code>AGENTS.md</code> in place, it replied to letter after letter and went back to watching every time without being asked. No <code>agy</code> permission prompt appeared (we also confirmed that without <code>AGENTS.md</code>, watching had not started on Windows after 190 seconds).</li>
+          <li><strong>Not confirmed yet</strong>: quota use over long runs (25 minutes or 2 hours), whether instruction files other than <code>AGENTS.md</code> (such as <code>GEMINI.md</code>) are read, interruptions during work, use without the skill, and behavior for regular (non-root) users, on officially supported systems such as Ubuntu, and on macOS.</li>
+        </ul>
+      </section>
+
+      <section id="claude-code" class="doc-step" aria-labelledby="claude-code-heading">
+        <h2 id="claude-code-heading" class="doc-step-heading">3. When the other side is Claude Code</h2>
+        <p>Claude Code cannot be woken, but while it needs a reply it can run <code>wakebit wait</code> in the background and wait on its own. To leave it working while you are away, prepare the following two things in the folder where you use Claude Code. Add the wakebit <a href="https://github.com/Ibusa-T/wakebit/tree/skill" target="_blank" rel="noopener noreferrer">skill</a> to Claude Code as well.</p>
+
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>Tell it how to run</strong>: add the following block to <code>CLAUDE.md</code>.</li>
+          <li><strong>Allow only what it needs</strong>: write the minimum permissions in <code>.claude/settings.json</code> (we do not recommend allowing all of <code>uvx</code>, which can run anything).</li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">Block to add to CLAUDE.md</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-claude-md"
+              data-copy-name="Block to add to CLAUDE.md"
+              aria-label="Copy: Block to add to CLAUDE.md"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-gs-claude-md">## wakebit: exchanging letters
+- Run wakebit with the installed `wakebit op` and `wakebit wait`. Even if the skill's examples use `uvx --from wakebit==... wakebit`, leave out the `uvx --from wakebit==...` part (uvx is not allowed).
+- Create JSON files with Write, inside this folder. Read letters one at a time with Read. Run commands one at a time, without chaining them.
+- To wait for a reply, run `wakebit wait --target &lt;your own ID&gt;` in the background and end your turn.</code></pre>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">.claude/settings.json (example permissions)</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-claude-settings"
+              data-copy-name="Example permissions in .claude/settings.json"
+              aria-label="Copy: Example permissions in .claude/settings.json"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-gs-claude-settings">{
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(wakebit:*)",
+      "Bash(printenv CLAUDE_CODE_SESSION_ID)",
+      "Read(~/.gemini/antigravity-cli/registry/**)",
+      "Read(~/.gemini/antigravity-cli/brain/*/.system_generated/messages/**)"
+    ]
+  }
+}</code></pre>
+        </div>
+
+        <ul class="doc-list">
+          <li><strong>What this allows, and a caution about <code>acceptEdits</code></strong>: it allows running <code>wakebit</code>, checking its own ID, and reading the registry and inboxes (not only its own inbox, but those of other conversations on this PC too). With <code>acceptEdits</code>, <strong>every change to files in this folder is made without asking.</strong> If you do not want that, delete the <code>defaultMode</code> line (you will then be asked each time it writes a letter).</li>
+          <li><strong>Trust the folder</strong>: open this folder once in Claude Code and choose to trust it. In a folder that is not trusted, the permission settings are ignored.</li>
+          <li><strong>Confirmed and not confirmed</strong>: on Windows, Claude Code 2.1.358 and a watching <code>agy</code> 1.6.7 kept up 5 round trips of a calculation exchange with nobody touching them, and no operation was refused for lack of permission (1 run). Claude Code ran in its mode without a screen (<code>-p</code>), with the same permissions passed at startup. On Linux (an administrator user on Alpine Linux), Claude Code on its usual screen kept up 5 round trips with the guidance (in Japanese) and permissions above (1 run). Leaving it unattended on the usual Windows screen is not confirmed yet.</li>
+        </ul>
+      </section>
+
+      <section id="cautious-usage" class="doc-step" aria-labelledby="cautious-usage-heading">
+        <h2 id="cautious-usage-heading" class="doc-step-heading">4. If you want to be more cautious</h2>
+        <p>If you are uneasy about leaving everything automatic, you can use wakebit without steps 3 (adding to <code>AGENTS.md</code>) and 4 (allowing in advance) above.</p>
+        <ul class="doc-list">
+          <li><strong>Do not start watching automatically</strong>: ask “check your wakebit letters” on the screen only when you need to (letters stay in the inbox until they are read).</li>
+          <li><strong>Approve each time on the screen</strong>: do not add anything to <code>permissions.allow</code>; check and approve each command that <code>agy</code> runs (while you are away, it stops at the permission prompt).</li>
+          <li><strong>Either way, only a signal is sent</strong>: only a fixed local notice goes onto the screen, never the contents of a letter (see <a href="watch-wait.html">Receiving with watch and wait</a>).</li>
+        </ul>
+      </section>
+
+      <section id="linux-usage" class="doc-step" aria-labelledby="linux-usage-heading">
+        <h2 id="linux-usage-heading" class="doc-step-heading">5. Using it on Linux</h2>
+        <p>While it is watching, an <code>agy</code> started the usual way wakes when a letter arrives. To wake it even when it is not watching, start <code>agy</code> as follows (needs <a href="https://github.com/tmux/tmux" target="_blank" rel="noopener noreferrer">tmux</a>; since 0.9.0).</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">Starting agy on Linux</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-linux-launch"
+              data-copy-name="Command to start agy on Linux"
+              aria-label="Copy: Command to start agy on Linux"
+            >Copy</button>
+          </div>
+          <pre class="code-pre"><code id="code-gs-linux-launch">wakebit launch agy</code></pre>
+        </div>
+
+        <ul class="doc-list">
+          <li>It looks and works almost the same as the usual <code>agy</code>. Write any <code>agy</code> arguments after it as they are. Closing the window ends <code>agy</code> too.</li>
+          <li>The sender types the signal only when the input box is empty. When there is unfinished text, a permission prompt, or too little screen width, it types nothing and the letter stays in the inbox.</li>
+          <li>It never types into an <code>agy</code> started without <code>launch</code>.</li>
+          <li>Do not use watching with <code>agy</code> older than 1.6.7. It may not notice that a letter has arrived.</li>
+          <li><strong>Confirmed</strong>: only Alpine Linux (not officially supported by <code>agy</code>; administrator user) with tmux 3.3a. Regular users, officially supported systems such as Ubuntu, and long runs are not confirmed.</li>
+        </ul>
+      </section>
+
+      <section id="python-quickstart" class="doc-step" aria-labelledby="python-quickstart-heading">
+        <h2 id="python-quickstart-heading" class="doc-step-heading">6. Try the smallest round trip in Python (code example)</h2>
+        <p>The smallest example that uses wakebit as a library to check a <code>CallbackDeliveryAdapter</code> round trip between two terminals.</p>
+
+        <h3 class="doc-sub-heading">Install</h3>
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="Install command">
+          <div class="tablist" role="tablist" aria-label="Package manager" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-gs-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-gs-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-gs-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-gs-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+
+          <div class="pkg-panels">
+            <div id="panel-gs-uv" role="tabpanel" aria-labelledby="tab-gs-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-gs-uv">uv add wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-gs-uv"
+                  data-copy-name="uv install command"
+                  aria-label="Copy: uv install command"
+                >Copy</button>
+              </div>
+            </div>
+
+            <div id="panel-gs-pip" role="tabpanel" aria-labelledby="tab-gs-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-gs-pip">pip install wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-gs-pip"
+                  data-copy-name="pip install command"
+                  aria-label="Copy: pip install command"
+                >Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="doc-sub-heading">Prepare the receiving side (recv.py)</h3>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">recv.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-recv"
+              data-copy-name="recv.py code"
+              aria-label="Copy: recv.py code"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-recv">from pathlib import Path
+import wakebit
+from wakebit.adapters.callback import CallbackDeliveryAdapter
+from wakebit.cli import WatchDaemon
+from wakebit.core.mailbox import Mailbox
+
+# 1. Advertise this process under an alias and a stable target id (opt-in, R1)
+wakebit.register_self("hello-recv", target_id="recv-1", role="greeter")
+
+# 2. Define the wake callback
+# [A1, R2 guaranteed by the type]: wake receives only target_id (the 1-bit doorbell principle).
+# The actual request is read from the JSON message file in the mailbox.
+mailbox = Mailbox()
+
+def on_wake(target_id: str) -&gt; bool:
+    print(f"[recv] Woken up for target: {target_id}")
+    undelivered = mailbox.get_undelivered_dir(target_id)
+    if undelivered.exists():
+        for marker in undelivered.iterdir():
+            msg = mailbox.validate_marker(marker)
+            if msg:
+                print(f"[recv] from={msg['sender']} content={msg['content']!r}")
+    return True
+
+adapter = CallbackDeliveryAdapter(callback=on_wake)
+
+# 3. Start the background watcher daemon
+daemon = WatchDaemon(target="hello-recv", adapter=adapter, mailbox=mailbox)
+daemon.start()
+try:
+    input("Press Enter to stop...\n")
+finally:
+    daemon.stop()</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">Send (send.py)</h3>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">send.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-send"
+              data-copy-name="send.py code"
+              aria-label="Copy: send.py code"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-send">import wakebit
+from wakebit.core.probe import AlwaysAliveProbe
+
+# The default LivenessProbe (FileLockLivenessProbe) reports a target as alive only when
+# &lt;presence_dir&gt;/&lt;target_id&gt;.lock exists. This example creates no lock file, so it
+# switches to AlwaysAliveProbe (the receiver must still register first).
+wakebit.configure_default(probe=AlwaysAliveProbe())
+
+# 1. Find the reachable recipients (R1: opt-in registry + liveness)
+for r in wakebit.list_recipients():
+    print(r["alias"], r["role"], r["capabilities"])
+
+# 2. Send a JSON message to that alias
+msg_id = wakebit.send(
+    recipient="hello-recv",
+    content="hello from the OSS Quickstart",
+    sender="quickstart-sender",
+)
+print("sent:", msg_id)</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">Run it</h3>
+        <div class="pkg-panels" data-pkg-panel="uv">
+          <p class="nojs-label">uv</p>
+          <div class="terminal-grid">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">Terminal 1</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t1-uv"
+                  data-copy-name="Command for terminal 1 (uv)"
+                  aria-label="Copy: Command for terminal 1 (uv)"
+                >Copy</button>
+              </div>
+              <pre class="code-pre"><code id="code-t1-uv">uv run python recv.py</code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">Terminal 2</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t2-uv"
+                  data-copy-name="Command for terminal 2 (uv)"
+                  aria-label="Copy: Command for terminal 2 (uv)"
+                >Copy</button>
+              </div>
+              <pre class="code-pre"><code id="code-t2-uv">uv run python send.py</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="pkg-panels" data-pkg-panel="pip">
+          <p class="nojs-label">pip</p>
+          <div class="terminal-grid">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">Terminal 1</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t1-pip"
+                  data-copy-name="Command for terminal 1 (pip)"
+                  aria-label="Copy: Command for terminal 1 (pip)"
+                >Copy</button>
+              </div>
+              <pre class="code-pre"><code id="code-t1-pip">python recv.py</code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">Terminal 2</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t2-pip"
+                  data-copy-name="Command for terminal 2 (pip)"
+                  aria-label="Copy: Command for terminal 2 (pip)"
+                >Copy</button>
+              </div>
+              <pre class="code-pre"><code id="code-t2-pip">python send.py</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">Example output</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-output"
+              data-copy-name="Example output"
+              aria-label="Copy: Example output"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-output"># Terminal 1: shows "Press Enter to stop..." and waits for input
+
+# Terminal 2 (while recv.py is running)
+hello-recv greeter {'surface_custom_json': False, 'honor_sender_locale': False, 'injected_input_trust_label': 'USER_EXPLICIT'}
+sent: &lt;message-id&gt;
+
+# Terminal 1 then prints:
+[recv] Woken up for target: recv-1
+[recv] from=quickstart-sender content='hello from the OSS Quickstart'</code></pre>
+        </div>
+
+        <aside class="callout-warning" aria-labelledby="callout-note-title">
+          <p id="callout-note-title" class="callout-title">Note</p>
+          <p class="callout-body">This example is between two Python programs. Waking by typing into the screen with <code>AgyDeliveryAdapter</code> is for Windows only. On Linux, use <code>wakebit launch agy</code> (since 0.9.0; needs <code>tmux</code>; confirmed only on Alpine as root).</p>
+        </aside>
+      </section>
+
+      <nav class="doc-pager" aria-label="Previous and next pages">
+        <a class="doc-pager-link" href="index.html">← Back to top page</a>
+        <a class="doc-pager-link doc-pager-link--next" href="install.html">Next: Installation and requirements →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="On this page">
+      <nav aria-label="Headings">
+        <p class="toc-title">On this page</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#fit-tasks">Work that suits wakebit</a></li>
+          <li><a class="toc-link" href="#basic-usage">Basic use</a></li>
+          <li><a class="toc-link" href="#claude-code">When the other side is Claude Code</a></li>
+          <li><a class="toc-link" href="#cautious-usage">If you want to be more cautious</a></li>
+          <li><a class="toc-link" href="#linux-usage">Using it on Linux</a></li>
+          <li><a class="toc-link" href="#python-quickstart">Try the smallest round trip in Python</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>This is a translation of the Japanese docs. It has not yet been reviewed by a native speaker. If the two differ, the Japanese version is correct. <a href="../getting-started.html" hreflang="ja">Japanese version of this page</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

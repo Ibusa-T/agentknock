@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>术语表 — wakebit_ 文档</title>
+  <meta name="description" content="简要说明 wakebit_ 中出现的术语。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/glossary.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/glossary.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/glossary.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/glossary.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../glossary.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/glossary.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="glossary.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html" aria-current="page"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">术语表</h1>
+      <p class="article-lead">简短说明 <code>wakebit_</code> 文档中使用的词语。</p>
+
+      <section id="core-terms" class="doc-step" aria-labelledby="core-terms-heading">
+        <h2 id="core-terms-heading" class="doc-step-heading">1. 角色、标识符与原则</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>术语</th>
+                <th>含义</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>agy</code>（Antigravity CLI）</td>
+                <td>在 Windows 控制台中运行的 CLI 代理。<code>AgyDeliveryAdapter</code> 会向 <code>CONIN$</code> 发送固定的提示文字来唤醒它。</td>
+              </tr>
+              <tr>
+                <td><code>alias</code>（别名）</td>
+                <td>登记在公开登记表中的短名称（<code>^[a-zA-Z0-9_-]{1,64}$</code>，且不能是 UUID）。1 个别名对应 1 个会话。</td>
+              </tr>
+              <tr>
+                <td><code>target_id</code> / <code>conversation_id</code></td>
+                <td>用来确定发送目标的内部 ID（<code>agy</code> 使用 UUID）。<code>list_recipients()</code> 不会返回它（R1）。</td>
+              </tr>
+              <tr>
+                <td><code>sender</code></td>
+                <td>消息 JSON 中的发送方标识符。可以检查格式并对照 allowlist，但<strong>没有加密签名，是发送方自己申报的</strong>。</td>
+              </tr>
+              <tr>
+                <td>R1（自行登记与保密）</td>
+                <td>接收方通过 <code>register_self()</code> 主动（opt-in）登记，只有在有效且 <code>LivenessProbe</code> 判定存活期间才能被发现，并且不暴露原始 UUID 的规则。</td>
+              </tr>
+              <tr>
+                <td>R2（只唤醒，不下命令）</td>
+                <td><code>send()</code> 绝不会触及唤醒或 <code>CONIN$</code> 处理，并且 <code>wake(target_id)</code> 不设文字参数的规则。</td>
+              </tr>
+              <tr>
+                <td><code>CONIN$</code></td>
+                <td>Windows 控制台的输入句柄。注入到这里的文字会被视为 <code>USER_EXPLICIT</code>（等同于所有者亲自键入）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="architecture-terms" class="doc-step" aria-labelledby="architecture-terms-heading">
+        <h2 id="architecture-terms-heading" class="doc-step-heading">2. 组件与机制</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>术语</th>
+                <th>含义</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Mailbox</code>（信箱）</td>
+                <td>以原子方式读写 <code>&lt;id&gt;.json</code> 和未读标记 <code>undelivered/&lt;id&gt;</code> 的存储位置。</td>
+              </tr>
+              <tr>
+                <td><code>AliasRegistry</code>（登记表）</td>
+                <td>管理 <code>alias</code> 与 <code>target_id</code>、<code>role</code>、<code>ttl</code> 的扩展点。</td>
+              </tr>
+              <tr>
+                <td><code>LivenessProbe</code></td>
+                <td>检查对方当前是否存活（例如通过锁文件）的扩展点。</td>
+              </tr>
+              <tr>
+                <td><code>DeliveryAdapter</code></td>
+                <td>通知有新消息并唤醒对方的扩展点（<code>Agy</code> / <code>Callback</code> / <code>Outbox</code>）。</td>
+              </tr>
+              <tr>
+                <td><code>Notifier</code></td>
+                <td>检测 <code>undelivered/</code> 中新建文件的扩展点（<code>WatchdogNotifier</code> / <code>PollingNotifier</code>）。</td>
+              </tr>
+              <tr>
+                <td><code>ResidentWatcher</code> / <code>WatchDaemon</code></td>
+                <td>接收通知并负责校验、重试、冷却和 <code>dead_letter</code> 隔离的常驻监视端。</td>
+              </tr>
+              <tr>
+                <td><code>consumes_marker_on_wake</code>（R-M1）</td>
+                <td>约定唤醒后由 Watcher 删除标记（<code>True</code>），还是由接收方执行 <code>ack</code>（<code>False</code>）。</td>
+              </tr>
+              <tr>
+                <td><code>dead_letter</code>（隔离）</td>
+                <td>存放并记录格式错误、达到重试上限或无法回复的消息的位置。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="topic-terms" class="doc-step" aria-labelledby="topic-terms-heading">
+        <h2 id="topic-terms-heading" class="doc-step-heading">3. 话题、安全与约定</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>术语</th>
+                <th>含义</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>chain</code> / <code>short</code> / <code>max_turns</code></td>
+                <td><code>start()</code>、<code>reply()</code> 用来跟踪话题的元数据和 8 个字符的标签，以及最大轮次上限（默认 50）。</td>
+              </tr>
+              <tr>
+                <td><code>render_injected</code></td>
+                <td>重现纯文本接收方所收到的注入格式（<code>[Message] timestamp=... content=...</code>）的函数。</td>
+              </tr>
+              <tr>
+                <td><code>capabilities</code> / trust label</td>
+                <td>声明适配器能否支持 JSON 显示和语言指定，并附有输入通道类型标签。</td>
+              </tr>
+              <tr>
+                <td><code>pathsafe</code>（P2）</td>
+                <td>通过 <code>is_safe_path_id</code>、<code>ensure_within_root</code> 校验单个路径元素，并防止写入 root 之外。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="static-checks.html">← 上一页：静态检查</a>
+        <a class="doc-pager-link doc-pager-link--next" href="license-scope.html">下一页：许可证与不支持的范围 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#core-terms">角色、标识符与原则</a></li>
+          <li><a class="toc-link" href="#architecture-terms">组件与机制</a></li>
+          <li><a class="toc-link" href="#topic-terms">话题、安全与约定</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../glossary.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>状态、停止与隔离 — wakebit_ 文档</title>
+  <meta name="description" content="8 状态协议（states/）、停止控制（control）与隔离（dead_letter/）的规格。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/state-stop-quarantine.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/state-stop-quarantine.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/state-stop-quarantine.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/state-stop-quarantine.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../state-stop-quarantine.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/state-stop-quarantine.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="state-stop-quarantine.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html" aria-current="page"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">状态、停止与隔离</h1>
+      <p class="article-lead">接收方的 8 状态协议（<code>states/</code>）、停止控制（<code>control</code>）、无法回复信件的隔离（<code>dead_letter/</code>），以及它们与守候标记的先后关系。</p>
+
+      <section id="state-protocol" class="doc-step" aria-labelledby="state-protocol-heading">
+        <h2 id="state-protocol-heading" class="doc-step-heading">1. 接收方的状态协议（states/ 与守候标记的优先顺序）</h2>
+        <p>各代理把自己的状态公布在 <code>~/.gemini/antigravity-cli/states/&lt;alias&gt;.json</code>，并用 <code>wakebit op</code>（<code>action: "state"</code>）的 <code>set</code> / <code>touch</code> / <code>get</code> 管理。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>状态（8 种）</th>
+                <th>期限（租约）</th>
+                <th>主要转换（T1～T10）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Idle</code> / <code>Hold</code></td>
+                <td>无期限</td>
+                <td><code>Idle -&gt; Reception</code>（T1）、<code>Elaboration / Run -&gt; Hold</code>（T8）、<code>Hold -&gt; Send</code>（T9）、<code>Hold -&gt; Elaboration / Run</code>（T10）</td>
+              </tr>
+              <tr>
+                <td><code>Reception</code>, <code>Elaboration</code>, <code>Run</code>, <code>Send</code>, <code>Check</code></td>
+                <td>600 秒（可用 <code>touch</code> 更新）</td>
+                <td>T2～T5、T7（<code>Check -&gt; Elaboration</code>）、T6（<code>Check -&gt; Idle</code>。如有未读或未处理的 <code>control</code>，则在同一次调用内经 T6b 继续到 <code>Elaboration</code>）</td>
+              </tr>
+              <tr>
+                <td><code>Rewrite</code></td>
+                <td>10 秒</td>
+                <td>在正常转换时插在目标状态之前、用于两阶段公布的状态</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="state-vs-notice-note">
+          <p id="state-vs-notice-note" class="callout-title">状态与守候标记的优先顺序</p>
+          <p class="callout-body">发送方（<code>run_send</code>、<code>run_start</code>、<code>run_reply</code>）首先确认对方状态是否为 <code>idle</code> / <code>unknown</code> 以外，若是则返回 <code>skipped_peer_state</code>。之后才检查守候标记（<code>check_wait_notice</code>）（对于状态协议显示忙碌的对象，不看标记直接跳过）。</p>
+        </aside>
+      </section>
+
+      <section id="stop-control" class="doc-step" aria-labelledby="stop-control-heading">
+        <h2 id="stop-control-heading" class="doc-step-heading">2. 停止控制（control 与 Hold）</h2>
+        <p>要求中止工作的控制请求（<code>kind: "stop"</code>）通过 <code>control/&lt;alias&gt;/{pending,held,processed}/&lt;id&gt;.json</code> 处理。</p>
+
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>发送方（<code>control op="send"</code>）</strong>：把请求写入 <code>pending/</code> 后唤醒对方。<strong><code>run_control</code> 不看守候标记</strong>（为了不改变从 0.7.0 开始的控制发送行为，即使对方有有效的守候标记，也照旧 <code>knock</code>）。</li>
+          <li><strong>接收方的确认（<code>op: "peek"</code>）</strong>：在 <code>Elaboration -&gt; Run</code> 的分界处、T6b 之后以及空唤醒时，以只读方式确认 <code>pending/</code> 和 <code>held/</code>（若为 <code>truncated: true</code> 或 <code>unreadable &gt; 0</code>，则视为存在未确认请求，不恢复工作）。</li>
+          <li><strong>始终“先转换状态 → 后操作文件”</strong>：发现 <code>pending</code> 后，先公布 <code>state set Hold</code>（从 <code>Elaboration</code> 或 <code>Run</code> 经 T8，保存 <code>resume_to</code>），再调用 <code>control op="claim"</code>（<code>pending -&gt; held</code>）。</li>
+          <li><strong>判定发送方候选与完成（<code>op: "resolve"</code>）</strong>：如果 <code>sender_candidates</code> 不为空，则在 <code>state set Send</code>（T9）之后执行 <code>resolve</code>（<code>held -&gt; processed</code>），再进行中断报告。如果为空（未验证），则停留在 <code>Hold</code>，记录 <code>quarantine</code>（<code>stop_unverified</code>）并等待人工批准。</li>
+        </ol>
+      </section>
+
+      <section id="quarantine" class="doc-step" aria-labelledby="quarantine-heading">
+        <h2 id="quarantine-heading" class="doc-step-heading">3. 隔离（quarantine 与 dead_letter/）</h2>
+        <p>无法处理或无法投递的消息，会根据原因以 2 种方式隔离并记录。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>途径</th>
+                <th>条件与理由</th>
+                <th>动作与保存位置</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>接收方执行的 <code>quarantine</code>（<code>run_op</code> / <code>wakebit op</code>）</td>
+                <td><code>invalid_sender</code>, <code>unknown_sender</code>, <code>send_failed</code>, <code>stop_unverified</code></td>
+                <td>先只把元数据（<code>id</code>、<code>reason</code>、<code>quarantined_at</code>；不含发送方 ID、正文和路径）以原子方式写入 <code>brain/&lt;self_id&gt;/.system_generated/messages/dead_letter/&lt;id&gt;.json</code>，仅在成功后才 <code>ack</code>（删除 <code>undelivered/</code>＋更新 <code>read.json</code>）。不移动原消息 JSON。</td>
+              </tr>
+              <tr>
+                <td>常驻监视程序（<code>ResidentWatcher</code>）的自动隔离</td>
+                <td><code>validation_failed</code> 或 <code>max_attempts_exhausted</code>（用尽默认 5 次尝试时）</td>
+                <td><code>FileSystemDeadLetterStore</code> 会在收件方为 UUID 时移动到 <code>brain/&lt;id&gt;/.system_generated/messages/dead_letter/</code>（<code>local</code>），否则移动到 <code>~/.gemini/antigravity-cli/dead_letter/</code>（<code>central</code>），或记录存根，并删除未读标记。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="pathsafe.html">← 上一页：路径安全检查</a>
+        <a class="doc-pager-link doc-pager-link--next" href="adapters.html">下一页：4 个扩展点与实现规则 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#state-protocol">状态协议与守候标记的优先顺序</a></li>
+          <li><a class="toc-link" href="#stop-control">停止控制（control 与 Hold）</a></li>
+          <li><a class="toc-link" href="#quarantine">隔离（quarantine 与 dead_letter/）</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../state-stop-quarantine.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

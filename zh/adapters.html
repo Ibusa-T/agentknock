@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4 个扩展点与实现规则 — wakebit_ 文档</title>
+  <meta name="description" content="4 个 Protocol 扩展点与自定义适配器的实现规约。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/adapters.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/adapters.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/adapters.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/adapters.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../adapters.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/adapters.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="adapters.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html" aria-current="page"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">4 个扩展点与实现规则</h1>
+      <p class="article-lead">用于扩展到其他代理平台和通知手段的 Protocol 约定，以及新 <code>DeliveryAdapter</code> 的必备条件。</p>
+
+      <section id="extension-points" class="doc-step" aria-labelledby="extension-points-heading">
+        <h2 id="extension-points-heading" class="doc-step-heading">1. 4 个扩展点（Protocol）</h2>
+        <p><code>wakebit._contract</code> 以冻结约定的形式定义了 4 个可替换的 <code>Protocol</code>（＋隔离存储 <code>DeadLetterStore</code>）。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Protocol</th>
+                <th>必备方法与属性</th>
+                <th>内置实现示例</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>DeliveryAdapter</code></td>
+                <td><code>capabilities</code>, <code>consumes_marker_on_wake</code>, <code>wake(target_id) -&gt; bool</code></td>
+                <td><code>AgyDeliveryAdapter</code>, <code>CallbackDeliveryAdapter</code>, <code>OutboxDeliveryAdapter</code></td>
+              </tr>
+              <tr>
+                <td><code>LivenessProbe</code></td>
+                <td><code>is_alive(target_id) -&gt; bool</code></td>
+                <td><code>FileLockLivenessProbe</code>, <code>AgyLockLivenessProbe</code>, <code>ClaudeSessionLivenessProbe</code>, <code>AlwaysAliveProbe</code>, <code>CallableLivenessProbe</code></td>
+              </tr>
+              <tr>
+                <td><code>AliasRegistry</code></td>
+                <td><code>register</code>, <code>unregister</code>, <code>resolve</code>, <code>list_active</code>, <code>is_registered_id</code></td>
+                <td><code>FileSystemAliasRegistry</code>, <code>InMemoryAliasRegistry</code></td>
+              </tr>
+              <tr>
+                <td><code>Notifier</code></td>
+                <td><code>subscribe(directory, on_created)</code>, <code>start()</code>, <code>stop(timeout=2.0)</code></td>
+                <td><code>WatchdogNotifier</code>, <code>PollingNotifier</code></td>
+              </tr>
+              <tr>
+                <td><code>DeadLetterStore</code>（辅助）</td>
+                <td><code>quarantine(marker_path, *, message_id, recipient_id, sender_id, attempts, reason)</code></td>
+                <td><code>FileSystemDeadLetterStore</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="capabilities" class="doc-step" aria-labelledby="capabilities-heading">
+        <h2 id="capabilities-heading" class="doc-step-heading">2. capabilities 约定与 trust label</h2>
+        <p>适配器必须准确声明 3 个 capability 字段，不得谎称具备无法强制保证的功能。</p>
+        <ul class="doc-list">
+          <li><code>surface_custom_json</code>（<code>bool</code>）：能否把发送 JSON 的任意字段呈现到接收方上下文中。</li>
+          <li><code>honor_sender_locale</code>（<code>bool</code>）：是否遵从发送方的语言指定（仅在 <code>surface_custom_json=True</code> 时有意义）。</li>
+          <li><code>injected_input_trust_label</code>（<code>str</code>）：设计新适配器时，从 <code>"USER_EXPLICIT"</code>（无法归属来源的控制台注入）、<code>"ATTRIBUTED_METADATA"</code>（接收带 <code>sender</code> 的 JSON、可归属来源的通道，没有加密签名）、<code>"SYSTEM"</code> 中选择（现有内置适配器的 <code>"CALLBACK"</code> 和历史名称 <code>"OUTBOX_SIGNED_PAYLOAD"</code> 为兼容而保留）。</li>
+        </ul>
+      </section>
+
+      <section id="must-rules" class="doc-step" aria-labelledby="must-rules-heading">
+        <h2 id="must-rules-heading" class="doc-step-heading">3. 新适配器必须遵守的规则</h2>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>类型层面的 R2（A1）</strong>：只实现 <code>wake(self, target_id: str) -&gt; bool</code>，绝不接收 <code>text</code>、<code>content</code>、<code>**kwargs</code>。</li>
+          <li><strong>标记所有权（R-M1）</strong>：明确将 <code>consumes_marker_on_wake</code> 设为 <code>True</code>（在 <code>wake()</code> 内同步完成投递 → 由 Watcher 删除）或 <code>False</code>（外部进程稍后自行 dequeue → Watcher 不删除）之一。</li>
+          <li><strong>声明 <code>LivenessProbe</code> 兼容性</strong>：以文档说明可搭配的默认或自定义 probe。</li>
+          <li><strong><code>SCOPE_&lt;ADAPTER&gt;.md</code>（B4）</strong>：附上安装方法、capability 声明、工作条件、不支持范围与替代手段表、R-M1、i18n 以及 R2 测试名称。</li>
+          <li><strong>R2 结构测试（B1）</strong>：在 <code>tests/test_r2_&lt;adapter&gt;.py</code> 中放置 <code>assert_send_cannot_reach</code> 测试。</li>
+          <li><strong>不干预 <code>audit.jsonl</code></strong>：写入审计日志是 <code>ResidentWatcher</code> 的职责。适配器自身不写入，只返回 <code>True</code>/<code>False</code>（必要时提供 <code>last_wake_detail["reason"]</code>）。</li>
+        </ol>
+      </section>
+
+      <section id="minimal-adapter" class="doc-step" aria-labelledby="minimal-adapter-heading">
+        <h2 id="minimal-adapter-heading" class="doc-step-heading">4. 最小的自定义适配器骨架</h2>
+        <p>满足 <code>DeliveryAdapter</code> 与 <code>LivenessProbe</code> 约定，并用 <code>isinstance()</code> 确认的最小示例。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">custom_adapter_skeleton.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-adapter-skel"
+              data-copy-name="custom_adapter_skeleton.py 的代码"
+              aria-label="复制：custom_adapter_skeleton.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-adapter-skel">from wakebit._contract import Capabilities, DeliveryAdapter
+from wakebit.core.probe import AlwaysAliveProbe
+
+
+class EchoPrintAdapter:
+    def __init__(self) -&gt; None:
+        self.woken: list[str] = []
+
+    @property
+    def capabilities(self) -&gt; Capabilities:
+        return {
+            "surface_custom_json": True,
+            "honor_sender_locale": False,
+            "injected_input_trust_label": "ATTRIBUTED_METADATA",
+        }
+
+    @property
+    def consumes_marker_on_wake(self) -&gt; bool:
+        return True
+
+    def wake(self, target_id: str) -&gt; bool:
+        self.woken.append(target_id)
+        return True
+
+
+adapter = EchoPrintAdapter()
+probe = AlwaysAliveProbe()
+assert isinstance(adapter, DeliveryAdapter)
+print("ok:", adapter.wake("worker-1"), adapter.woken, probe.is_alive("worker-1"))</code></pre>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">输出示例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-adapter-out"
+              data-copy-name="custom_adapter_skeleton.py 的输出示例"
+              aria-label="复制：custom_adapter_skeleton.py 的输出示例"
+            >复制</button>
+          </div>
+          <pre class="code-pre"><code id="code-adapter-out">ok: True ['worker-1'] True</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="state-stop-quarantine.html">← 上一页：状态、停止与隔离</a>
+        <a class="doc-pager-link doc-pager-link--next" href="static-checks.html">下一页：静态检查 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#extension-points">4 个扩展点（Protocol）</a></li>
+          <li><a class="toc-link" href="#capabilities">capabilities 约定与 trust label</a></li>
+          <li><a class="toc-link" href="#must-rules">新适配器必须遵守的规则</a></li>
+          <li><a class="toc-link" href="#minimal-adapter">最小的自定义适配器骨架</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../adapters.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

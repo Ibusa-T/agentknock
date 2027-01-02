@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>许可证与不支持的范围 — wakebit_ 文档</title>
+  <meta name="description" content="说明 AGPL-3.0-or-later、不支持的范围和免责事项。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/license-scope.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/license-scope.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/license-scope.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/license-scope.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../license-scope.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/license-scope.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="license-scope.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html" aria-current="page"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">许可证与不支持的范围</h1>
+      <p class="article-lead">许可证条款（AGPL-3.0-or-later），以及 <code>wakebit</code> 在设计上有意不支持的范围。</p>
+
+      <section id="license" class="doc-step" aria-labelledby="license-heading">
+        <h2 id="license-heading" class="doc-step-heading">1. 许可证</h2>
+        <p><code>wakebit</code> 按 GNU Affero General Public License v3.0 或更高版本（<code>AGPL-3.0-or-later</code>）发布（见仓库根目录的 <code>LICENSE</code>）。</p>
+        <ul class="doc-list">
+          <li><strong>著佐权（Copyleft）条款</strong>：除了修改和再分发之外，当你让他人通过网络使用修改版时，也有义务向使用者提供相应的源代码。</li>
+          <li><strong>无担保</strong>：在适用法律允许的范围内，不提供任何担保，包括适销性和特定用途适用性。</li>
+        </ul>
+      </section>
+
+      <section id="agy-scope" class="doc-step" aria-labelledby="agy-scope-heading">
+        <h2 id="agy-scope-heading" class="doc-step-heading">2. AgyDeliveryAdapter 的工作条件</h2>
+        <p><code>AgyDeliveryAdapter</code> 用于在 Windows 上唤醒没有焦点的 <code>agy.exe</code>，满足以下全部条件时在支持范围内。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li>OS 为 Windows 10 或 Windows 11。</li>
+          <li>目标进程是 <code>agy.exe</code>（Antigravity CLI），而不是 Web 版或 IDE 扩展。</li>
+          <li>它拥有真实控制台（conhost、Windows Terminal / ConPTY、<code>cmd.exe</code>、<code>pwsh</code> 等）而非管道或重定向，并读取控制台输入记录。</li>
+          <li>它与监视进程（运行 <code>WatchDaemon</code> / <code>wakebit op</code> 的一方）处于同一用户会话和同一完整性级别。</li>
+          <li>对方已通过 <code>register_self()</code> 登记，并持有 <code>presence/&lt;id&gt;.lock</code>。</li>
+        </ol>
+      </section>
+
+      <section id="out-of-scope" class="doc-step" aria-labelledby="out-of-scope-heading">
+        <h2 id="out-of-scope-heading" class="doc-step-heading">3. 不支持的范围与设计上无法工作的情况</h2>
+        <p>以下构成因设计和 OS 限制而无法工作，并非故障。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>情况</th>
+                <th>无法工作的理由</th>
+                <th>替代方法</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>stdin</code> 为管道或重定向的 <code>agy.exe</code></td>
+                <td>它读取的是字节流，<code>WriteConsoleInputW</code> 无法送达</td>
+                <td>在真实控制台上以交互方式启动</td>
+              </tr>
+              <tr>
+                <td>没有控制台的进程（GUI / <code>DETACHED_PROCESS</code> / <code>CREATE_NO_WINDOW</code>）</td>
+                <td>不存在可附加的 <code>CONIN$</code></td>
+                <td>使用 <code>OutboxDeliveryAdapter</code> 和接收方轮询</td>
+              </tr>
+              <tr>
+                <td>已提升权限（管理员等）与未提升权限混用</td>
+                <td>Windows 拒绝对不同完整性级别执行 <code>AttachConsole</code>（安全边界）</td>
+                <td>以相同的完整性级别启动</td>
+              </tr>
+              <tr>
+                <td>其他会话（RDP / 切换用户）</td>
+                <td>跨会话的 <code>AttachConsole</code> 会被拒绝</td>
+                <td>在同一会话内运行</td>
+              </tr>
+              <tr>
+                <td>WSL 内或远程机器上的进程</td>
+                <td>无法直接到达 Win32 控制台</td>
+                <td>使用共享文件系统上的 <code>OutboxDeliveryAdapter</code> 或其他传输方式</td>
+              </tr>
+              <tr>
+                <td>未执行 <code>register_self()</code> 的进程</td>
+                <td>依据 R1 原则，不枚举 OS 进程</td>
+                <td>启动时调用 <code>register_self()</code></td>
+              </tr>
+              <tr>
+                <td>通过画面唤醒 Claude Code；证明发送方身份</td>
+                <td>没有面向 Claude Code 的按键注入适配器，也没有加密签名功能</td>
+                <td>通过信箱传递，并配合使用 <code>wakebit wait</code> / <code>CONINJECT_ALLOWED_SENDERS</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="glossary.html">← 上一页：术语表</a>
+        <a class="doc-pager-link doc-pager-link--next" href="index.html">前往首页 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#license">许可证</a></li>
+          <li><a class="toc-link" href="#agy-scope">AgyDeliveryAdapter 的工作条件</a></li>
+          <li><a class="toc-link" href="#out-of-scope">不支持的范围与无法工作的情况</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../license-scope.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

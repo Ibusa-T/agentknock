@@ -2,7 +2,7 @@
    Nothing else is cached or changed. After editing server-down.html, raise the number. */
 "use strict";
 
-var CACHE = "wakebit-docs-down-2";
+var CACHE = "wakebit-docs-down-3";
 var DOWN_PAGE = "server-down.html";
 
 self.addEventListener("install", function (event) {

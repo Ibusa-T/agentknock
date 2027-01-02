@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>示例集 — wakebit_ 文档</title>
+  <meta name="description" content="按实用场景汇总的收发示例。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/examples.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/examples.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/examples.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/examples.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../examples.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/examples.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="examples.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html" aria-current="page"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">示例集</h1>
+      <p class="article-lead">按用途整理的代码和配置 JSON 示例，可直接在临时文件夹中试用。</p>
+
+      <section id="di-example" class="doc-step" aria-labelledby="di-example-heading">
+        <h2 id="di-example-heading" class="doc-step-heading">1. 用 DI 容器进行最小收发（含读取确认）</h2>
+        <p>此示例传入 <code>Mailbox</code>、<code>FileSystemAliasRegistry</code>、<code>AlwaysAliveProbe</code> 完成收发，不触及主目录下的默认位置。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">ex_di_send.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-ex-di"
+              data-copy-name="ex_di_send.py 的代码"
+              aria-label="复制：ex_di_send.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-ex-di">import tempfile
+from pathlib import Path
+
+from wakebit import Wakebit
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import FileSystemAliasRegistry
+
+RECV_ID = "00000000-0000-4000-8000-000000000011"
+
+with tempfile.TemporaryDirectory(prefix="wakebit-ex1-") as tmp:
+    root = Path(tmp)
+    mb = Mailbox(root_dir=root / "brain")
+    reg = FileSystemAliasRegistry(registry_dir=root / "registry")
+    wb = Wakebit(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+
+    wb.register_self("peer-a", RECV_ID, role="helper")
+    msg_id = wb.send("peer-a", "Check docs build", sender="caller")
+    msg = mb.read_message(RECV_ID, msg_id)
+    print("received:", msg["sender"], msg["content"])</code></pre>
+        </div>
+      </section>
+
+      <section id="daemon-example" class="doc-step" aria-labelledby="daemon-example-heading">
+        <h2 id="daemon-example-heading" class="doc-step-heading">2. 常驻 WatchDaemon ＋ CallbackDeliveryAdapter</h2>
+        <p>将 <code>WatchDaemon</code> 与 <code>CallbackDeliveryAdapter</code> 组合使用，会在检测到投递后调用回调，并在完成时自动删除未读标记（<code>consumes_marker_on_wake = True</code>）。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">ex_daemon_callback.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-ex-daemon"
+              data-copy-name="ex_daemon_callback.py 的代码"
+              aria-label="复制：ex_daemon_callback.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-ex-daemon">import tempfile
+import threading
+import time
+from pathlib import Path
+
+from wakebit import Wakebit
+from wakebit.adapters.callback import CallbackDeliveryAdapter
+from wakebit.cli import WatchDaemon
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import InMemoryAliasRegistry
+
+RECV_ID = "00000000-0000-4000-8000-000000000022"
+
+with tempfile.TemporaryDirectory(prefix="wakebit-ex2-") as tmp:
+    root = Path(tmp)
+    mb = Mailbox(root_dir=root / "brain")
+    reg = InMemoryAliasRegistry()
+    wb = Wakebit(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    wb.register_self("cb-worker", RECV_ID, role="worker")
+
+    done = threading.Event()
+    seen: list[str] = []
+
+    def on_wake(target_id: str) -&gt; bool:
+        seen.append(target_id)
+        done.set()
+        return True
+
+    daemon = WatchDaemon(
+        target="cb-worker",
+        adapter=CallbackDeliveryAdapter(callback=on_wake),
+        mailbox=mb,
+        notifier_mode="polling",
+        poll_interval_sec=0.05,
+        audit_log_path=root / "audit.jsonl",
+    )
+    daemon._resolve_target_id = lambda _t: RECV_ID
+    daemon.start()
+    try:
+        msg_id = wb.send("cb-worker", "Run batch job", sender="leader")
+        assert done.wait(timeout=3.0)
+        # on_wake() 返回 True 后，监视程序会立即删除标记
+        time.sleep(0.1)
+        print("woken:", seen, "marker left:", (mb.get_undelivered_dir(RECV_ID) / msg_id).exists())
+    finally:
+        daemon.stop(timeout=1.0)</code></pre>
+        </div>
+      </section>
+
+      <section id="outbox-example" class="doc-step" aria-labelledby="outbox-example-heading">
+        <h2 id="outbox-example-heading" class="doc-step-heading">3. 用 OutboxDeliveryAdapter 向其他进程发出信号</h2>
+        <p>面向没有控制台的对象（Claude Code 或其他环境），此示例通过创建 <code>outbox_dir/.wake_&lt;target_id&gt;</code> 来通知。由于前提是接收方自行读取，所以 <code>consumes_marker_on_wake = False</code>。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">ex_outbox.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-ex-outbox"
+              data-copy-name="ex_outbox.py 的代码"
+              aria-label="复制：ex_outbox.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-ex-outbox">import tempfile
+from pathlib import Path
+
+from wakebit.adapters.outbox import OutboxDeliveryAdapter
+
+TARGET_ID = "00000000-0000-4000-8000-000000000033"
+
+with tempfile.TemporaryDirectory(prefix="wakebit-ex3-") as tmp:
+    outbox_dir = Path(tmp) / "outbox"
+    adapter = OutboxDeliveryAdapter(outbox_dir=outbox_dir)
+    ok = adapter.wake(TARGET_ID)
+    flag = outbox_dir / f".wake_{TARGET_ID}"
+    print("wake:", ok, "consumes:", adapter.consumes_marker_on_wake, "flag:", flag.is_file())</code></pre>
+        </div>
+      </section>
+
+      <section id="run-op-payload" class="doc-step" aria-labelledby="run-op-payload-heading">
+        <h2 id="run-op-payload-heading" class="doc-step-heading">4. wakebit op 用的载荷 JSON 示例</h2>
+        <p>传给 <code>wakebit op --payload payload.json</code> 的 JSON 基本形式（下面的标识符为虚构示例）。每个都可以直接保存为 JSON 文件使用。</p>
+
+        <h3 class="doc-sub-heading">只读诊断（doctor）</h3>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">doctor_payload.json</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-ex-payload-doctor"
+              data-copy-name="doctor_payload.json 示例"
+              aria-label="复制：doctor_payload.json 示例"
+            >复制</button>
+          </div>
+          <pre class="code-pre"><code id="code-ex-payload-doctor">{"action": "doctor"}</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">开始话题（start）</h3>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">start_payload.json</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-ex-payload-start"
+              data-copy-name="start_payload.json 示例"
+              aria-label="复制：start_payload.json 示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-ex-payload-start">{
+  "action": "start",
+  "sender": "00000000-0000-4000-8000-000000000001",
+  "targets": [
+    {
+      "alias": "reviewer",
+      "target_id": "00000000-0000-4000-8000-000000000002",
+      "role": "reviewer",
+      "wake": true,
+      "max_turns": 6,
+      "content": "请确认变更内容。"
+    }
+  ]
+}</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">标记已读（ack）</h3>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">ack_payload.json</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-ex-payload-ack"
+              data-copy-name="ack_payload.json 示例"
+              aria-label="复制：ack_payload.json 示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-ex-payload-ack">{
+  "action": "ack",
+  "self_id": "00000000-0000-4000-8000-000000000002",
+  "message_ids": ["00000000-0000-4000-8000-000000000099"]
+}</code></pre>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="ex-verify-note">
+          <p id="ex-verify-note" class="callout-title">确认运行结果</p>
+          <p class="callout-body">本页的 Python 示例 1～3 都会把结果输出到标准输出，并在临时目录结束时自动清理。</p>
+        </aside>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="watch-wait.html">← 上一页：接收命令 watch 与 wait</a>
+        <a class="doc-pager-link doc-pager-link--next" href="stuck-troubleshooting.html">下一页：收不到或停住时 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#di-example">1. 用 DI 容器进行最小收发</a></li>
+          <li><a class="toc-link" href="#daemon-example">2. 常驻 WatchDaemon 与回调</a></li>
+          <li><a class="toc-link" href="#outbox-example">3. OutboxDeliveryAdapter</a></li>
+          <li><a class="toc-link" href="#run-op-payload">4. wakebit op 载荷示例</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../examples.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

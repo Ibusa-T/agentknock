@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>话题与轮次上限 — wakebit_ 文档</title>
+  <meta name="description" content="说明如何使用 start 和 reply 限制每个话题的最大往返次数。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/topics.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/topics.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/topics.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/topics.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../topics.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/topics.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="topics.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html" aria-current="page"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">话题与轮次上限</h1>
+      <p class="article-lead">使用 <code>start</code> 和 <code>reply</code>，可以为每个话题设定最大往返次数，阻止失控。</p>
+
+      <section id="difference" class="doc-step" aria-labelledby="difference-heading">
+        <h2 id="difference-heading" class="doc-step-heading">1. 与普通 send 的区别</h2>
+        <p><code>wakebit.send()</code> 每次都作为独立的 1 条消息发送，不带往返次数和话题归属。想划分话题并限制次数时，请使用 <code>start()</code> 和 <code>reply()</code>。</p>
+        <ul class="doc-list">
+          <li><code>start(recipient, content, *, sender, max_turns=50)</code>：开始新话题（<code>turn = 0</code>、<code>parent = null</code>）。默认上限为 <code>DEFAULT_MAX_TURNS = 50</code>。</li>
+          <li><code>reply(recipient, content, *, sender, topic=None, in_reply_to=None)</code>：以 <code>turn = parent.turn + 1</code> 回复已有话题。</li>
+          <li><code>max_turns</code> 只接受 <code>0</code> 以上的整数（<code>bool</code> 或负数为 <code>ValueError</code>）。对 <code>max_turns = 0</code> 的话题无法 <code>reply()</code>。</li>
+        </ul>
+      </section>
+
+      <section id="format" class="doc-step" aria-labelledby="format-heading">
+        <h2 id="format-heading" class="doc-step-heading">2. 正文头部与 chain 的格式</h2>
+        <p>为了让只看正文的接收方也能识别话题，会自动在 <code>content</code> 的第 1 行加上固定头部。同时，消息 JSON 中会保存 <code>chain</code> 对象。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">头部与 JSON 的格式</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-topic-shape"
+              data-copy-name="头部与 JSON 的格式"
+              aria-label="复制：头部与 JSON 的格式"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-topic-shape"># content 第 1 行的头部
+[topic=&lt;short&gt; turn=&lt;N&gt;/&lt;M&gt; id=&lt;uuid&gt;]
+&lt;正文...&gt;
+
+# 消息 JSON 中的 chain 字段
+{
+  "topic": "&lt;起始消息的 UUID&gt;",
+  "short": "&lt;8 个小写字母或数字&gt;",
+  "parent": "&lt;父消息的 UUID 或 null&gt;",
+  "turn": 0,
+  "max_turns": 50
+}</code></pre>
+        </div>
+
+        <p>想确认接收方看到的显示（文本注入格式）时，可以用 <code>render_injected(message_json)</code> 重现。</p>
+      </section>
+
+      <section id="flow" class="doc-step" aria-labelledby="flow-heading">
+        <h2 id="flow-heading" class="doc-step-heading">3. 开始、回复与话题的选择方式</h2>
+        <p>如果 <code>reply()</code> 同时省略 <code>topic</code> 和 <code>in_reply_to</code>，会查看发送方自己的收件箱，并按以下顺序自动选择话题。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li>在从对方（<code>recipient</code>）收到的<strong>未回答且未关闭</strong>的话题中，选最深的（<code>turn</code> 最大）。</li>
+          <li>如果没有，则选从对方收到的最新<strong>未关闭</strong>消息（用于再次回复或发送最终报告）。</li>
+          <li>如果尚未从对方收到任何有效消息，则选已收到的最新未关闭消息（用于转发或交接给其他对象）。</li>
+        </ol>
+
+        <p>已回复哪些消息、关闭了哪些话题，记录在发送方自己的 <code>brain/&lt;self_id&gt;/.system_generated/chain_private/</code> 之下（<code>answered/</code>、<code>closed_topics.json</code>、<code>notices_sent/</code>、<code>inbox_cache.json</code>）。</p>
+
+        <aside class="callout-info" aria-labelledby="topic-selector-note">
+          <p id="topic-selector-note" class="callout-title">同时进行多个话题时</p>
+          <p class="callout-body">为避免弄混并行的多个线索，可以明确指定 <code>topic="&lt;short&gt;"</code> 或 <code>in_reply_to="&lt;message-id&gt;"</code>。</p>
+        </aside>
+      </section>
+
+      <section id="exceptions" class="doc-step" aria-labelledby="exceptions-heading">
+        <h2 id="exceptions-heading" class="doc-step-heading">4. 达到上限时的动作与异常</h2>
+        <p>当 <code>parent.turn + 1 &gt; parent.max_turns</code> 时，消息不会发送，并按以下顺序处理。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li>把该话题记录到自己的 <code>closed_topics.json</code> 并关闭。</li>
+          <li>向父消息的发送方发送固定文字 <code>TURN_LIMIT_NOTICE_TEXT</code>（<code>chain.notice = True</code>），仅 1 次。</li>
+          <li>向调用方抛出 <code>TurnLimitReached</code>。</li>
+        </ol>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>异常（均继承自 <code>TopicError</code>）</th>
+                <th>发生条件</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>TurnLimitReached</code></td>
+                <td>达到 <code>parent.turn + 1 &gt; max_turns</code>，回复被拒绝时</td>
+              </tr>
+              <tr>
+                <td><code>TopicClosed</code></td>
+                <td>对已关闭的话题，或存在通知消息（<code>notice: true</code>）的话题执行 <code>reply()</code> 时</td>
+              </tr>
+              <tr>
+                <td><code>ReplyToNotice</code></td>
+                <td>把达到上限通知（<code>notice: true</code>）的消息 ID 直接指定给 <code>in_reply_to</code> 时</td>
+              </tr>
+              <tr>
+                <td><code>TopicAmbiguous</code></td>
+                <td>传给 <code>topic</code> 的 <code>short</code> 与多个话题匹配，且按对方也无法缩小到 1 个时</td>
+              </tr>
+              <tr>
+                <td><code>TopicNotFound</code></td>
+                <td>找不到目标话题或 <code>in_reply_to</code>、格式无效，或与 <code>topic</code> 不一致时</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="try" class="doc-step" aria-labelledby="try-heading">
+        <h2 id="try-heading" class="doc-step-heading">5. 在隔离环境中试用的示例</h2>
+        <p>在临时目录中创建信箱和登记表，可以在本地确认 <code>max_turns=2</code> 的往来和达到上限的情况（<code>TurnLimitReached</code> / <code>TopicClosed</code>）。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">topics_demo.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-topics-demo"
+              data-copy-name="topics_demo.py 的代码"
+              aria-label="复制：topics_demo.py 的代码"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-topics-demo">import tempfile
+from pathlib import Path
+
+from wakebit import Wakebit
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import FileSystemAliasRegistry
+from wakebit.topics import TopicClosed, TurnLimitReached, render_injected
+
+ALICE_ID = "11111111-1111-4111-8111-111111111111"
+BOB_ID = "22222222-2222-4222-8222-222222222222"
+
+with tempfile.TemporaryDirectory(prefix="wakebit-topics-") as tmp:
+    work = Path(tmp)
+    mb = Mailbox(root_dir=work / "brain")
+    reg = FileSystemAliasRegistry(registry_dir=work / "registry")
+    wb = Wakebit(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    wb.register_self("alice", ALICE_ID)
+    wb.register_self("bob", BOB_ID)
+
+    # 以 turn=0（max_turns=2）开始话题
+    t_id = wb.start("bob", "Please review the patch", sender="alice", max_turns=2)
+    m0 = mb.read_message(BOB_ID, t_id)
+    print("turn 0 header:", m0["content"].splitlines()[0])
+    print("injected view:", render_injected(m0))
+
+    # turn=1: bob -> alice
+    r1 = wb.reply("alice", "Found one small nit", sender="bob")
+    m1 = mb.read_message(ALICE_ID, r1)
+    print("turn 1:", m1["chain"]["turn"], "short:", m1["chain"]["short"])
+
+    # turn=2: alice -> bob
+    r2 = wb.reply("bob", "Fixed, PTAL", sender="alice")
+    m2 = mb.read_message(BOB_ID, r2)
+    print("turn 2:", m2["chain"]["turn"])
+
+    # turn=3 超过上限 -> 关闭并抛出 TurnLimitReached
+    try:
+        wb.reply("alice", "One more turn?", sender="bob")
+    except TurnLimitReached as exc:
+        print("stopped:", type(exc).__name__)
+
+    # 关闭后再次发送为 TopicClosed
+    try:
+        wb.reply("alice", "Retry after closed", sender="bob", topic=m1["chain"]["short"])
+    except TopicClosed as exc:
+        print("closed:", type(exc).__name__)</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="topics_demo.py 的运行命令">
+          <div class="tablist" role="tablist" aria-label="包管理工具" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-topics-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-topics-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-topics-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-topics-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-topics-uv" role="tabpanel" aria-labelledby="tab-topics-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-topics-run-uv">uv run python topics_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-topics-run-uv"
+                  data-copy-name="topics_demo.py 运行命令（uv）"
+                  aria-label="复制：topics_demo.py 运行命令（uv）"
+                >复制</button>
+              </div>
+            </div>
+            <div id="panel-topics-pip" role="tabpanel" aria-labelledby="tab-topics-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-topics-run-pip">python topics_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-topics-run-pip"
+                  data-copy-name="topics_demo.py 运行命令（pip）"
+                  aria-label="复制：topics_demo.py 运行命令（pip）"
+                >复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">输出示例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-topics-out"
+              data-copy-name="topics_demo.py 的输出示例"
+              aria-label="复制：topics_demo.py 的输出示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-topics-out">turn 0 header: [topic=m4z8qsl9 turn=0/2 id=00000000-0000-4000-8000-000000000077]
+injected view: [Message] timestamp=2026-12-30T15:25:18.910617Z sender=alice priority=MESSAGE_PRIORITY_HIGH content=[topic=m4z8qsl9 turn=0/2 id=00000000-0000-4000-8000-000000000077]
+Please review the patch
+turn 1: 1 short: m4z8qsl9
+turn 2: 2
+stopped: TurnLimitReached
+closed: TopicClosed</code></pre>
+        </div>
+      </section>
+
+      <section id="limits" class="doc-step" aria-labelledby="limits-heading">
+        <h2 id="limits-heading" class="doc-step-heading">6. 目前已知的限制</h2>
+        <ul class="doc-list">
+          <li>对于正在往来的话题，如果其发送方在登记表中失效或被取消登记，收件箱扫描和自动选择将不再解析该话题。</li>
+          <li><code>short</code> 标签默认为 8 个随机的小写英文字母＋数字。如果同一对象碰巧有 2 个 <code>short</code> 相同的话题，会产生 <code>TopicAmbiguous</code>（可通过指定完整的话题 UUID 避免）。</li>
+          <li>达到上限时发送的 <code>TURN_LIMIT_NOTICE_TEXT</code> 是固定的英文文字。即使通知对象的解析或投递失败，也会抛出 <code>TurnLimitReached</code>。</li>
+          <li>在自己刚执行 <code>start()</code> 之后（对方尚未回复的阶段），自己的收件箱里没有该话题的消息，因此己方不带参数的 <code>reply()</code> 无法选中该话题。</li>
+          <li>由旧客户端（<code>wakebit.send()</code>）发送的、不带 <code>chain</code> 的消息会被话题扫描忽略。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="python-api-mcp.html">← 上一页：Python API 与 MCP</a>
+        <a class="doc-pager-link doc-pager-link--next" href="watch-wait.html">下一页：接收命令 watch 与 wait →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#difference">与普通 send 的区别</a></li>
+          <li><a class="toc-link" href="#format">头部与 chain 的格式</a></li>
+          <li><a class="toc-link" href="#flow">开始、回复与选择方式</a></li>
+          <li><a class="toc-link" href="#exceptions">达到上限时的通知与异常</a></li>
+          <li><a class="toc-link" href="#try">在隔离环境中试用的示例</a></li>
+          <li><a class="toc-link" href="#limits">目前已知的限制</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../topics.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

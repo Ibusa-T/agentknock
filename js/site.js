@@ -1,6 +1,64 @@
 (function () {
   "use strict";
 
+  var TEXTS = {
+    ja: {
+      toDark: "ダークモードに切り替え",
+      toLight: "ライトモードに切り替え",
+      nowLight: "ライトモードにしました",
+      nowDark: "ダークモードにしました",
+      code: "コード",
+      copied: "コピーしました",
+      copyFailed: "コピーに失敗しました",
+      blinkReduced: "点滅を停止中（動きを減らす設定）",
+      blinkReducedStatus: "動きを減らす設定のため、灯したままにしています",
+      blinkStart: "点滅を動かす",
+      blinkStop: "点滅を止める",
+      blinkPausedStatus: "カーソルの点滅を止めています",
+      blinkOnStatus: "カーソルは 1.1 秒ごとに点滅しています",
+      blinkStarted: "カーソルの点滅を動かしました",
+      blinkStopped: "カーソルの点滅を止めました",
+      copiedName: "{name}をコピーしました"
+    },
+    en: {
+      toDark: "Switch to dark mode",
+      toLight: "Switch to light mode",
+      nowLight: "Light mode is on",
+      nowDark: "Dark mode is on",
+      code: "Code",
+      copied: "Copied",
+      copyFailed: "Could not copy",
+      blinkReduced: "Blinking is off (reduced motion)",
+      blinkReducedStatus: "The cursor stays lit because your device asks for reduced motion",
+      blinkStart: "Start blinking",
+      blinkStop: "Stop blinking",
+      blinkPausedStatus: "The cursor is not blinking",
+      blinkOnStatus: "The cursor blinks every 1.1 seconds",
+      blinkStarted: "The cursor is blinking again",
+      blinkStopped: "The cursor stopped blinking",
+      copiedName: "Copied: {name}"
+    },
+    zh: {
+      toDark: "切换到深色模式",
+      toLight: "切换到浅色模式",
+      nowLight: "已切换到浅色模式",
+      nowDark: "已切换到深色模式",
+      code: "代码",
+      copied: "已复制",
+      copyFailed: "复制失败",
+      blinkReduced: "闪烁已停止（减弱动态效果设置）",
+      blinkReducedStatus: "因设备设置为减弱动态效果，光标保持常亮",
+      blinkStart: "开始闪烁",
+      blinkStop: "停止闪烁",
+      blinkPausedStatus: "光标闪烁已停止",
+      blinkOnStatus: "光标每 1.1 秒闪烁一次",
+      blinkStarted: "光标已开始闪烁",
+      blinkStopped: "光标已停止闪烁",
+      copiedName: "已复制：{name}"
+    }
+  };
+  var text = TEXTS[document.documentElement.lang.slice(0, 2)] || TEXTS.ja;
+
   var liveRegion = document.getElementById("live-status");
 
   function announce(msg) {
@@ -31,7 +89,7 @@
     if (themeBtn) {
       themeBtn.setAttribute(
         "aria-label",
-        theme === "light" ? "ダークモードに切り替え" : "ライトモードに切り替え"
+        theme === "light" ? text.toDark : text.toLight
       );
     }
   }
@@ -46,7 +104,7 @@
       } catch (err) {
         /* The choice then lasts for this page only. */
       }
-      announce(next === "light" ? "ライトモードにしました" : "ダークモードにしました");
+      announce(next === "light" ? text.nowLight : text.nowDark);
     });
   }
   if (lightQuery && lightQuery.addEventListener) {
@@ -55,9 +113,24 @@
     });
   }
 
+  /* 0c. Language menu: close it with Escape or a click outside */
+  var languageMenu = document.querySelector(".language-menu");
+  if (languageMenu) {
+    document.addEventListener("click", function (ev) {
+      if (!languageMenu.contains(ev.target)) languageMenu.open = false;
+    });
+    languageMenu.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape" || !languageMenu.open) return;
+      languageMenu.open = false;
+      languageMenu.querySelector("summary").focus();
+    });
+  }
+
   /* 0b. Keep the "server is down" page ready in the browser (see sw.js) */
+  /* The pages in en/ and zh/ share the one at the top, so that it covers all of them. */
+  var swAddress = text === TEXTS.ja ? "sw.js" : "../sw.js";
   if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.register(swAddress).catch(function () {});
   }
 
   /* 1. Copy buttons with Clipboard API + local file:// fallback */
@@ -103,14 +176,14 @@
       var targetEl = targetId ? document.getElementById(targetId) : null;
       if (!targetEl) return;
 
-      var text = targetEl.textContent || "";
-      var labelName = btn.getAttribute("data-copy-name") || "コード";
+      var content = targetEl.textContent || "";
+      var labelName = btn.getAttribute("data-copy-name") || text.code;
 
-      copyText(text)
+      copyText(content)
         .then(function () {
           btn.setAttribute("data-copied", "true");
-          btn.textContent = "コピーしました";
-          announce(labelName + "をコピーしました");
+          btn.textContent = text.copied;
+          announce(text.copiedName.replace("{name}", labelName));
           if (resetTimer) window.clearTimeout(resetTimer);
           resetTimer = window.setTimeout(function () {
             btn.removeAttribute("data-copied");
@@ -118,7 +191,7 @@
           }, 2000);
         })
         .catch(function () {
-          announce("コピーに失敗しました");
+          announce(text.copyFailed);
         });
     });
   });
@@ -189,20 +262,20 @@
       if (reduced) {
         document.documentElement.setAttribute("data-blink", "paused");
         blinkBtn.disabled = true;
-        blinkBtn.textContent = "点滅を停止中（動きを減らす設定）";
+        blinkBtn.textContent = text.blinkReduced;
         if (blinkStatus) {
-          blinkStatus.textContent = "動きを減らす設定のため、灯したままにしています";
+          blinkStatus.textContent = text.blinkReducedStatus;
         }
         return;
       }
 
       blinkBtn.disabled = false;
       var paused = document.documentElement.getAttribute("data-blink") === "paused";
-      blinkBtn.textContent = paused ? "点滅を動かす" : "点滅を止める";
+      blinkBtn.textContent = paused ? text.blinkStart : text.blinkStop;
       if (blinkStatus) {
         blinkStatus.textContent = paused
-          ? "カーソルの点滅を止めています"
-          : "カーソルは 1.1 秒ごとに点滅しています";
+          ? text.blinkPausedStatus
+          : text.blinkOnStatus;
       }
     }
 
@@ -216,7 +289,7 @@
       var paused = document.documentElement.getAttribute("data-blink") === "paused";
       document.documentElement.setAttribute("data-blink", paused ? "on" : "paused");
       syncBlinkUI();
-      announce(paused ? "カーソルの点滅を動かしました" : "カーソルの点滅を止めました");
+      announce(paused ? text.blinkStarted : text.blinkStopped);
     });
   }
 

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Topics and turn limits — wakebit_ docs</title>
+  <meta name="description" content="How to limit the number of round trips per topic with start and reply.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/topics.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/topics.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/topics.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/topics.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="Global navigation">
+        <a href="getting-started.html">Docs</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="Choose a language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../topics.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="topics.html" lang="en" hreflang="en" aria-current="true">English</a></li>
+            <li><a href="../zh/topics.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light mode">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>Contents</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>On this page</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="Docs contents">
+      <nav aria-label="Page list">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">Start here</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>Getting started</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>Installation and requirements</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>Core and optional features</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>Find help by problem</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Using wakebit</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API and MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html" aria-current="page"><span>Topics and turn limits</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>Receiving with watch and wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>Examples</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>When nothing arrives or it stops</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">How it works and what to trust</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>Wake, not command</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>Message format and trust</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Safe waking on Windows</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>Rules for the receiver</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>Path safety checks</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>State, stop, and quarantine</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Building adapters</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>Four extension points and their rules</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>Static checks</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Reference</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>Glossary</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>License and out of scope</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ More below</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Topics and turn limits</h1>
+      <p class="article-lead">With <code>start</code> and <code>reply</code> you set a maximum number of round trips for each topic, so a runaway exchange stops.</p>
+
+      <section id="difference" class="doc-step" aria-labelledby="difference-heading">
+        <h2 id="difference-heading" class="doc-step-heading">1. How it differs from a plain send</h2>
+        <p><code>wakebit.send()</code> sends each message on its own, with no round-trip count and no topic. To separate topics and limit the count, use <code>start()</code> and <code>reply()</code>.</p>
+        <ul class="doc-list">
+          <li><code>start(recipient, content, *, sender, max_turns=50)</code>: starts a new topic (<code>turn = 0</code>, <code>parent = null</code>). The default limit is <code>DEFAULT_MAX_TURNS = 50</code>.</li>
+          <li><code>reply(recipient, content, *, sender, topic=None, in_reply_to=None)</code>: replies to an existing topic with <code>turn = parent.turn + 1</code>.</li>
+          <li><code>max_turns</code> must be an integer of <code>0</code> or more (a <code>bool</code> or a negative number raises <code>ValueError</code>). You cannot <code>reply()</code> to a topic with <code>max_turns = 0</code>.</li>
+        </ul>
+      </section>
+
+      <section id="format" class="doc-step" aria-labelledby="format-heading">
+        <h2 id="format-heading" class="doc-step-heading">2. The header in the text, and the chain</h2>
+        <p>So that a receiver that sees only the text can tell topics apart, a fixed header is added as the first line of <code>content</code>. A <code>chain</code> object is also stored in the message JSON.</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">The header and the JSON</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-topic-shape"
+              data-copy-name="The header and the JSON"
+              aria-label="Copy: The header and the JSON"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-topic-shape"># Header on the first line of content
+[topic=&lt;short&gt; turn=&lt;N&gt;/&lt;M&gt; id=&lt;uuid&gt;]
+&lt;text...&gt;
+
+# The chain field in the message JSON
+{
+  "topic": "&lt;UUID of the first message&gt;",
+  "short": "&lt;8 lowercase letters and digits&gt;",
+  "parent": "&lt;UUID of the parent message, or null&gt;",
+  "turn": 0,
+  "max_turns": 50
+}</code></pre>
+        </div>
+
+        <p>To see what the receiver sees (the text injection format), reproduce it with <code>render_injected(message_json)</code>.</p>
+      </section>
+
+      <section id="flow" class="doc-step" aria-labelledby="flow-heading">
+        <h2 id="flow-heading" class="doc-step-heading">3. Starting, replying, and how a topic is chosen</h2>
+        <p>If you leave out both <code>topic</code> and <code>in_reply_to</code>, <code>reply()</code> looks at the sender's own inbox and picks a topic in this order.</p>
+        <ol class="doc-list doc-list--ordered">
+          <li>Among topics received from the other side (<code>recipient</code>) that are <strong>not answered and not closed</strong>, the deepest one (largest <code>turn</code>).</li>
+          <li>If there is none, the newest message from the other side that is <strong>not closed</strong> (for a further reply or a final report).</li>
+          <li>If no valid message has come from the other side yet, the newest received message that is not closed (for forwarding or handing over to someone else).</li>
+        </ol>
+
+        <p>Which messages have been answered and which topics are closed is recorded on the sender's own side, under <code>brain/&lt;self_id&gt;/.system_generated/chain_private/</code> (<code>answered/</code>, <code>closed_topics.json</code>, <code>notices_sent/</code>, <code>inbox_cache.json</code>).</p>
+
+        <aside class="callout-info" aria-labelledby="topic-selector-note">
+          <p id="topic-selector-note" class="callout-title">Running several topics at once</p>
+          <p class="callout-body">To avoid mixing up parallel threads, you can name one explicitly with <code>topic="&lt;short&gt;"</code> or <code>in_reply_to="&lt;message-id&gt;"</code>.</p>
+        </aside>
+      </section>
+
+      <section id="exceptions" class="doc-step" aria-labelledby="exceptions-heading">
+        <h2 id="exceptions-heading" class="doc-step-heading">4. What happens at the limit, and the exceptions</h2>
+        <p>When <code>parent.turn + 1 &gt; parent.max_turns</code>, the message is not sent, and the following happens in order.</p>
+        <ol class="doc-list doc-list--ordered">
+          <li>The topic is recorded in your own <code>closed_topics.json</code> and closed.</li>
+          <li>The fixed text <code>TURN_LIMIT_NOTICE_TEXT</code> (<code>chain.notice = True</code>) is sent once to the sender of the parent message.</li>
+          <li><code>TurnLimitReached</code> is raised to the caller.</li>
+        </ol>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Exception (all derive from <code>TopicError</code>)</th>
+                <th>When it is raised</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>TurnLimitReached</code></td>
+                <td>A reply is refused because <code>parent.turn + 1 &gt; max_turns</code></td>
+              </tr>
+              <tr>
+                <td><code>TopicClosed</code></td>
+                <td>You <code>reply()</code> to a closed topic, or to a topic that has a notice message (<code>notice: true</code>)</td>
+              </tr>
+              <tr>
+                <td><code>ReplyToNotice</code></td>
+                <td>You pass the ID of a limit notice (<code>notice: true</code>) directly as <code>in_reply_to</code></td>
+              </tr>
+              <tr>
+                <td><code>TopicAmbiguous</code></td>
+                <td>The <code>short</code> passed as <code>topic</code> matches several topics, and the recipient does not narrow it to one</td>
+              </tr>
+              <tr>
+                <td><code>TopicNotFound</code></td>
+                <td>The topic or <code>in_reply_to</code> is not found, is malformed, or does not match <code>topic</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="try" class="doc-step" aria-labelledby="try-heading">
+        <h2 id="try-heading" class="doc-step-heading">5. Try it in isolation</h2>
+        <p>Create a mailbox and registry in a temporary directory, and see an exchange with <code>max_turns=2</code> reach its limit (<code>TurnLimitReached</code> / <code>TopicClosed</code>).</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">topics_demo.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-topics-demo"
+              data-copy-name="topics_demo.py code"
+              aria-label="Copy: topics_demo.py code"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-topics-demo">import tempfile
+from pathlib import Path
+
+from wakebit import Wakebit
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import FileSystemAliasRegistry
+from wakebit.topics import TopicClosed, TurnLimitReached, render_injected
+
+ALICE_ID = "11111111-1111-4111-8111-111111111111"
+BOB_ID = "22222222-2222-4222-8222-222222222222"
+
+with tempfile.TemporaryDirectory(prefix="wakebit-topics-") as tmp:
+    work = Path(tmp)
+    mb = Mailbox(root_dir=work / "brain")
+    reg = FileSystemAliasRegistry(registry_dir=work / "registry")
+    wb = Wakebit(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    wb.register_self("alice", ALICE_ID)
+    wb.register_self("bob", BOB_ID)
+
+    # Start a topic at turn=0 (max_turns=2)
+    t_id = wb.start("bob", "Please review the patch", sender="alice", max_turns=2)
+    m0 = mb.read_message(BOB_ID, t_id)
+    print("turn 0 header:", m0["content"].splitlines()[0])
+    print("injected view:", render_injected(m0))
+
+    # turn=1: bob -> alice
+    r1 = wb.reply("alice", "Found one small nit", sender="bob")
+    m1 = mb.read_message(ALICE_ID, r1)
+    print("turn 1:", m1["chain"]["turn"], "short:", m1["chain"]["short"])
+
+    # turn=2: alice -> bob
+    r2 = wb.reply("bob", "Fixed, PTAL", sender="alice")
+    m2 = mb.read_message(BOB_ID, r2)
+    print("turn 2:", m2["chain"]["turn"])
+
+    # turn=3 is over the limit -> closed with TurnLimitReached
+    try:
+        wb.reply("alice", "One more turn?", sender="bob")
+    except TurnLimitReached as exc:
+        print("stopped:", type(exc).__name__)
+
+    # Sending again after it is closed raises TopicClosed
+    try:
+        wb.reply("alice", "Retry after closed", sender="bob", topic=m1["chain"]["short"])
+    except TopicClosed as exc:
+        print("closed:", type(exc).__name__)</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="Commands to run topics_demo.py">
+          <div class="tablist" role="tablist" aria-label="Package manager" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-topics-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-topics-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-topics-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-topics-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-topics-uv" role="tabpanel" aria-labelledby="tab-topics-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-topics-run-uv">uv run python topics_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-topics-run-uv"
+                  data-copy-name="Command to run topics_demo.py (uv)"
+                  aria-label="Copy: Command to run topics_demo.py (uv)"
+                >Copy</button>
+              </div>
+            </div>
+            <div id="panel-topics-pip" role="tabpanel" aria-labelledby="tab-topics-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-topics-run-pip">python topics_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-topics-run-pip"
+                  data-copy-name="Command to run topics_demo.py (pip)"
+                  aria-label="Copy: Command to run topics_demo.py (pip)"
+                >Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">Example output</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-topics-out"
+              data-copy-name="Example output of topics_demo.py"
+              aria-label="Copy: Example output of topics_demo.py"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-topics-out">turn 0 header: [topic=m4z8qsl9 turn=0/2 id=00000000-0000-4000-8000-000000000077]
+injected view: [Message] timestamp=2026-12-30T15:25:18.910617Z sender=alice priority=MESSAGE_PRIORITY_HIGH content=[topic=m4z8qsl9 turn=0/2 id=00000000-0000-4000-8000-000000000077]
+Please review the patch
+turn 1: 1 short: m4z8qsl9
+turn 2: 2
+stopped: TurnLimitReached
+closed: TopicClosed</code></pre>
+        </div>
+      </section>
+
+      <section id="limits" class="doc-step" aria-labelledby="limits-heading">
+        <h2 id="limits-heading" class="doc-step-heading">6. Known limits</h2>
+        <ul class="doc-list">
+          <li>If the sender of a topic in progress expires or is unregistered in the registry, inbox scans and automatic selection no longer resolve that topic.</li>
+          <li>The <code>short</code> tag is 8 random lowercase letters and digits by default. If one agent happens to have two topics with the same <code>short</code>, you get <code>TopicAmbiguous</code> (name the full topic UUID to avoid it).</li>
+          <li><code>TURN_LIMIT_NOTICE_TEXT</code>, sent at the limit, is a fixed English text. <code>TurnLimitReached</code> is raised even if the notice cannot be resolved or delivered.</li>
+          <li>Right after you call <code>start()</code> yourself (before any reply has come), your own inbox has no message of that topic, so a <code>reply()</code> without arguments on your side cannot pick it.</li>
+          <li>Messages without <code>chain</code>, sent by an older client (<code>wakebit.send()</code>), are ignored by the topic scan.</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="Previous and next pages">
+        <a class="doc-pager-link" href="python-api-mcp.html">← Previous: Python API and MCP</a>
+        <a class="doc-pager-link doc-pager-link--next" href="watch-wait.html">Next: Receiving with watch and wait →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="On this page">
+      <nav aria-label="Headings">
+        <p class="toc-title">On this page</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#difference">How it differs from a plain send</a></li>
+          <li><a class="toc-link" href="#format">The header and the chain</a></li>
+          <li><a class="toc-link" href="#flow">Starting, replying, and choosing</a></li>
+          <li><a class="toc-link" href="#exceptions">Notice and exceptions at the limit</a></li>
+          <li><a class="toc-link" href="#try">Try it in isolation</a></li>
+          <li><a class="toc-link" href="#limits">Known limits</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>This is a translation of the Japanese docs. It has not yet been reviewed by a native speaker. If the two differ, the Japanese version is correct. <a href="../topics.html" hreflang="ja">Japanese version of this page</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python API and MCP — wakebit_ docs</title>
+  <meta name="description" content="How to use the Python API, the Wakebit client, and the MCP server.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/python-api-mcp.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/python-api-mcp.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/python-api-mcp.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/python-api-mcp.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="Global navigation">
+        <a href="getting-started.html">Docs</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="Choose a language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../python-api-mcp.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="python-api-mcp.html" lang="en" hreflang="en" aria-current="true">English</a></li>
+            <li><a href="../zh/python-api-mcp.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light mode">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>Contents</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>On this page</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="Docs contents">
+      <nav aria-label="Page list">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">Start here</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>Getting started</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>Installation and requirements</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>Core and optional features</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>Find help by problem</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Using wakebit</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html" aria-current="page"><span>Python API and MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>Topics and turn limits</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>Receiving with watch and wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>Examples</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>When nothing arrives or it stops</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">How it works and what to trust</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>Wake, not command</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>Message format and trust</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Safe waking on Windows</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>Rules for the receiver</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>Path safety checks</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>State, stop, and quarantine</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Building adapters</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>Four extension points and their rules</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>Static checks</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Reference</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>Glossary</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>License and out of scope</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ More below</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Python API and MCP</h1>
+      <p class="article-lead">The public API to call from Python code, and the four tools of the MCP (stdio) server.</p>
+
+      <section id="api-overview" class="doc-step" aria-labelledby="api-overview-heading">
+        <h2 id="api-overview-heading" class="doc-step-heading">1. Two ways to use the public API</h2>
+        <p>The public surface of the <code>wakebit</code> package (<code>wakebit.__all__</code>) is limited to six symbols.</p>
+        <ul class="doc-list">
+          <li><strong>Top-level functions (default instance)</strong>: <code>register_self</code>, <code>list_recipients</code>, <code>send</code>, <code>unregister_self</code>, <code>configure_default</code>. Good for a quick try, or for sharing one setup within a process.</li>
+          <li><strong>The DI class <code>Wakebit</code></strong>: lets you replace <code>Mailbox</code> / <code>AliasRegistry</code> / <code>LivenessProbe</code> one by one. Use it for tests, for keeping things in a temporary directory, or for topics (<code>wb.start</code> / <code>wb.reply</code>) on a separate instance.</li>
+        </ul>
+        <p>To separate topics and set a turn limit, use <code>Wakebit.start()</code> / <code>Wakebit.reply()</code>, or <code>start()</code> / <code>reply()</code> from <code>wakebit.topics</code>.</p>
+      </section>
+
+      <section id="api-reference" class="doc-step" aria-labelledby="api-reference-heading">
+        <h2 id="api-reference-heading" class="doc-step-heading">2. Main functions and methods</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role and main arguments</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>register_self(alias, target_id, *, role="", capabilities=None, ttl_sec=86400.0, replace_from=None)</code></td>
+                <td>Registers an alias in the registry (opt-in, R1). Raises <code>AliasConflictError</code> if another ID holds it. Pass the other ID in <code>replace_from</code> only for an explicit takeover.</td>
+              </tr>
+              <tr>
+                <td><code>list_recipients()</code></td>
+                <td>Returns the recipients whose entry is well-formed and not expired, and whose <code>probe.is_alive()</code> is true (<code>alias</code>, <code>role</code>, <code>capabilities</code>). It never returns the raw <code>target_id</code>.</td>
+              </tr>
+              <tr>
+                <td><code>send(recipient, content, *, sender)</code></td>
+                <td>Resolves <code>recipient</code> (an alias) and writes the JSON and the unread marker atomically. Returns the <code>message_id</code>. It cannot reach the waking code, both statically and by type (R2).</td>
+              </tr>
+              <tr>
+                <td><code>Wakebit.start(recipient, content, *, sender, max_turns=50)</code></td>
+                <td>Starts a new topic (<code>turn=0</code>).</td>
+              </tr>
+              <tr>
+                <td><code>Wakebit.reply(recipient, content, *, sender, topic=None, in_reply_to=None)</code></td>
+                <td>Replies to an existing topic (<code>turn = parent.turn + 1</code>). Raises <code>TurnLimitReached</code> beyond the limit.</td>
+              </tr>
+              <tr>
+                <td><code>unregister_self(alias)</code></td>
+                <td>Kill switch. Removes the alias from the registry and stops further resolving and receiving.</td>
+              </tr>
+              <tr>
+                <td><code>configure_default(*, mailbox=None, registry=None, probe=None, short_generator=None, clock=None)</code></td>
+                <td>Replaces the default <code>Wakebit</code> used by the top-level convenience functions, and the default <code>TopicMessenger</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="mcp-server" class="doc-step" aria-labelledby="mcp-server-heading">
+        <h2 id="mcp-server-heading" class="doc-step-heading">3. The MCP server (stdio) and its four tools</h2>
+        <p>For use from an external MCP client, wakebit includes <code>wakebit.mcp_server</code>, a JSON-RPC 2.0 (stdio) server that runs on the standard library alone.</p>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="Commands to start the MCP server">
+          <div class="tablist" role="tablist" aria-label="Package manager" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-mcp-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-mcp-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-mcp-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-mcp-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-mcp-uv" role="tabpanel" aria-labelledby="tab-mcp-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-mcp-uv">uv run python -m wakebit.mcp_server</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-mcp-uv"
+                  data-copy-name="uv command to start the MCP server"
+                  aria-label="Copy: uv command to start the MCP server"
+                >Copy</button>
+              </div>
+            </div>
+            <div id="panel-mcp-pip" role="tabpanel" aria-labelledby="tab-mcp-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-mcp-pip">python -m wakebit.mcp_server</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-mcp-pip"
+                  data-copy-name="pip command to start the MCP server"
+                  aria-label="Copy: pip command to start the MCP server"
+                >Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>MCP tool name</th>
+                <th>Required / optional parameters (<code>additionalProperties: False</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>register_self</code></td>
+                <td>Required: <code>alias</code> (<code>ALIAS_PATTERN</code>), <code>target_id</code> (UUID), <code>role</code>. Optional: <code>ttl_sec</code> (1 or more), <code>replace_from</code></td>
+              </tr>
+              <tr>
+                <td><code>list_recipients</code></td>
+                <td>No arguments (only <code>{}</code> is allowed)</td>
+              </tr>
+              <tr>
+                <td><code>send</code></td>
+                <td>Required: <code>recipient</code> (<code>ALIAS_PATTERN</code>, and not a UUID), <code>content</code> (1 character or more), <code>sender</code> (<code>ALIAS_PATTERN</code>)</td>
+              </tr>
+              <tr>
+                <td><code>unregister_self</code></td>
+                <td>Required: <code>alias</code> (<code>ALIAS_PATTERN</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="mcp-strict-note">
+          <p id="mcp-strict-note" class="callout-title">Strict schemas, and tools that are not included</p>
+          <p class="callout-body">Every tool has <code>additionalProperties: False</code>, so an unknown key raises <code>ValueError</code> (an alias conflict in <code>register_self</code> gives <code>isError: True</code> + <code>error_type: "alias_conflict"</code>). Sending with a topic (<code>start</code> / <code>reply</code>) is not part of MCP; use the Python API or <code>wakebit op</code>.</p>
+        </aside>
+      </section>
+
+      <section id="try-api" class="doc-step" aria-labelledby="try-api-heading">
+        <h2 id="try-api-heading" class="doc-step-heading">4. Try it in isolation (DI and the MCP dispatcher)</h2>
+        <p>This example runs <code>Wakebit</code> and <code>dispatch_mcp_tool</code> in a temporary directory, and checks registering, listing, sending, refusing a key outside the schema, and unregistering.</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">api_mcp_demo.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-api-mcp-demo"
+              data-copy-name="api_mcp_demo.py code"
+              aria-label="Copy: api_mcp_demo.py code"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-api-mcp-demo">import tempfile
+from pathlib import Path
+
+from wakebit import Wakebit, configure_default
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import FileSystemAliasRegistry
+from wakebit.mcp_server import dispatch_mcp_tool
+
+TARGET_UUID = "00000000-0000-4000-8000-000000000001"
+
+with tempfile.TemporaryDirectory(prefix="wakebit-api-") as tmp:
+    base = Path(tmp)
+    mb = Mailbox(root_dir=base / "brain")
+    reg = FileSystemAliasRegistry(registry_dir=base / "registry")
+
+    # 1. Use the DI client in a separate directory
+    client = Wakebit(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    client.register_self("worker", TARGET_UUID, role="reviewer", ttl_sec=3600.0)
+    recs = client.list_recipients()
+    print("DI recipients:", [r["alias"] for r in recs])
+
+    # 2. Point the MCP dispatcher at the same separate setup and try it
+    configure_default(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    res = dispatch_mcp_tool(
+        "send",
+        {"recipient": "worker", "content": "Review PR #1", "sender": "orchestrator"},
+    )
+    print("MCP send ok:", bool(res["message_id"]))
+
+    try:
+        dispatch_mcp_tool(
+            "send",
+            {"recipient": "worker", "content": "hi", "sender": "orchestrator", "locale": "ja"},
+        )
+    except ValueError as exc:
+        print("extra key rejected:", type(exc).__name__)
+
+    unreg = dispatch_mcp_tool("unregister_self", {"alias": "worker"})
+    print("unregistered:", unreg["unregistered"])</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="Commands to run api_mcp_demo.py">
+          <div class="tablist" role="tablist" aria-label="Package manager" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-api-run-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-api-run-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-api-run-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-api-run-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-api-run-uv" role="tabpanel" aria-labelledby="tab-api-run-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-api-run-uv">uv run python api_mcp_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-api-run-uv"
+                  data-copy-name="Command to run api_mcp_demo.py (uv)"
+                  aria-label="Copy: Command to run api_mcp_demo.py (uv)"
+                >Copy</button>
+              </div>
+            </div>
+            <div id="panel-api-run-pip" role="tabpanel" aria-labelledby="tab-api-run-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-api-run-pip">python api_mcp_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-api-run-pip"
+                  data-copy-name="Command to run api_mcp_demo.py (pip)"
+                  aria-label="Copy: Command to run api_mcp_demo.py (pip)"
+                >Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">Example output</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-api-out"
+              data-copy-name="Example output of api_mcp_demo.py"
+              aria-label="Copy: Example output of api_mcp_demo.py"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-api-out">DI recipients: ['worker']
+MCP send ok: True
+extra key rejected: ValueError
+unregistered: True</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="Previous and next pages">
+        <a class="doc-pager-link" href="troubleshooting.html">← Previous: Find help by problem</a>
+        <a class="doc-pager-link doc-pager-link--next" href="topics.html">Next: Topics and turn limits →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="On this page">
+      <nav aria-label="Headings">
+        <p class="toc-title">On this page</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#api-overview">How to use the public API</a></li>
+          <li><a class="toc-link" href="#api-reference">Main functions and methods</a></li>
+          <li><a class="toc-link" href="#mcp-server">The MCP server and its four tools</a></li>
+          <li><a class="toc-link" href="#try-api">Try it in isolation</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>This is a translation of the Japanese docs. It has not yet been reviewed by a native speaker. If the two differ, the Japanese version is correct. <a href="../python-api-mcp.html" hreflang="ja">Japanese version of this page</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Message format and trust — wakebit_ docs</title>
+  <meta name="description" content="The shape of the message JSON, how writes stay intact, and where trust ends because there is no cryptographic signature.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/messages-and-trust.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/messages-and-trust.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/messages-and-trust.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/messages-and-trust.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="Global navigation">
+        <a href="getting-started.html">Docs</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="Choose a language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../messages-and-trust.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="messages-and-trust.html" lang="en" hreflang="en" aria-current="true">English</a></li>
+            <li><a href="../zh/messages-and-trust.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light mode">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>Contents</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>On this page</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="Docs contents">
+      <nav aria-label="Page list">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">Start here</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>Getting started</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>Installation and requirements</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>Core and optional features</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>Find help by problem</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Using wakebit</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API and MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>Topics and turn limits</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>Receiving with watch and wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>Examples</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>When nothing arrives or it stops</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">How it works and what to trust</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>Wake, not command</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html" aria-current="page"><span>Message format and trust</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Safe waking on Windows</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>Rules for the receiver</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>Path safety checks</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>State, stop, and quarantine</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Building adapters</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>Four extension points and their rules</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>Static checks</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Reference</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>Glossary</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>License and out of scope</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ More below</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Message format and trust</h1>
+      <p class="article-lead">The structure of a letter (JSON), how writes stay intact, and where trust ends because there is no cryptographic signature.</p>
+
+      <section id="schema" class="doc-step" aria-labelledby="schema-heading">
+        <h2 id="schema-heading" class="doc-step-heading">1. Where messages are stored, and the JSON</h2>
+        <p>In the default layout, the message body and the unread marker go to these places (with <code>Mailbox(..., direct_mode=True)</code>, to <code>&lt;root_dir&gt;/messages/</code>).</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">File layout and JSON schema</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-msg-schema"
+              data-copy-name="File layout and JSON schema"
+              aria-label="Copy: File layout and JSON schema"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-msg-schema"># Where it is stored (default mode)
+&lt;brain_root&gt;/&lt;recipient_id&gt;/.system_generated/messages/&lt;message_id&gt;.json
+&lt;brain_root&gt;/&lt;recipient_id&gt;/.system_generated/messages/undelivered/&lt;message_id&gt;
+
+# Message JSON
+{
+  "id": "&lt;message_id&gt;",
+  "recipient": "&lt;recipient_id&gt;",
+  "sender": "sender-a",
+  "priority": "MESSAGE_PRIORITY_HIGH",
+  "timestamp": "2026-12-30T15:25:18.910617Z",
+  "renderDetails": {
+    "messageTitle": "[sender-supplied] &lt;sanitized title&gt;"
+  },
+  "content": "hello body"
+}</code></pre>
+        </div>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Rule</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>id</code>, <code>recipient</code></td>
+                <td>A single safe path identifier (validated by <code>require_safe_path_id</code>)</td>
+              </tr>
+              <tr>
+                <td><code>sender</code></td>
+                <td><code>^[a-zA-Z0-9_-]{1,64}$</code> (<code>SENDER_FORMAT_REGEX</code>). Can be narrowed with <code>CONINJECT_ALLOWED_SENDERS</code></td>
+              </tr>
+              <tr>
+                <td><code>priority</code></td>
+                <td>Default: <code>"MESSAGE_PRIORITY_HIGH"</code></td>
+              </tr>
+              <tr>
+                <td><code>timestamp</code></td>
+                <td>UTC ISO-8601 (<code>%Y-%m-%dT%H:%M:%S.%fZ</code>)</td>
+              </tr>
+              <tr>
+                <td><code>renderDetails.messageTitle</code></td>
+                <td>Control characters and line breaks are removed, the text is cut to the maximum length, and <code>"[sender-supplied] "</code> is always put in front</td>
+              </tr>
+              <tr>
+                <td><code>content</code></td>
+                <td>A string that is not only whitespace (an empty or whitespace-only string raises <code>ValueError</code>)</td>
+              </tr>
+              <tr>
+                <td><code>chain</code> (optional)</td>
+                <td>Topic and turn information added by <code>start()</code> / <code>reply()</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="write-quarantine" class="doc-step" aria-labelledby="write-quarantine-heading">
+        <h2 id="write-quarantine-heading" class="doc-step-heading">2. Writes that stay intact, and quarantine (dead_letter)</h2>
+        <p><code>Mailbox.post()</code> publishes in three steps, so that a reader never picks up a half-written file.</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>Prepare the directories</strong>: create <code>messages/</code> and <code>undelivered/</code>.</li>
+          <li><strong>Write the JSON atomically</strong>: write to the temporary file <code>.&lt;id&gt;.&lt;hex&gt;.tmp</code>, then swap it in as <code>&lt;id&gt;.json</code> with <code>os.replace</code>.</li>
+          <li><strong>Publish the marker</strong>: create a temporary marker, then place <code>undelivered/&lt;id&gt;</code> with <code>os.replace</code>. If this finally fails, the <code>&lt;id&gt;.json</code> published before is deleted to roll back (a temporary <code>OSError</code> is retried once in total, with the same <code>message_id</code>).</li>
+        </ol>
+
+        <p>On the receiving side, <code>validate_marker()</code> strips a leading UTF-8 BOM and validates the JSON, the required fields, <code>sender</code>, and the safe ID. Broken JSON, and messages that have failed the set number of times, are quarantined by <code>FileSystemDeadLetterStore</code>.</p>
+        <ul class="doc-list">
+          <li><strong>The <code>local</code> tier</strong>: when <code>recipient_id</code> is a UUID, the message moves to <code>&lt;brain_dir&gt;/&lt;recipient_id&gt;/.system_generated/messages/dead_letter/&lt;id&gt;.json</code>.</li>
+          <li><strong>The <code>central</code> tier</strong>: otherwise it moves to <code>~/.gemini/antigravity-cli/dead_letter/&lt;id&gt;.json</code> (when the original JSON is missing, a stub JSON with the reason and the number of attempts is created).</li>
+        </ul>
+      </section>
+
+      <section id="trust" class="doc-step" aria-labelledby="trust-heading">
+        <h2 id="trust-heading" class="doc-step-heading">3. What you can trust (no cryptographic signature)</h2>
+
+        <aside class="callout-warning" aria-labelledby="trust-boundary-title">
+          <p id="trust-boundary-title" class="callout-title">Important</p>
+          <p class="callout-body"><code>wakebit</code> messages have no cryptographic signature and no identity check of the sender. <code>sender</code> is a string that the sender declares about itself. It cannot serve as a trust boundary between programs that can write to the same directory.</p>
+        </aside>
+
+        <ul class="doc-list">
+          <li><strong>What the format prevents</strong>: <code>SENDER_FORMAT_REGEX</code> (<code>^[a-zA-Z0-9_-]{1,64}$</code>) refuses path traversal, whitespace, and control characters, and titles get <code>[sender-supplied] </code> in front.</li>
+          <li><strong>Narrowing by environment variable</strong>: list names separated by commas in <code>CONINJECT_ALLOWED_SENDERS</code>, and any other <code>sender</code> is refused on both reading and writing.</li>
+          <li><strong>Beware of a historical label</strong>: <code>OutboxDeliveryAdapter.capabilities["injected_input_trust_label"]</code> returns the string <code>"OUTBOX_SIGNED_PAYLOAD"</code> for backward compatibility. The name is historical and does not mean that there is a cryptographic signature.</li>
+        </ul>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Adapter</th>
+                <th><code>surface_custom_json</code></th>
+                <th><code>honor_sender_locale</code></th>
+                <th><code>injected_input_trust_label</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>AgyDeliveryAdapter</code></td>
+                <td><code>False</code></td>
+                <td><code>False</code></td>
+                <td><code>"USER_EXPLICIT"</code> (injects only the fixed chime text)</td>
+              </tr>
+              <tr>
+                <td><code>CallbackDeliveryAdapter</code></td>
+                <td><code>True</code></td>
+                <td><code>True</code></td>
+                <td><code>"CALLBACK"</code></td>
+              </tr>
+              <tr>
+                <td><code>OutboxDeliveryAdapter</code></td>
+                <td><code>True</code></td>
+                <td><code>False</code></td>
+                <td><code>"OUTBOX_SIGNED_PAYLOAD"</code> (historical name, no signature)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="verify" class="doc-step" aria-labelledby="verify-heading">
+        <h2 id="verify-heading" class="doc-step-heading">4. See validation and quarantine work</h2>
+        <p>In a temporary directory, you can check format validation, the allowlist, title sanitizing, and the <code>dead_letter</code> quarantine of broken JSON.</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">trust_check.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-trust-demo"
+              data-copy-name="trust_check.py code"
+              aria-label="Copy: trust_check.py code"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-trust-demo">import os
+import tempfile
+from pathlib import Path
+
+from wakebit.core.mailbox import FileSystemDeadLetterStore, Mailbox, validate_sender
+
+with tempfile.TemporaryDirectory(prefix="wakebit-trust-") as tmp:
+    base = Path(tmp)
+    dl = FileSystemDeadLetterStore(agy_base_dir=base, brain_dir=base / "brain")
+    mb = Mailbox(root_dir=base / "brain", dead_letter_store=dl)
+
+    # 1. Sanitize a title that contains line breaks and control characters
+    _, marker = mb.post(
+        "target-1",
+        "hello body",
+        sender="sender-a",
+        title="Line1\nLine2\x00Bad",
+    )
+    msg = mb.validate_marker(marker)
+    print("sanitized title:", msg["renderDetails"]["messageTitle"])
+
+    # 2. Bad sender names and the allowlist
+    print("escape sender:", validate_sender("../escape"))
+    os.environ["CONINJECT_ALLOWED_SENDERS"] = "alice,bob"
+    try:
+        print("allowlist alice/eve:", validate_sender("alice"), validate_sender("eve"))
+    finally:
+        del os.environ["CONINJECT_ALLOWED_SENDERS"]
+
+    # 3. Broken JSON fails validation -> quarantined to dead_letter
+    bad_id = "00000000-0000-0000-0000-000000000099"
+    bad_marker = mb.get_undelivered_dir("target-1") / bad_id
+    bad_json = mb.get_messages_dir("target-1") / f"{bad_id}.json"
+    bad_json.write_text("{not json", encoding="utf-8")
+    bad_marker.touch()
+
+    print("validate_marker broken:", mb.validate_marker(bad_marker))
+    dest, tier = dl.quarantine(
+        bad_marker,
+        message_id=bad_id,
+        recipient_id="target-1",
+        sender_id="unknown",
+        attempts=1,
+        reason="validation_failed",
+    )
+    print("quarantined:", tier, dest.is_file(), bad_marker.exists())</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="Commands to run trust_check.py">
+          <div class="tablist" role="tablist" aria-label="Package manager" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-trust-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-trust-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-trust-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-trust-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-trust-uv" role="tabpanel" aria-labelledby="tab-trust-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-trust-run-uv">uv run python trust_check.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-trust-run-uv"
+                  data-copy-name="Command to run trust_check.py (uv)"
+                  aria-label="Copy: Command to run trust_check.py (uv)"
+                >Copy</button>
+              </div>
+            </div>
+            <div id="panel-trust-pip" role="tabpanel" aria-labelledby="tab-trust-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-trust-run-pip">python trust_check.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-trust-run-pip"
+                  data-copy-name="Command to run trust_check.py (pip)"
+                  aria-label="Copy: Command to run trust_check.py (pip)"
+                >Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">Example output</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-trust-out"
+              data-copy-name="Example output of trust_check.py"
+              aria-label="Copy: Example output of trust_check.py"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-trust-out">sanitized title: [sender-supplied] Line1Line2Bad
+escape sender: False
+allowlist alice/eve: True False
+validate_marker broken: None
+quarantined: central True False</code></pre>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="trust-untested-title">
+          <p id="trust-untested-title" class="callout-title">Not confirmed yet</p>
+          <p class="callout-body">We have not tested on real machines how <code>OutboxDeliveryAdapter</code> behaves outside Windows, or what happens when a symbolic link or junction lies on the way to the mailbox or <code>outbox_dir</code>.</p>
+        </aside>
+      </section>
+
+      <nav class="doc-pager" aria-label="Previous and next pages">
+        <a class="doc-pager-link" href="wake-not-command.html">← Previous: Wake, not command</a>
+        <a class="doc-pager-link doc-pager-link--next" href="windows-safety.html">Next: Safe waking on Windows →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="On this page">
+      <nav aria-label="Headings">
+        <p class="toc-title">On this page</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#schema">Where messages are stored, and the JSON</a></li>
+          <li><a class="toc-link" href="#write-quarantine">Writing and quarantine</a></li>
+          <li><a class="toc-link" href="#trust">What you can trust (no cryptographic signature)</a></li>
+          <li><a class="toc-link" href="#verify">See validation and quarantine work</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>This is a translation of the Japanese docs. It has not yet been reviewed by a native speaker. If the two differ, the Japanese version is correct. <a href="../messages-and-trust.html" hreflang="ja">Japanese version of this page</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>在 Windows 上安全唤醒 — wakebit_ 文档</title>
+  <meta name="description" content="介绍画面输入与 wait --announce 的切换、守候标记的验证，以及沙盒和 strict 的注意事项。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/windows-safety.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/windows-safety.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/windows-safety.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/windows-safety.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../windows-safety.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/windows-safety.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="windows-safety.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html" aria-current="page"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">在 Windows 上安全唤醒</h1>
+      <p class="article-lead">汇总画面输入（<code>CONIN$</code>）与自行等待（<code>wait --announce</code>）的切换、守候标记的检查，以及运行时的许可相关事项。</p>
+
+      <section id="two-ways" class="doc-step" aria-labelledby="two-ways-heading">
+        <h2 id="two-ways-heading" class="doc-step-heading">1. 2 种唤醒方式</h2>
+        <p>在 Windows 版中，唤醒 <code>agy</code> 的途径有以下 2 种，仅在守候标记有效期间避免画面输入。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>方式</th>
+                <th>机制</th>
+                <th>定位</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>向画面输入的方式（原有方式）</td>
+                <td><code>AgyDeliveryAdapter</code> 从 <code>presence/&lt;ID&gt;.lock</code> 验证 <code>(pid, start_time)</code>，只向 <code>CONIN$</code> 输入本地固定提示文字。</td>
+                <td>无需准备。后台工作导致行数增加等情况下，画面判定可能失准。作为没有守候标记或标记无效时的后备方式保留。</td>
+              </tr>
+              <tr>
+                <td><code>agy</code> 自行等待的方式（<code>wait --announce</code>）</td>
+                <td>对方自己在后台运行 <code>wakebit wait --announce</code>，信件到达时命令结束，从而察觉。</td>
+                <td>不依赖对画面（边框线和 <code>&gt;</code>）的读取。守候标记有效期间，发送方不向画面输入。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="sender-decision" class="doc-step" aria-labelledby="sender-decision-heading">
+        <h2 id="sender-decision-heading" class="doc-step-heading">2. 发送方的判断</h2>
+        <p><code>wakebit op</code>（<code>ops.py</code>）的 <code>send</code>、<code>start</code>、<code>reply</code> 在把信件放入信箱之后、向画面输入（<code>knock</code>）之前，会用 <code>_wait_notice_row_if_active</code> 检查标记。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>标记有效（<code>active: true</code>）</strong>：不向画面输入，返回 <code>"woke": false</code>、<code>"wake_detail": "skipped_wait_active"</code>（也不会再次 knock）。</li>
+          <li><strong>标记文件存在但无效，且该信件已读</strong>：仅当 <code>reason</code> 不是 <code>missing</code> 或 <code>invalid_target_id</code> 时，只确认该 <code>msg_id</code> 1 条（<code>undelivered/&lt;msg_id&gt;</code> 和 <code>read.json</code>），如果已读则不向画面输入，返回 <code>"wake_detail": "skipped_already_read"</code>。确认过程中出现异常时，为安全起见转为画面输入。</li>
+          <li><strong>没有标记文件（<code>missing</code>），或标记无效且仍未读</strong>：与 0.7.0 相同，直接进行画面输入（<code>knock</code>）。</li>
+        </ol>
+      </section>
+
+      <section id="valid-conditions" class="doc-step" aria-labelledby="valid-conditions-heading">
+        <h2 id="valid-conditions-heading" class="doc-step-heading">3. 标记“有效”的条件</h2>
+        <p><code>check_wait_notice()</code> 依次确认以下项目，<strong>只要有 1 项不符就视为无效（<code>active: false</code>）</strong>。任何失败都不会抛出异常，调用方会退回原有的唤醒方式。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><code>target_id</code> 是安全的单个路径标识符（<code>is_safe_path_id</code>）。</li>
+          <li>标记的路径位于 <code>brain_dir</code> 之下，且途中没有符号链接或重解析点。</li>
+          <li>标记文件存在。</li>
+          <li>可读取、不超过 4096 字节，且为 UTF-8 JSON 字典。</li>
+          <li><code>version == 1</code>，且各字段类型正确（<code>pid</code>、<code>start_time</code> 为非 <code>bool</code> 的正整数，<code>owner</code> 为 32 位十六进制数，日期时间可解析；有 <code>boot_id</code> 时为 UUID 格式）。</li>
+          <li>其中的 <code>target_id</code> 与正在确认的收件方相同。</li>
+          <li><code>started_at</code> 不过于超前（最多 5 秒），且 <code>expires_at</code> 距现在不超过 7215 秒（最长 7200 + 余量 10 + 偏差 5）。</li>
+          <li><code>expires_at</code> 晚于当前时间（在期限内）。</li>
+          <li>OS 能够读取启动时间（Windows 以及 0.9.0 以后的 Linux；macOS 等不支持），且该 <code>pid</code> 的进程正在运行。</li>
+          <li>该运行中进程的启动时间（Windows 用 Win32 <code>GetProcessTimes</code>，0.9.0 以后的 Linux 用 <code>/proc/&lt;pid&gt;/stat</code> 的第 22 项）与标记中的 <code>start_time</code> 一致（防止 PID 被重用）。在 Linux 上，已结束的进程和 zombie 视为“未运行”，并确认每次重启 OS 都会改变的 <code>boot_id</code> 也与标记一致。</li>
+        </ol>
+      </section>
+
+      <section id="invalid-reasons" class="doc-step" aria-labelledby="invalid-reasons-heading">
+        <h2 id="invalid-reasons-heading" class="doc-step-heading">4. 无效理由一览（reason）</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th><code>reason</code></th>
+                <th>含义</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>invalid_target_id</code></td>
+                <td>收件方 ID 不是安全的标识符格式。</td>
+              </tr>
+              <tr>
+                <td><code>unsafe_path</code></td>
+                <td>越出 <code>brain_dir</code>，或途中存在符号链接、重解析点。</td>
+              </tr>
+              <tr>
+                <td><code>missing</code></td>
+                <td>守候标记文件不存在（未使用标记的普通对象）。</td>
+              </tr>
+              <tr>
+                <td><code>unreadable</code></td>
+                <td>读取错误或意外错误。</td>
+              </tr>
+              <tr>
+                <td><code>malformed</code></td>
+                <td>不是普通文件、超过 4096 字节、JSON 损坏，或版本、类型、日期时间格式不正确。</td>
+              </tr>
+              <tr>
+                <td><code>wrong_target</code></td>
+                <td>文件中的 <code>target_id</code> 是其他对象。</td>
+              </tr>
+              <tr>
+                <td><code>future_timestamp</code></td>
+                <td><code>started_at</code> 超前 5 秒以上，或 <code>expires_at</code> 超出允许范围的未来时间。</td>
+              </tr>
+              <tr>
+                <td><code>expired</code></td>
+                <td><code>expires_at</code> 已过期。</td>
+              </tr>
+              <tr>
+                <td><code>unsupported_platform</code></td>
+                <td>macOS 等不支持验证进程启动时间的 OS（Windows 和 0.9.0 以后的 Linux 以外；在 macOS 上始终无效）。</td>
+              </tr>
+              <tr>
+                <td><code>process_gone</code></td>
+                <td>写入标记的 <code>pid</code> 进程已不在运行。</td>
+              </tr>
+              <tr>
+                <td><code>process_mismatch</code></td>
+                <td>存在相同的 <code>pid</code>，但启动时间不一致（PID 被其他进程重用）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="minimal-notice" class="doc-step" aria-labelledby="minimal-notice-heading">
+        <h2 id="minimal-notice-heading" class="doc-step-heading">5. 标记内容保持最少</h2>
+        <p>标记（<code>&lt;brain_dir&gt;/&lt;会话 ID&gt;/.system_generated/wait_notice.json</code>）写入时不会自动创建目录，而是经由临时文件（<code>.wait_notice.&lt;owner&gt;.tmp</code>）以原子方式替换。其中绝不包含发送方的文字、<code>title</code>、<code>topic</code>、正文或文件路径。在 0.9.0 以后的 Linux 上，除下例中的项目外，还会加入 <code>boot_id</code>（每次启动 OS 都会改变的编号）。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">wait_notice.json 的结构（节选）</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-notice-shape"
+              data-copy-name="wait_notice.json 的结构（节选）"
+              aria-label="复制：wait_notice.json 的结构（节选）"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-notice-shape">{
+  "version": 1,
+  "target_id": "&lt;会话 ID&gt;",
+  "owner": "&lt;32 位十六进制的一次性令牌&gt;",
+  "pid": 12345,
+  "start_time": 133800000000000000,
+  "started_at": "2026-12-31T10:00:00Z",
+  "expires_at": "2026-12-31T10:25:10Z"
+}</code></pre>
+        </div>
+
+        <p>如果再配合使用 <code>wait --signal-only</code>，还可以从 <code>wait</code> 的标准输出中完全去除来自发送方的 <code>title</code>、<code>topic</code>、<code>sender</code>。</p>
+      </section>
+
+      <section id="link-rejection" class="doc-step" aria-labelledby="link-rejection-heading">
+        <h2 id="link-rejection-heading" class="doc-step-heading">6. 拒绝符号链接与重解析点</h2>
+        <p><code>wait</code> 一侧和发送方都会用 <code>os.lstat()</code> 等确认 <code>brain_dir</code> 之下的途中路径没有符号链接或 Windows 重解析点（联接点等）。</p>
+        <ul class="doc-list">
+          <li><strong>写入前（<code>announce_waiting</code>）</strong>：如果途中有链接，则不写入并以 <code>unsafe_path</code> 失败。</li>
+          <li><strong>删除前（<code>WaitNoticeHandle.close</code>）</strong>：如果路径经由链接，则什么都不触碰（不执行 <code>unlink</code>）直接返回。</li>
+          <li><strong>读取前（<code>check_wait_notice</code>）</strong>：如果途中有链接，则立即返回无效（<code>reason: "unsafe_path"</code>）。</li>
+        </ul>
+      </section>
+
+      <section id="sandbox-strict" class="doc-step" aria-labelledby="sandbox-strict-heading">
+        <h2 id="sandbox-strict-heading" class="doc-step-heading">7. 沙盒、strict 许可与未确认事项</h2>
+        <ul class="doc-list">
+          <li><strong>推荐使用 <code>uv tool install wakebit</code>，并且只许可 <code>command(wakebit)</code></strong>：<code>uvx</code> 什么都能运行，许可范围过大，而且沙盒中的 <code>uvx</code> 可能因无法打开 uv 的锁文件而停止。推荐事先安装 <code>wakebit</code>，只许可 <code>"command(wakebit)"</code>（在 Windows、Linux 各 1 次的实机确认中，许可画面出现 0 次即可运行）。</li>
+          <li><strong>每次都询问确认的设置（<code>strict</code>）不适合自动守候（基本用法）</strong>：在 <code>strict</code> 下，每条命令都会出现许可画面，使用 <code>uvx</code> 时到开始为止需要许可 4 次，而且许可画面显示期间，即使信件到达，<code>agy</code> 也不会继续（在 <code>strict</code> 或其他环境中多次重新运行时的许可次数尚未确认）。</li>
+          <li><strong>其他未确认事项</strong>：在 Alpine Linux（不在 <code>agy</code> 官方支持范围内、root）以外的 Linux 环境或普通用户下的标记验证（在 macOS 上标记始终无效）、从沙盒内运行 <code>send</code>、以默认 25 分钟和最长 2 小时长时间运行的用量、模型生成期间信件到达、重新打开会话、切换到其他会话、使用共享服务器时的表现，以及 <code>AGENTS.md</code> 以外的指示文件名，均尚未确认。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="messages-and-trust.html">← 上一页：消息格式与信任范围</a>
+        <a class="doc-pager-link doc-pager-link--next" href="receiver-rules.html">下一页：接收方的规则 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#two-ways">2 种唤醒方式</a></li>
+          <li><a class="toc-link" href="#sender-decision">发送方的判断</a></li>
+          <li><a class="toc-link" href="#valid-conditions">标记“有效”的条件</a></li>
+          <li><a class="toc-link" href="#invalid-reasons">无效理由一览</a></li>
+          <li><a class="toc-link" href="#minimal-notice">标记内容保持最少</a></li>
+          <li><a class="toc-link" href="#link-rejection">拒绝符号链接与重解析点</a></li>
+          <li><a class="toc-link" href="#sandbox-strict">沙盒、strict 与未确认事项</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../windows-safety.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

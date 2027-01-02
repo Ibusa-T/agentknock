@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Path safety checks — wakebit_ docs</title>
+  <meta name="description" content="How identifiers are validated, and how leaving the directory is prevented.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/pathsafe.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/pathsafe.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/pathsafe.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/pathsafe.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="Global navigation">
+        <a href="getting-started.html">Docs</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="Choose a language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../pathsafe.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="pathsafe.html" lang="en" hreflang="en" aria-current="true">English</a></li>
+            <li><a href="../zh/pathsafe.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light mode">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>Contents</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>On this page</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="Docs contents">
+      <nav aria-label="Page list">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">Start here</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>Getting started</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>Installation and requirements</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>Core and optional features</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>Find help by problem</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Using wakebit</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API and MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>Topics and turn limits</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>Receiving with watch and wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>Examples</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>When nothing arrives or it stops</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">How it works and what to trust</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>Wake, not command</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>Message format and trust</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Safe waking on Windows</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>Rules for the receiver</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html" aria-current="page"><span>Path safety checks</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>State, stop, and quarantine</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Building adapters</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>Four extension points and their rules</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>Static checks</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">Reference</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>Glossary</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>License and out of scope</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ More below</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Path safety checks</h1>
+      <p class="article-lead">The checks (P2) that prevent leaving the directory with <code>../</code> and improper reads or writes through symbolic links.</p>
+
+      <section id="policy" class="doc-step" aria-labelledby="policy-heading">
+        <h2 id="policy-heading" class="doc-step-heading">1. Why check for a single path element</h2>
+        <p>The core layer of <code>wakebit</code> officially accepts not only UUIDs, as in <code>agy</code> conversations, but also identifiers such as <code>"target-123"</code> and <code>"hello-recv"</code>.</p>
+        <p>So <code>wakebit.core.pathsafe</code> does not force UUIDs on the core layer. It guarantees that an identifier is <strong>a single safe path element</strong> and that <strong>the resolved path stays under root</strong>. A strict UUID match (<code>UUID_REGEX</code>) is required only at the boundaries of <code>AgyDeliveryAdapter</code>, <code>AgyLockLivenessProbe</code>, and the MCP <code>register_self</code>.</p>
+      </section>
+
+      <section id="functions" class="doc-step" aria-labelledby="functions-heading">
+        <h2 id="functions-heading" class="doc-step-heading">2. Identifier and boundary checks (with Windows extended paths)</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ Scroll sideways inside the frame to see the rest of the table</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways inside its frame when needed)">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Function</th>
+                <th>What it checks</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>is_safe_path_id(value)</code></td>
+                <td><code>True</code> only for a <code>str</code> that matches <code>SAFE_ID_REGEX</code> (<code>fullmatch</code> of <code>[a-zA-Z0-9_-]{1,128}</code>). <code>/</code>, <code>\</code>, <code>..</code>, whitespace, control characters, and 129 or more characters give <code>False</code>.</td>
+              </tr>
+              <tr>
+                <td><code>require_safe_path_id(value, *, what="identifier")</code></td>
+                <td>Raises <code>ValueError</code> at once when <code>is_safe_path_id</code> is false (fail-closed).</td>
+              </tr>
+              <tr>
+                <td><code>ensure_within_root(root, path, *, what="path")</code></td>
+                <td>Compares <code>root.resolve()</code> with <code>path.resolve()</code> and raises <code>ValueError</code> unless <code>is_relative_to</code> holds. The Windows extended path prefixes <code>\\?\X:\</code> and <code>\\?\UNC\</code> are normalized first.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="symlinks" class="doc-step" aria-labelledby="symlinks-heading">
+        <h2 id="symlinks-heading" class="doc-step-heading">3. Refusing symbolic links and reparse points</h2>
+        <p><code>wakebit.core.mailbox_ops</code> (<code>count_unread</code>, <code>ack_messages</code>, and others) runs <code>_reject_links_along_path()</code> in addition to the path boundary check.</p>
+        <ul class="doc-list">
+          <li>The <code>root</code> that the caller passes explicitly (for example <code>brain_dir</code>) is accepted as it is. Every level under it (<code>undelivered/</code>, <code>read.json</code>, markers, and so on) is checked with <code>os.lstat()</code>.</li>
+          <li>If it finds <code>path.is_symlink()</code> or the Windows <code>FILE_ATTRIBUTE_REPARSE_POINT</code> (such as a junction), it refuses the operation with <code>ValueError</code>.</li>
+        </ul>
+      </section>
+
+      <section id="try-pathsafe" class="doc-step" aria-labelledby="try-pathsafe-heading">
+        <h2 id="try-pathsafe-heading" class="doc-step-heading">4. Try the boundary check yourself</h2>
+        <p>This example tries the refusal of bad IDs and the boundary check under a temporary directory.</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">pathsafe_demo.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-pathsafe-demo"
+              data-copy-name="pathsafe_demo.py code"
+              aria-label="Copy: pathsafe_demo.py code"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-pathsafe-demo">import tempfile
+from pathlib import Path
+
+from wakebit.core.pathsafe import (
+    ensure_within_root,
+    is_safe_path_id,
+    require_safe_path_id,
+)
+
+for token in ("worker-01", "../etc", "a/b", "bad id", "x" * 129):
+    print(f"safe({token[:12]!r}):", is_safe_path_id(token))
+
+with tempfile.TemporaryDirectory(prefix="wakebit-ps-") as tmp:
+    root = Path(tmp) / "brain"
+    root.mkdir()
+    ok_path = ensure_within_root(root, root / "worker-01" / ".system_generated" / "messages")
+    print("within root:", ok_path.name)
+
+    try:
+        require_safe_path_id("../escape", what="recipient_id")
+    except ValueError as exc:
+        print("rejected id:", type(exc).__name__)
+
+    try:
+        ensure_within_root(root, root / ".." / "outside", what="messages dir")
+    except ValueError as exc:
+        print("rejected escape:", type(exc).__name__)</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="Commands to run pathsafe_demo.py">
+          <div class="tablist" role="tablist" aria-label="Package manager" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-ps-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-ps-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-ps-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-ps-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-ps-uv" role="tabpanel" aria-labelledby="tab-ps-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-ps-run-uv">uv run python pathsafe_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-ps-run-uv"
+                  data-copy-name="Command to run pathsafe_demo.py (uv)"
+                  aria-label="Copy: Command to run pathsafe_demo.py (uv)"
+                >Copy</button>
+              </div>
+            </div>
+            <div id="panel-ps-pip" role="tabpanel" aria-labelledby="tab-ps-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-ps-run-pip">python pathsafe_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-ps-run-pip"
+                  data-copy-name="Command to run pathsafe_demo.py (pip)"
+                  aria-label="Copy: Command to run pathsafe_demo.py (pip)"
+                >Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">Example output</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-ps-out"
+              data-copy-name="Example output of pathsafe_demo.py"
+              aria-label="Copy: Example output of pathsafe_demo.py"
+            >Copy</button>
+          </div>
+          <p class="code-scroll-hint">Long lines scroll sideways inside the code frame.</p>
+          <pre class="code-pre"><code id="code-ps-out">safe('worker-01'): True
+safe('../etc'): False
+safe('a/b'): False
+safe('bad id'): False
+safe('xxxxxxxxxxxx'): False
+within root: messages
+rejected id: ValueError
+rejected escape: ValueError</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="Previous and next pages">
+        <a class="doc-pager-link" href="receiver-rules.html">← Previous: Rules for the receiver</a>
+        <a class="doc-pager-link doc-pager-link--next" href="state-stop-quarantine.html">Next: State, stop, and quarantine →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="On this page">
+      <nav aria-label="Headings">
+        <p class="toc-title">On this page</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#policy">Why check for a single path element</a></li>
+          <li><a class="toc-link" href="#functions">Identifier and boundary checks</a></li>
+          <li><a class="toc-link" href="#symlinks">Symbolic links and reparse points</a></li>
+          <li><a class="toc-link" href="#try-pathsafe">Try the boundary check yourself</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>This is a translation of the Japanese docs. It has not yet been reviewed by a native speaker. If the two differ, the Japanese version is correct. <a href="../pathsafe.html" hreflang="ja">Japanese version of this page</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>

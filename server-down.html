@@ -55,14 +55,52 @@
     <p class="status" id="status" role="status">サーバーが戻ったら、自動で元のページを開きます。</p>
     <button type="button" id="retry">もう一度読み込む</button>
     <div class="meanwhile">
-      <p>wakebit 本体は、このサイトが止まっていても使えます。使い方は、GitHub の README でも読めます。</p>
-      <a href="https://github.com/Ibusa-T/wakebit/blob/main/README.ja.md">README（日本語）</a>
+      <p id="meanwhile">wakebit 本体は、このサイトが止まっていても使えます。使い方は、GitHub の README でも読めます。</p>
+      <a id="readme" href="https://github.com/Ibusa-T/wakebit/blob/main/README.ja.md">README（日本語）</a>
       <a href="https://pypi.org/project/wakebit/">PyPI</a>
     </div>
   </main>
   <script>
     (function () {
       "use strict";
+      /* Shown in place of any page, so the address tells the language. */
+      var TEXTS = {
+        en: {
+          lang: "en",
+          page: "Cannot be shown now — wakebit_",
+          title: "This site cannot be shown right now",
+          lead: "The server does not answer. It is down or busy. Wait a little, then load the page again.",
+          status: "When the server is back, the page you wanted opens by itself.",
+          retry: "Load again",
+          meanwhile: "wakebit itself works even while this site is down. You can also read how to use it in the README on GitHub.",
+          readme: "README",
+          offline: ["You are not connected to the internet", "Check the connection of this device, then load the page again."]
+        },
+        zh: {
+          lang: "zh-CN",
+          page: "暂时无法显示 — wakebit_",
+          title: "暂时无法显示此网站",
+          lead: "服务器没有响应，可能已停止或正繁忙。请稍候再重新加载。",
+          status: "服务器恢复后，会自动打开原来的页面。",
+          retry: "重新加载",
+          meanwhile: "即使此网站停止，wakebit 本身仍可使用。使用方法也可以在 GitHub 的 README 中阅读。",
+          readme: "README（英文）",
+          offline: ["未连接到互联网", "请确认此设备的网络连接，然后重新加载。"]
+        }
+      };
+      var offlineText = ["インターネットにつながっていません", "この端末の接続を確かめてから、もう一度読み込んでください。"];
+      var folder = (/\/(en|zh)\/[^\/]*$/.exec(window.location.pathname) || [])[1];
+      var words = TEXTS[folder];
+      if (words) {
+        document.documentElement.lang = words.lang;
+        document.title = words.page;
+        ["title", "lead", "status", "retry", "meanwhile", "readme"].forEach(function (id) {
+          document.getElementById(id).textContent = words[id];
+        });
+        document.getElementById("readme").href = "https://github.com/Ibusa-T/wakebit/blob/main/README.md";
+        offlineText = words.offline;
+      }
+
       var title = document.getElementById("title");
       var lead = document.getElementById("lead");
       var code = document.getElementById("code");
@@ -71,9 +109,9 @@
       function showCause() {
         var offline = navigator.onLine === false;
         code.hidden = offline;
-        title.textContent = offline ? "インターネットにつながっていません" : serverText[0];
+        title.textContent = offline ? offlineText[0] : serverText[0];
         lead.textContent = offline
-          ? "この端末の接続を確かめてから、もう一度読み込んでください。"
+          ? offlineText[1]
           : serverText[1];
       }
 

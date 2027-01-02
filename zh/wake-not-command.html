@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>只唤醒，不下命令 — wakebit_ 文档</title>
+  <meta name="description" content="说明 R1/R2 原则和 1 比特门铃设计。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="alternate" hreflang="ja" href="https://ibusa-t.github.io/wakebit/wake-not-command.html">
+  <link rel="alternate" hreflang="en" href="https://ibusa-t.github.io/wakebit/en/wake-not-command.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://ibusa-t.github.io/wakebit/zh/wake-not-command.html">
+  <link rel="alternate" hreflang="x-default" href="https://ibusa-t.github.io/wakebit/wake-not-command.html">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="全局导航">
+        <a href="getting-started.html">文档</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <details class="language-menu">
+          <summary aria-label="选择语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></summary>
+          <ul>
+            <li><a href="../wake-not-command.html" lang="ja" hreflang="ja">日本語</a></li>
+            <li><a href="../en/wake-not-command.html" lang="en" hreflang="en">English</a></li>
+            <li><a href="wake-not-command.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li>
+          </ul>
+        </details>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换到浅色模式">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目录</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>本页内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="文档目录">
+      <nav aria-label="页面列表">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入门</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>快速开始</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>安装与运行环境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>核心功能与可选功能一览</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>按问题查找</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使用方法</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API 与 MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>话题与轮次上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>接收命令 watch 与 wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>示例集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>收不到或停住时</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">工作原理与信任范围</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html" aria-current="page"><span>只唤醒，不下命令</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>消息格式与信任范围</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>在 Windows 上安全唤醒</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>接收方的规则</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>路径安全检查</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状态、停止与隔离</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">编写适配器</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4 个扩展点与实现规则</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静态检查</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>术语表</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>许可证与不支持的范围</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下面还有内容</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">只唤醒，不下命令</h1>
+      <p class="article-lead">发往控制台的唤醒信号是表示“请查看收件箱”的 1 比特门铃，并不携带具体事项。</p>
+
+      <section id="doorbell" class="doc-step" aria-labelledby="doorbell-heading">
+        <h2 id="doorbell-heading" class="doc-step-heading">1. 把门铃和信件分开的理由</h2>
+        <p>在 <code>agy.exe</code> 这样的 CLI 代理中，注入控制台（<code>CONIN$</code>）的文字会被当作 <code>USER_EXPLICIT</code> / <code>&lt;USER_REQUEST&gt;</code>，与人类所有者用键盘键入的内容相同。</p>
+        <p>如果发送方可以自由选择键入控制台的文字，就能冒充对方的所有者下达命令。为防止这种情况，<code>wakebit</code> 把发送内容与唤醒动作完全分离。</p>
+        <ul class="doc-list">
+          <li><strong>信件（<code>Mailbox</code>）</strong>：把包含 <code>sender</code>、<code>content</code> 的 JSON 放进对方的信箱。</li>
+          <li><strong>门铃（<code>DeliveryAdapter.wake</code>）</strong>：接收方的常驻监视程序检测到信件到达信箱，只触发本地固定的提示常量。</li>
+        </ul>
+      </section>
+
+      <section id="r2-separation" class="doc-step" aria-labelledby="r2-separation-heading">
+        <h2 id="r2-separation-heading" class="doc-step-heading">2. R2 原则与双重结构保证</h2>
+        <p>“只唤醒，不下命令（wake, not command）”的方针不仅是运用规则，也由代码结构强制保证。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 可在框内横向滚动查看表格的其余部分</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表格（需要时可在框内横向滚动）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>保证层</th>
+                <th>机制</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>调用图分离（R2）</td>
+                <td>从公开 API <code>wakebit.send()</code> 到 <code>DeliveryAdapter</code>、<code>_win_console_ctypes</code>、<code>CONIN$</code> 不存在任何可达路径（可用 <code>wakebit.testing</code> 静态检查）。</td>
+              </tr>
+              <tr>
+                <td>固定方法签名（A1）</td>
+                <td><code>DeliveryAdapter.wake(target_id: str) -&gt; bool</code> 只接收对象 ID，没有 <code>text</code> 或 <code>content</code> 参数。</td>
+              </tr>
+              <tr>
+                <td>本地常量目录（B3）</td>
+                <td><code>AgyDeliveryAdapter</code> 只根据接收方的本地设置和环境变量（<code>CONINJECT_LOCALE</code> 等）从 <code>WAKE_NUDGE_CATALOG</code> 中选取固定文字，忽略消息中指定的语言。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">AgyDeliveryAdapter 的默认提示（ja 的示例）</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-r2-nudge"
+              data-copy-name="固定提示文字的示例"
+              aria-label="复制：固定提示文字的示例"
+            >复制</button>
+          </div>
+          <p class="code-scroll-hint">较长的行可在代码框内横向滚动。</p>
+          <pre class="code-pre"><code id="code-r2-nudge"># 发送方的 content 不会进入这里（默认为 en，可通过 locale 设置选择以下内容）
+en: A new message arrived. Review your inbox and begin. Respond in English.
+ja: 受信メッセージを確認して作業に着手してください。 日本語で応答してください。</code></pre>
+        </div>
+      </section>
+
+      <section id="typing-guard" class="doc-step" aria-labelledby="typing-guard-heading">
+        <h2 id="typing-guard-heading" class="doc-step-heading">3. 输入中的保护与空唤醒的处理</h2>
+        <ul class="doc-list">
+          <li><strong>输入保护（<code>respect_user_typing=True</code>）</strong>：人类所有者正在控制台输入期间，暂不向 <code>CONIN$</code> 注入（<code>deferred_user_typing</code>），留待后续检查处理。信件仍在信箱中，不会丢失。</li>
+          <li><strong>未处理的会保留，空唤醒则什么也不做</strong>：如果被唤醒时收件箱里既没有有效的未读消息，也没有未处理的控制请求，则视为空唤醒（No-Op），什么也不做，返回等待状态。</li>
+          <li><strong>最后的防线是接收方自己</strong>：经由控制台的文字不带来源信息，因此规约的前提是：即使控制台上出现固定文字以外的内容，也不把它当作命令执行。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="上一页与下一页">
+        <a class="doc-pager-link" href="stuck-troubleshooting.html">← 上一页：收不到或停住时</a>
+        <a class="doc-pager-link doc-pager-link--next" href="messages-and-trust.html">下一页：消息格式与信任范围 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="本页内容">
+      <nav aria-label="标题列表">
+        <p class="toc-title">本页内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#doorbell">把门铃和信件分开的理由</a></li>
+          <li><a class="toc-link" href="#r2-separation">R2 原则与双重结构保证</a></li>
+          <li><a class="toc-link" href="#typing-guard">输入中的保护与空唤醒</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container translation-notice">
+      <p>本页是日文文档的译文，尚未经过母语人士审阅。如与日文版有出入，以日文版为准。 <a href="../wake-not-command.html" hreflang="ja">本页的日文版</a></p>
+    </div>
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/site.js" defer></script>
+</body>
+</html>
