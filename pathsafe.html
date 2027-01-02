@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>パスの安全検査 — wakebit_ ドキュメント</title>
+  <meta name="description" content="識別子検証とディレクトリ脱出防止の仕組みです。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html" aria-current="page"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">パスの安全検査</h1>
+      <p class="article-lead"><code>../</code> によるディレクトリ脱出やシンボリックリンク経由の不正読み書きを防ぐ検査（P2）です。</p>
+
+      <section id="policy" class="doc-step" aria-labelledby="policy-heading">
+        <h2 id="policy-heading" class="doc-step-heading">1. なぜ単一パス要素検査なのか</h2>
+        <p><code>wakebit</code> のコア層は、<code>agy</code> 会話のような UUID だけでなく <code>"target-123"</code> や <code>"hello-recv"</code> といった識別子も正式仕様として受け入れます。</p>
+        <p>そのため <code>wakebit.core.pathsafe</code> ではコア層に UUID を強制せず、「<strong>単一の安全なパス要素であること</strong>」と「<strong>解決後のパスが root 配下に収まること</strong>」を保証します。UUID 厳格一致（<code>UUID_REGEX</code>）は <code>AgyDeliveryAdapter</code>・<code>AgyLockLivenessProbe</code>・MCP <code>register_self</code> 境界だけで課します。</p>
+      </section>
+
+      <section id="functions" class="doc-step" aria-labelledby="functions-heading">
+        <h2 id="functions-heading" class="doc-step-heading">2. 識別子検査と境界検査（Windows 拡張パス対応）</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>関数</th>
+                <th>検査内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>is_safe_path_id(value)</code></td>
+                <td><code>SAFE_ID_REGEX</code>（<code>[a-zA-Z0-9_-]{1,128}</code> の <code>fullmatch</code>）に一致する <code>str</code> のみ <code>True</code>。<code>/</code>, <code>\</code>, <code>..</code>, 空白, 制御文字, 129 文字以上は <code>False</code>。</td>
+              </tr>
+              <tr>
+                <td><code>require_safe_path_id(value, *, what="identifier")</code></td>
+                <td><code>is_safe_path_id</code> が偽なら即 <code>ValueError</code> を送出（fail-closed）。</td>
+              </tr>
+              <tr>
+                <td><code>ensure_within_root(root, path, *, what="path")</code></td>
+                <td><code>root.resolve()</code> と <code>path.resolve()</code> を比較し、<code>is_relative_to</code> でなければ <code>ValueError</code>。Windows の <code>\\?\X:\</code> および <code>\\?\UNC\</code> 拡張パス接頭辞を正規化してから判定します。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="symlinks" class="doc-step" aria-labelledby="symlinks-heading">
+        <h2 id="symlinks-heading" class="doc-step-heading">3. シンボリックリンク・リパースポイントの拒否</h2>
+        <p><code>wakebit.core.mailbox_ops</code>（<code>count_unread</code>, <code>ack_messages</code> 等）では、パス境界検査に加えて <code>_reject_links_along_path()</code> を行います。</p>
+        <ul class="doc-list">
+          <li>呼び出し元が明示的に渡した <code>root</code>（例: <code>brain_dir</code>）自体は許容しつつ、その配下の各階層（<code>undelivered/</code>, <code>read.json</code>, マーカー等）を <code>os.lstat()</code> で走査します。</li>
+          <li><code>path.is_symlink()</code> または Windows の <code>FILE_ATTRIBUTE_REPARSE_POINT</code>（ジャンクション等）を検出した場合、<code>ValueError</code> で操作を拒否します。</li>
+        </ul>
+      </section>
+
+      <section id="try-pathsafe" class="doc-step" aria-labelledby="try-pathsafe-heading">
+        <h2 id="try-pathsafe-heading" class="doc-step-heading">4. 境界検査を手元で確かめる</h2>
+        <p>不正な ID の拒否と、一時ディレクトリ配下での境界チェックを試す例です。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">pathsafe_demo.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-pathsafe-demo"
+              data-copy-name="pathsafe_demo.py のコード"
+              aria-label="pathsafe_demo.py のコードをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-pathsafe-demo">import tempfile
+from pathlib import Path
+
+from wakebit.core.pathsafe import (
+    ensure_within_root,
+    is_safe_path_id,
+    require_safe_path_id,
+)
+
+for token in ("worker-01", "../etc", "a/b", "bad id", "x" * 129):
+    print(f"safe({token[:12]!r}):", is_safe_path_id(token))
+
+with tempfile.TemporaryDirectory(prefix="wakebit-ps-") as tmp:
+    root = Path(tmp) / "brain"
+    root.mkdir()
+    ok_path = ensure_within_root(root, root / "worker-01" / ".system_generated" / "messages")
+    print("within root:", ok_path.name)
+
+    try:
+        require_safe_path_id("../escape", what="recipient_id")
+    except ValueError as exc:
+        print("rejected id:", type(exc).__name__)
+
+    try:
+        ensure_within_root(root, root / ".." / "outside", what="messages dir")
+    except ValueError as exc:
+        print("rejected escape:", type(exc).__name__)</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="pathsafe_demo.py の実行コマンド">
+          <div class="tablist" role="tablist" aria-label="パッケージ管理ツール" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-ps-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-ps-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-ps-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-ps-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-ps-uv" role="tabpanel" aria-labelledby="tab-ps-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-ps-run-uv">uv run python pathsafe_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-ps-run-uv"
+                  data-copy-name="pathsafe_demo.py 実行コマンド（uv）"
+                  aria-label="pathsafe_demo.py 実行コマンド（uv）をコピー"
+                >コピー</button>
+              </div>
+            </div>
+            <div id="panel-ps-pip" role="tabpanel" aria-labelledby="tab-ps-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-ps-run-pip">python pathsafe_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-ps-run-pip"
+                  data-copy-name="pathsafe_demo.py 実行コマンド（pip）"
+                  aria-label="pathsafe_demo.py 実行コマンド（pip）をコピー"
+                >コピー</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">出力の例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-ps-out"
+              data-copy-name="pathsafe_demo.py の出力例"
+              aria-label="pathsafe_demo.py の出力例をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-ps-out">safe('worker-01'): True
+safe('../etc'): False
+safe('a/b'): False
+safe('bad id'): False
+safe('xxxxxxxxxxxx'): False
+within root: messages
+rejected id: ValueError
+rejected escape: ValueError</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="receiver-rules.html">← 前: 受け取る側の決まり</a>
+        <a class="doc-pager-link doc-pager-link--next" href="state-stop-quarantine.html">次: 状態・停止・隔離 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#policy">なぜ単一パス要素検査なのか</a></li>
+          <li><a class="toc-link" href="#functions">識別子検査と境界検査</a></li>
+          <li><a class="toc-link" href="#symlinks">シンボリックリンク・リパースポイント</a></li>
+          <li><a class="toc-link" href="#try-pathsafe">境界検査を手元で確かめる</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

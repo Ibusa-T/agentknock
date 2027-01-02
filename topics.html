@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>話題とターン上限 — wakebit_ ドキュメント</title>
+  <meta name="description" content="start と reply を使って、1つの話題あたりの最大往復回数を制限する方法を説明します。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html" aria-current="page"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">話題とターン上限</h1>
+      <p class="article-lead"><code>start</code> と <code>reply</code> を使うと、1つの話題ごとに最大往復回数を決めて暴走を止められます。</p>
+
+      <section id="difference" class="doc-step" aria-labelledby="difference-heading">
+        <h2 id="difference-heading" class="doc-step-heading">1. 通常の send との違い</h2>
+        <p><code>wakebit.send()</code> は毎回独立した 1 通のメッセージとして送り、往復回数や話題のまとまりを持ちません。話題を区切って回数を制限したいときは <code>start()</code> と <code>reply()</code> を使います。</p>
+        <ul class="doc-list">
+          <li><code>start(recipient, content, *, sender, max_turns=50)</code>: 新しい話題を開始（<code>turn = 0</code>, <code>parent = null</code>）。既定の上限は <code>DEFAULT_MAX_TURNS = 50</code> です。</li>
+          <li><code>reply(recipient, content, *, sender, topic=None, in_reply_to=None)</code>: 既存の話題に <code>turn = parent.turn + 1</code> で返信します。</li>
+          <li><code>max_turns</code> は <code>0</code> 以上の整数のみ有効です（<code>bool</code> や負数は <code>ValueError</code>）。<code>max_turns = 0</code> の話題には <code>reply()</code> できません。</li>
+        </ul>
+      </section>
+
+      <section id="format" class="doc-step" aria-labelledby="format-heading">
+        <h2 id="format-heading" class="doc-step-heading">2. 本文ヘッダと chain の形</h2>
+        <p>本文だけを見る受け取り手でも話題を識別できるよう、<code>content</code> の 1 行目に固定ヘッダを自動で付けます。同時にメッセージ JSON 内には <code>chain</code> オブジェクトが保存されます。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">ヘッダと JSON の形</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-topic-shape"
+              data-copy-name="ヘッダと JSON の形"
+              aria-label="ヘッダと JSON の形をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-topic-shape"># content の 1 行目に付くヘッダ
+[topic=&lt;short&gt; turn=&lt;N&gt;/&lt;M&gt; id=&lt;uuid&gt;]
+&lt;本文...&gt;
+
+# メッセージ JSON 内の chain フィールド
+{
+  "topic": "&lt;開始メッセージの UUID&gt;",
+  "short": "&lt;8文字の小文字英数字&gt;",
+  "parent": "&lt;親メッセージ UUID または null&gt;",
+  "turn": 0,
+  "max_turns": 50
+}</code></pre>
+        </div>
+
+        <p>受け取り側の表示（テキスト注入フォーマット）を確認したい場合は <code>render_injected(message_json)</code> で再現できます。</p>
+      </section>
+
+      <section id="flow" class="doc-step" aria-labelledby="flow-heading">
+        <h2 id="flow-heading" class="doc-step-heading">3. 始め方・返し方と話題の選び方</h2>
+        <p><code>reply()</code> で <code>topic</code> と <code>in_reply_to</code> を両方省略すると、送り主自身の受信箱を見て次の順番で話題を自動選択します。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li>相手（<code>recipient</code>）から届いた<strong>未回答かつ未クローズ</strong>の話題のうち、最深（<code>turn</code> 最大）のもの。</li>
+          <li>該当が無ければ、相手から届いた<strong>未クローズ</strong>の最新メッセージ（重ねて返事・最終報告を送るため）。</li>
+          <li>相手からまだ 1 通も有効メッセージを受け取っていない場合は、受信済みの未クローズ最新メッセージ（別の相手へ転送・引き継ぐ用途）。</li>
+        </ol>
+
+        <p>どのメッセージへ返信済みか・どの話題を閉じたかは、送信者側自身の <code>brain/&lt;self_id&gt;/.system_generated/chain_private/</code> 配下（<code>answered/</code>, <code>closed_topics.json</code>, <code>notices_sent/</code>, <code>inbox_cache.json</code>）に記録されます。</p>
+
+        <aside class="callout-info" aria-labelledby="topic-selector-note">
+          <p id="topic-selector-note" class="callout-title">複数の話題を並走するとき</p>
+          <p class="callout-body">並行する複数スレッドを誤って取り違えないよう、<code>topic="&lt;short&gt;"</code> または <code>in_reply_to="&lt;message-id&gt;"</code> を明示できます。</p>
+        </aside>
+      </section>
+
+      <section id="exceptions" class="doc-step" aria-labelledby="exceptions-heading">
+        <h2 id="exceptions-heading" class="doc-step-heading">4. 上限に達したときの動きと例外</h2>
+        <p><code>parent.turn + 1 &gt; parent.max_turns</code> になると、メッセージは送信されず次の順序で処理されます。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li>その話題を自分の <code>closed_topics.json</code> に記録して閉じます。</li>
+          <li>親メッセージの送り主へ、固定文 <code>TURN_LIMIT_NOTICE_TEXT</code>（<code>chain.notice = True</code>）を 1 回だけ送信します。</li>
+          <li>呼び出し元へ <code>TurnLimitReached</code> を送出します。</li>
+        </ol>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>例外（すべて <code>TopicError</code> を継承）</th>
+                <th>起きる条件</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>TurnLimitReached</code></td>
+                <td><code>parent.turn + 1 &gt; max_turns</code> に達して返信が拒否されたとき</td>
+              </tr>
+              <tr>
+                <td><code>TopicClosed</code></td>
+                <td>閉じた話題、または通知メッセージ（<code>notice: true</code>）がある話題に <code>reply()</code> したとき</td>
+              </tr>
+              <tr>
+                <td><code>ReplyToNotice</code></td>
+                <td>上限到達通知（<code>notice: true</code>）のメッセージ ID を <code>in_reply_to</code> に直接指定したとき</td>
+              </tr>
+              <tr>
+                <td><code>TopicAmbiguous</code></td>
+                <td><code>topic</code> に渡した <code>short</code> が複数話題に一致し、相手でも 1 つに絞れなかったとき</td>
+              </tr>
+              <tr>
+                <td><code>TopicNotFound</code></td>
+                <td>対象の話題・<code>in_reply_to</code> が見つからない、無効形式、または <code>topic</code> と一致しないとき</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="try" class="doc-step" aria-labelledby="try-heading">
+        <h2 id="try-heading" class="doc-step-heading">5. 隔離環境で試す例</h2>
+        <p>一時ディレクトリに郵便受けと台帳を作り、<code>max_turns=2</code> のやり取りと上限到達（<code>TurnLimitReached</code> / <code>TopicClosed</code>）を手元で確かめられます。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">topics_demo.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-topics-demo"
+              data-copy-name="topics_demo.py のコード"
+              aria-label="topics_demo.py のコードをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-topics-demo">import tempfile
+from pathlib import Path
+
+from wakebit import Wakebit
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import FileSystemAliasRegistry
+from wakebit.topics import TopicClosed, TurnLimitReached, render_injected
+
+ALICE_ID = "11111111-1111-4111-8111-111111111111"
+BOB_ID = "22222222-2222-4222-8222-222222222222"
+
+with tempfile.TemporaryDirectory(prefix="wakebit-topics-") as tmp:
+    work = Path(tmp)
+    mb = Mailbox(root_dir=work / "brain")
+    reg = FileSystemAliasRegistry(registry_dir=work / "registry")
+    wb = Wakebit(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    wb.register_self("alice", ALICE_ID)
+    wb.register_self("bob", BOB_ID)
+
+    # turn=0（max_turns=2）で話題を開始
+    t_id = wb.start("bob", "Please review the patch", sender="alice", max_turns=2)
+    m0 = mb.read_message(BOB_ID, t_id)
+    print("turn 0 header:", m0["content"].splitlines()[0])
+    print("injected view:", render_injected(m0))
+
+    # turn=1: bob -> alice
+    r1 = wb.reply("alice", "Found one small nit", sender="bob")
+    m1 = mb.read_message(ALICE_ID, r1)
+    print("turn 1:", m1["chain"]["turn"], "short:", m1["chain"]["short"])
+
+    # turn=2: alice -> bob
+    r2 = wb.reply("bob", "Fixed, PTAL", sender="alice")
+    m2 = mb.read_message(BOB_ID, r2)
+    print("turn 2:", m2["chain"]["turn"])
+
+    # turn=3 は上限超過 -> 閉じて TurnLimitReached
+    try:
+        wb.reply("alice", "One more turn?", sender="bob")
+    except TurnLimitReached as exc:
+        print("stopped:", type(exc).__name__)
+
+    # 閉じた後の再送は TopicClosed
+    try:
+        wb.reply("alice", "Retry after closed", sender="bob", topic=m1["chain"]["short"])
+    except TopicClosed as exc:
+        print("closed:", type(exc).__name__)</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="topics_demo.py の実行コマンド">
+          <div class="tablist" role="tablist" aria-label="パッケージ管理ツール" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-topics-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-topics-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-topics-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-topics-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-topics-uv" role="tabpanel" aria-labelledby="tab-topics-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-topics-run-uv">uv run python topics_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-topics-run-uv"
+                  data-copy-name="topics_demo.py 実行コマンド（uv）"
+                  aria-label="topics_demo.py 実行コマンド（uv）をコピー"
+                >コピー</button>
+              </div>
+            </div>
+            <div id="panel-topics-pip" role="tabpanel" aria-labelledby="tab-topics-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-topics-run-pip">python topics_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-topics-run-pip"
+                  data-copy-name="topics_demo.py 実行コマンド（pip）"
+                  aria-label="topics_demo.py 実行コマンド（pip）をコピー"
+                >コピー</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">出力の例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-topics-out"
+              data-copy-name="topics_demo.py の出力例"
+              aria-label="topics_demo.py の出力例をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-topics-out">turn 0 header: [topic=m4z8qsl9 turn=0/2 id=00000000-0000-4000-8000-000000000077]
+injected view: [Message] timestamp=2026-12-30T15:25:18.910617Z sender=alice priority=MESSAGE_PRIORITY_HIGH content=[topic=m4z8qsl9 turn=0/2 id=00000000-0000-4000-8000-000000000077]
+Please review the patch
+turn 1: 1 short: m4z8qsl9
+turn 2: 2
+stopped: TurnLimitReached
+closed: TopicClosed</code></pre>
+        </div>
+      </section>
+
+      <section id="limits" class="doc-step" aria-labelledby="limits-heading">
+        <h2 id="limits-heading" class="doc-step-heading">6. いま分かっている制限</h2>
+        <ul class="doc-list">
+          <li>同じ相手とやり取り中の話題について、台帳上その送り主が失効・登録解除されると、受信箱スキャンや自動選択で対象として解決されなくなります。</li>
+          <li><code>short</code> タグは既定で 8 文字のランダム英小文字＋数字です。同じ相手が同じ <code>short</code> を偶然含む話題を 2 つ持つと <code>TopicAmbiguous</code> になります（完全な話題 UUID での指定で回避できます）。</li>
+          <li>上限到達時に送られる <code>TURN_LIMIT_NOTICE_TEXT</code> は英語の固定文です。通知先の解決や配送が失敗しても <code>TurnLimitReached</code> は送出されます。</li>
+          <li>送信者側が自分で <code>start()</code> した直後（相手からまだ返信が来ていない段階）では、自分の受信箱にその話題のメッセージが無いため、自分側の引数なし <code>reply()</code> ではその話題を選べません。</li>
+          <li>古いクライアント（<code>wakebit.send()</code>）で送られた <code>chain</code> 無しメッセージは、話題スキャンから無視されます。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="python-api-mcp.html">← 前: Python API と MCP</a>
+        <a class="doc-pager-link doc-pager-link--next" href="watch-wait.html">次: 受信コマンド watch と wait →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#difference">通常の send との違い</a></li>
+          <li><a class="toc-link" href="#format">ヘッダと chain の形</a></li>
+          <li><a class="toc-link" href="#flow">始め方・返し方と選び方</a></li>
+          <li><a class="toc-link" href="#exceptions">上限時の通知と例外</a></li>
+          <li><a class="toc-link" href="#try">隔離環境で試す例</a></li>
+          <li><a class="toc-link" href="#limits">いま分かっている制限</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

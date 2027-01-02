@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用語集 — wakebit_ ドキュメント</title>
+  <meta name="description" content="wakebit_ で登場する用語を簡潔にまとめます。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html" aria-current="page"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">用語集</h1>
+      <p class="article-lead"><code>wakebit_</code> のドキュメントで出てくる言葉を短くまとめています。</p>
+
+      <section id="core-terms" class="doc-step" aria-labelledby="core-terms-heading">
+        <h2 id="core-terms-heading" class="doc-step-heading">1. 役割・識別子・原則</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>用語</th>
+                <th>意味</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>agy</code>（Antigravity CLI）</td>
+                <td>Windows コンソールで動く CLI エージェント。<code>AgyDeliveryAdapter</code> が <code>CONIN$</code> へ固定チャイム文を送って起こします。</td>
+              </tr>
+              <tr>
+                <td><code>alias</code>（別名）</td>
+                <td>公開台帳に載せる短い名前（<code>^[a-zA-Z0-9_-]{1,64}$</code> かつ UUID 不可）。1 つの別名に 1 つの会話が紐付きます。</td>
+              </tr>
+              <tr>
+                <td><code>target_id</code> / <code>conversation_id</code></td>
+                <td>送信先を特定する内部 ID（<code>agy</code> では UUID）。<code>list_recipients()</code> からは返しません（R1）。</td>
+              </tr>
+              <tr>
+                <td><code>sender</code></td>
+                <td>メッセージ JSON に載る送り主の識別子。形式検査・allowlist 照合はできますが<strong>暗号署名はなく自己申告</strong>です。</td>
+              </tr>
+              <tr>
+                <td>R1（自己登録と秘匿）</td>
+                <td>受信側が <code>register_self()</code> で opt-in 登録し、有効かつ <code>LivenessProbe</code> 生存中のみ発見でき、生 UUID を露出しない決まり。</td>
+              </tr>
+              <tr>
+                <td>R2（起こすだけで命令しない）</td>
+                <td><code>send()</code> から起床・<code>CONIN$</code> 処理へ一切到達させず、<code>wake(target_id)</code> に文字列引数を置かない決まり。</td>
+              </tr>
+              <tr>
+                <td><code>CONIN$</code></td>
+                <td>Windows コンソールの入力ハンドル。ここに注入した文字は <code>USER_EXPLICIT</code>（オーナーの打鍵相当）として見えます。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="architecture-terms" class="doc-step" aria-labelledby="architecture-terms-heading">
+        <h2 id="architecture-terms-heading" class="doc-step-heading">2. コンポーネントと仕組み</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>用語</th>
+                <th>意味</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Mailbox</code>（郵便受け）</td>
+                <td><code>&lt;id&gt;.json</code> と未読マーカー <code>undelivered/&lt;id&gt;</code> を原子的に読み書きする格納先。</td>
+              </tr>
+              <tr>
+                <td><code>AliasRegistry</code>（台帳）</td>
+                <td><code>alias</code> と <code>target_id</code>、<code>role</code>、<code>ttl</code> を管理する拡張点。</td>
+              </tr>
+              <tr>
+                <td><code>LivenessProbe</code></td>
+                <td>相手がいま生きているか（ロックファイル等）を調べる拡張点。</td>
+              </tr>
+              <tr>
+                <td><code>DeliveryAdapter</code></td>
+                <td>新着を知らせて相手を起こす拡張点（<code>Agy</code> / <code>Callback</code> / <code>Outbox</code>）。</td>
+              </tr>
+              <tr>
+                <td><code>Notifier</code></td>
+                <td><code>undelivered/</code> への新着ファイル作成を検知する拡張点（<code>WatchdogNotifier</code> / <code>PollingNotifier</code>）。</td>
+              </tr>
+              <tr>
+                <td><code>ResidentWatcher</code> / <code>WatchDaemon</code></td>
+                <td>通知を受け取り、検証・リトライ・クールダウン・<code>dead_letter</code> 隔離を行う常駐監視側。</td>
+              </tr>
+              <tr>
+                <td><code>consumes_marker_on_wake</code>（R-M1）</td>
+                <td>起床後に Watcher がマーカーを消す（<code>True</code>）か、受け手側が <code>ack</code> する（<code>False</code>）かの契約。</td>
+              </tr>
+              <tr>
+                <td><code>dead_letter</code>（隔離）</td>
+                <td>形式エラーや再試行上限に達したメッセージ、または返信不能メッセージを退避・記録する場所。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="topic-terms" class="doc-step" aria-labelledby="topic-terms-heading">
+        <h2 id="topic-terms-heading" class="doc-step-heading">3. 話題・安全・契約</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>用語</th>
+                <th>意味</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>chain</code> / <code>short</code> / <code>max_turns</code></td>
+                <td><code>start()</code>・<code>reply()</code> で話題を追跡するメタデータと 8 文字タグ、最大ターン上限（既定 50）。</td>
+              </tr>
+              <tr>
+                <td><code>render_injected</code></td>
+                <td>テキスト専用受け手に渡る注入形式（<code>[Message] timestamp=... content=...</code>）を再現する関数。</td>
+              </tr>
+              <tr>
+                <td><code>capabilities</code> / trust label</td>
+                <td>アダプタが JSON 表示や言語指定に対応できるかを示す宣言と入力チャネルの種別ラベル。</td>
+              </tr>
+              <tr>
+                <td><code>pathsafe</code>（P2）</td>
+                <td><code>is_safe_path_id</code>・<code>ensure_within_root</code> による単一要素検証と root 外書込防止。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="static-checks.html">← 前: 静的検査</a>
+        <a class="doc-pager-link doc-pager-link--next" href="license-scope.html">次: ライセンスと対象外 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#core-terms">役割・識別子・原則</a></li>
+          <li><a class="toc-link" href="#architecture-terms">コンポーネントと仕組み</a></li>
+          <li><a class="toc-link" href="#topic-terms">話題・安全・契約</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>届かない・止まったとき — wakebit_ ドキュメント</title>
+  <meta name="description" content="配信が止まったときの切り分けと復旧手順です。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html" aria-current="page"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">届かない・止まったとき</h1>
+      <p class="article-lead">送信エラー・起床しない・二重確認になるケースを、台帳・生存性・監視ログの順に切り分けます。</p>
+
+      <section id="checklist" class="doc-step" aria-labelledby="checklist-heading">
+        <h2 id="checklist-heading" class="doc-step-heading">1. 切り分けの基本手順（上から順に確認）</h2>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>別名の登録と有効期限（<code>registry</code>）</strong>: <code>FileSystemAliasRegistry</code> では <code>&lt;registry_dir&gt;/&lt;alias&gt;.json</code> があり、ファイル名と <code>alias</code> が一致し、<code>ttl</code>（既定 86400 秒）が現在 UTC 時刻より未来で、<code>conversation_id</code> が安全な単一識別子である場合のみ解決されます。切れていれば受信側で <code>register_self()</code> し直します。</li>
+          <li><strong>生存判定（<code>LivenessProbe</code>）</strong>: 既定の <code>FileLockLivenessProbe</code> は <code>~/.gemini/antigravity-cli/presence/&lt;id&gt;.lock</code> が無いと <code>False</code> を返します。ロックファイルを作らない Python プログラム同士では <code>AlwaysAliveProbe()</code>、Claude セッションでは <code>ClaudeSessionLivenessProbe()</code> を指定します。</li>
+          <li><strong>例外ごとの意味</strong>: <code>LookupError</code> は未登録・期限切れ・非生存、<code>ValueError</code> は不正な <code>alias</code>・空白のみの <code>content</code>・不正または <code>CONINJECT_ALLOWED_SENDERS</code> 外の <code>sender</code> を示します。</li>
+        </ol>
+      </section>
+
+      <section id="watcher-events" class="doc-step" aria-labelledby="watcher-events-heading">
+        <h2 id="watcher-events-heading" class="doc-step-heading">2. 監視ログ（audit.jsonl）と待機・隔離の動き</h2>
+        <p><code>ResidentWatcher</code>（<code>WatchDaemon</code>）は配送の各段階を既定で <code>~/.gemini/antigravity-cli/audit.jsonl</code> に 1 行 JSON として記録します。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>イベント</th>
+                <th>意味と次の動き</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>WOKEN</code></td>
+                <td><code>adapter.wake(target_id)</code> が <code>True</code>。<code>consumes_marker_on_wake=False</code>（<code>agy</code> 等）ではこのあと受け手自身が <code>undelivered/</code> を消費します。</td>
+              </tr>
+              <tr>
+                <td><code>CONSUMED</code></td>
+                <td>同期アダプタがマーカーを削除（<code>consumed_by_adapter</code>）または受け手が先に取り出し完了（<code>consumed_externally</code>）。</td>
+              </tr>
+              <tr>
+                <td><code>DEFERRED</code></td>
+                <td><code>wake_reason</code> が <code>not_at_input_prompt</code> または <code>deferred_user_typing</code>（オーナーの応答・入力待ち）のとき。<strong>隔離されず</strong>同じバックオフ間隔で自動再確認されます。</td>
+              </tr>
+              <tr>
+                <td><code>RETRY</code></td>
+                <td>一時的な起床失敗。<code>base_backoff_sec=0.5</code> から <code>backoff_factor=2.0</code>（上限 <code>8.0</code> 秒）で最大 <code>max_attempts=5</code> 回まで再試行します。</td>
+              </tr>
+              <tr>
+                <td><code>DEAD_LETTER</code></td>
+                <td><code>validate_marker()</code> 失敗（<code>validation_failed</code>）または試行回数上限（<code>max_attempts_exhausted</code>）。<code>dead_letter/</code> へ隔離済み。</td>
+              </tr>
+              <tr>
+                <td><code>REAPED</code></td>
+                <td>孤児マーカーが <code>stale_marker_ttl_sec</code>（既定 300 秒）を超えたため <code>reap_stale_markers()</code> が回収（待機中や処理中は回収しません）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="cooldown-note">
+          <p id="cooldown-note" class="callout-title">再起床されない・60 秒待たされるとき</p>
+          <p class="callout-body">同じ <code>message_id</code> の <code>undelivered/&lt;id&gt;</code> が残ったままだと、<code>rewake_cooldown_sec</code>（既定 60 秒）の間は二重起床が抑止されます。受け手側がマーカーを削除して <code>read.json</code> を更新しているか確認してください。</p>
+        </aside>
+      </section>
+
+      <section id="doctor-command" class="doc-step" aria-labelledby="doctor-command-heading">
+        <h2 id="doctor-command-heading" class="doc-step-heading">3. 診断コマンドと話題エラーへの対処</h2>
+        <ul class="doc-list">
+          <li><strong>環境診断（読み取り専用）</strong>: <code>{"action": "doctor"}</code> を <code>wakebit op --payload ...</code> に渡すと、ファイル変更や起床を起こさずにネイティブ状態・ロック数・失効別名・有効ロケールを 1 行 JSON で確認できます。</li>
+          <li><strong><code>TopicAmbiguous</code></strong>: <code>reply()</code> で <code>short</code> タグが複数話題に一致した状態です。受信メッセージ 1 行目の <code>id=&lt;uuid&gt;</code> を <code>in_reply_to</code> へ入れてやり直します。</li>
+          <li><strong><code>TurnLimitReached</code> / <code>TopicClosed</code></strong>: ターン上限に達して話題が閉じています。別話題として再送せず、現在までの結果を上位へ報告して指示を待ちます。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="examples.html">← 前: 例文集</a>
+        <a class="doc-pager-link doc-pager-link--next" href="wake-not-command.html">次: 起こすだけで、命令しない →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#checklist">切り分けの基本手順</a></li>
+          <li><a class="toc-link" href="#watcher-events">監視ログと待機・隔離の動き</a></li>
+          <li><a class="toc-link" href="#doctor-command">診断コマンドと話題エラーへの対処</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

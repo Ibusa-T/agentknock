@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Shown for any missing address, at any depth, so every link here starts with the folder the site is published in. -->
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ページが見つかりません — wakebit_</title>
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --primary: #FFC95C; --primary-hover: #FFD98F; --on-primary: #14120F; --cursor: #FFC95C;
+      --base: #14120F; --fg: #F5F1EA; --fg-2: #C9C2B6; --fg-3: #9A9285; --line: #332E27;
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --primary: #1F5A44; --primary-hover: #174635; --on-primary: #FFFDF8; --cursor: #FFC95C;
+      --base: #F7F4EC; --fg: #1E1B17; --fg-2: #4A443B; --fg-3: #5E574B; --line: #D6CFBF;
+    }
+    html[data-theme="light"] header { background: #173F32; color: #F7F4EC; border-color: #173F32; }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      min-height: 100vh; display: flex; flex-direction: column;
+      background: var(--base); color: var(--fg);
+      font: 400 1rem/1.75 "IBM Plex Sans JP", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", sans-serif;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; }
+    header { padding: 16px 24px; border-bottom: 1px solid var(--line); font-size: 1.25rem; font-weight: 600; }
+    header span { color: var(--cursor); }
+    main { flex: 1; width: 100%; max-width: 688px; margin: 0 auto; padding: 96px 24px 64px; }
+    .code { color: var(--fg-3); font-size: .875rem; }
+    h1 { margin: 8px 0 16px; font-size: 1.625rem; line-height: 1.4; }
+    p { color: var(--fg-2); }
+    .meanwhile { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+    a { display: inline-block; padding: 8px 0; margin-right: 24px; color: var(--primary); text-underline-offset: 4px; }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    @media (min-width: 768px) { h1 { font-size: 2rem; } }
+    @media (max-width: 767.98px) { main { padding-top: 48px; } }
+  </style>
+</head>
+<body>
+  <header class="mono">wakebit<span aria-hidden="true">_</span></header>
+  <main>
+    <p class="code mono">404</p>
+    <h1>このページは見つかりません</h1>
+    <p>アドレスが間違っているか、ページの名前が変わっています。下のリンクから探してください。</p>
+    <div class="meanwhile">
+      <a href="/wakebit/">トップ</a>
+      <a href="/wakebit/getting-started.html">はじめに</a>
+      <a href="/wakebit/troubleshooting.html">困りごとから引く</a>
+    </div>
+  </main>
+</body>
+</html>

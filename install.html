@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>インストールと動作環境 — wakebit_ ドキュメント</title>
+  <meta name="description" content="Python 3.10 以上の環境への入れ方と、Windows・Linux の起床方式や任意拡張の違いをまとめます。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html" aria-current="page"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">インストールと動作環境</h1>
+      <p class="article-lead">Python 3.10 以上で動きます。コア機能に追加の依存はありません（Windows・Linux の起床アダプタを同梱）。</p>
+
+      <section id="requirements" class="doc-step" aria-labelledby="requirements-heading">
+        <h2 id="requirements-heading" class="doc-step-heading">1. 必要な環境</h2>
+        <ul class="doc-list">
+          <li><strong>Python 3.10 以上</strong>（<code>requires-python = "&gt;=3.10"</code>）。</li>
+          <li><strong>コア（OS 共通）</strong>: メッセージの送受信、郵便受け（<code>Mailbox</code>）、台帳（<code>FileSystemAliasRegistry</code>）、<code>PollingNotifier</code>、<code>CallbackDeliveryAdapter</code>、<code>OutboxDeliveryAdapter</code>、<code>wakebit op</code> / <code>wakebit wait</code>、MCP サーバは Python 3.10 以上で動作します。</li>
+          <li><strong>Windows での起床（<code>AgyDeliveryAdapter</code> / <code>AgyLockLivenessProbe</code>）</strong>: Windows 上でふだんどおり起動した <code>agy.exe</code> を起こす機能です。標準ライブラリの <code>ctypes</code> から Win32 API を直接呼ぶため、C コンパイラや <code>pywin32</code> は不要です（この 2 つは Windows 専用）。</li>
+          <li><strong>Linux での起床（<code>tmux</code> を使うアダプタ / <code>wakebit launch agy</code>）</strong>: Linux で <code>agy</code> を起こすアダプタを標準同梱しています（<code>tmux</code> が別途必要）。確かめた環境は Alpine Linux（<code>agy</code> の公式の対応外・管理者ユーザー）と tmux 3.3a だけです。</li>
+        </ul>
+
+        <aside class="callout-warning" aria-labelledby="install-os-note">
+          <p id="install-os-note" class="callout-title">OS の違い</p>
+          <p class="callout-body">Windows 向けコンソール起床バックエンド（<code>_win_console_ctypes</code>）は Windows 専用で、Windows 以外の環境では読み込まれません。Linux では 0.9.0 から <code>tmux</code> 経由の起床（<code>wakebit launch agy</code>）に対応しますが、確認できたのは Alpine Linux（<code>agy</code> 公式対応外・root・tmux 3.3a）のみで、公式対応 Linux・一般ユーザー・macOS・長時間運用は未確認です。また Claude Code 画面へのキー入力による起床は対応していません（<code>wakebit wait</code> による自己待機のみ可）。</p>
+        </aside>
+      </section>
+
+      <section id="install" class="doc-step" aria-labelledby="install-heading">
+        <h2 id="install-heading" class="doc-step-heading">2. 入れ方</h2>
+        <p>最小構成（コアのみ）から始め、ファイル監視の低遅延化が必要なときだけ <code>[watch]</code> を足せます。</p>
+
+        <h3 class="doc-sub-heading">最小構成（推奨・追加依存なし）</h3>
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="最小構成の導入コマンド">
+          <div class="tablist" role="tablist" aria-label="パッケージ管理ツール" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-inst-min-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-inst-min-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-inst-min-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-inst-min-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-inst-min-uv" role="tabpanel" aria-labelledby="tab-inst-min-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-inst-min-uv">uv add wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-inst-min-uv"
+                  data-copy-name="uv 最小構成コマンド"
+                  aria-label="uv 最小構成コマンドをコピー"
+                >コピー</button>
+              </div>
+            </div>
+            <div id="panel-inst-min-pip" role="tabpanel" aria-labelledby="tab-inst-min-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-inst-min-pip">pip install wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-inst-min-pip"
+                  data-copy-name="pip 最小構成コマンド"
+                  aria-label="pip 最小構成コマンドをコピー"
+                >コピー</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="doc-sub-heading">低遅延ファイル監視を入れる（watchdog）</h3>
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="watch 拡張の導入コマンド">
+          <div class="tablist" role="tablist" aria-label="パッケージ管理ツール" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-inst-watch-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-inst-watch-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-inst-watch-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-inst-watch-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-inst-watch-uv" role="tabpanel" aria-labelledby="tab-inst-watch-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-inst-watch-uv">uv add "wakebit[watch]"</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-inst-watch-uv"
+                  data-copy-name="uv watch 拡張コマンド"
+                  aria-label="uv watch 拡張コマンドをコピー"
+                >コピー</button>
+              </div>
+            </div>
+            <div id="panel-inst-watch-pip" role="tabpanel" aria-labelledby="tab-inst-watch-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-inst-watch-pip">pip install "wakebit[watch]"</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-inst-watch-pip"
+                  data-copy-name="pip watch 拡張コマンド"
+                  aria-label="pip watch 拡張コマンドをコピー"
+                >コピー</button>
+              </div>
+            </div>
+          </div>
+          <p class="install-note"><code>watchdog&gt;=4.0.0</code> を追加します。入れなくても <code>PollingNotifier</code> に自動で切り替わります。</p>
+        </div>
+
+        <h3 class="doc-sub-heading">win32 extra について</h3>
+        <p>互換用の extra 名として <code>wakebit[win32]</code> を指定できますが、<code>pyproject.toml</code> 上の依存リストは空です。Windows 用 API は標準ライブラリの <code>ctypes</code> だけで動作します。</p>
+      </section>
+
+      <section id="verify" class="doc-step" aria-labelledby="verify-heading">
+        <h2 id="verify-heading" class="doc-step-heading">3. 入ったことを確かめる</h2>
+        <p>入っている版は <code>wakebit --version</code>（0.9.0 から）で確認でき、CLI ヘルプや公開 API・ネイティブ状態も読み取り専用で確認できます。</p>
+
+        <div class="pkg-panels" data-pkg-panel="uv">
+          <p class="nojs-label">uv</p>
+          <div class="code-card">
+            <div class="code-card-head">
+              <span class="code-filename">確認コマンド（uv）</span>
+              <button
+                type="button"
+                class="copy-btn"
+                data-copy-target="code-inst-check-uv"
+                data-copy-name="確認コマンド（uv）"
+                aria-label="確認コマンド（uv）をコピー"
+              >コピー</button>
+            </div>
+            <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+            <pre class="code-pre"><code id="code-inst-check-uv">uv run wakebit --version
+uv run python -m wakebit --help
+uv run python -c "import wakebit; from wakebit.adapters.agy import get_native_status; print(wakebit.__all__, get_native_status())"</code></pre>
+          </div>
+        </div>
+
+        <div class="pkg-panels" data-pkg-panel="pip">
+          <p class="nojs-label">pip</p>
+          <div class="code-card">
+            <div class="code-card-head">
+              <span class="code-filename">確認コマンド（pip）</span>
+              <button
+                type="button"
+                class="copy-btn"
+                data-copy-target="code-inst-check-pip"
+                data-copy-name="確認コマンド（pip）"
+                aria-label="確認コマンド（pip）をコピー"
+              >コピー</button>
+            </div>
+            <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+            <pre class="code-pre"><code id="code-inst-check-pip">wakebit --version
+python -m wakebit --help
+python -c "import wakebit; from wakebit.adapters.agy import get_native_status; print(wakebit.__all__, get_native_status())"</code></pre>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">出力の例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-inst-check-out"
+              data-copy-name="確認コマンドの出力例"
+              aria-label="確認コマンドの出力例をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-inst-check-out">wakebit 0.9.0
+usage: wakebit [-h] [--version] {op,watch,wait,launch} ...
+...
+['Wakebit', 'send', 'list_recipients', 'register_self', 'unregister_self', 'configure_default'] {'loaded': True, 'backend': 'ctypes', 'toctou_hardened': True}</code></pre>
+        </div>
+      </section>
+
+      <section id="dirs" class="doc-step" aria-labelledby="dirs-heading">
+        <h2 id="dirs-heading" class="doc-step-heading">4. 既定で使うディレクトリ</h2>
+        <p>パスを引数で指定しない場合、既定ではホームディレクトリ配下の次の場所を使います。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>用途</th>
+                <th>既定パス</th>
+                <th>変えるときの引数</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>郵便受け（メッセージ JSON・未読・<code>local</code> 隔離）</td>
+                <td><code>~/.gemini/antigravity-cli/brain/&lt;target_id&gt;/.system_generated/messages/</code></td>
+                <td><code>Mailbox(root_dir=...)</code></td>
+              </tr>
+              <tr>
+                <td>中央隔離（UUID 以外の送り先）</td>
+                <td><code>~/.gemini/antigravity-cli/dead_letter/</code></td>
+                <td><code>FileSystemDeadLetterStore(agy_base_dir=...)</code></td>
+              </tr>
+              <tr>
+                <td>自己登録台帳（<code>FileSystemAliasRegistry</code>）</td>
+                <td><code>~/.gemini/antigravity-cli/registry/&lt;alias&gt;.json</code></td>
+                <td><code>FileSystemAliasRegistry(registry_dir=...)</code></td>
+              </tr>
+              <tr>
+                <td><code>agy</code> 生存ロック</td>
+                <td><code>~/.gemini/antigravity-cli/presence/&lt;id&gt;.lock</code></td>
+                <td><code>AgyLockLivenessProbe(presence_dir=...)</code></td>
+              </tr>
+              <tr>
+                <td>Claude セッション参照（読み取り用）</td>
+                <td><code>~/.claude/sessions/&lt;PID&gt;.json</code></td>
+                <td><code>ClaudeSessionLivenessProbe(sessions_dir=...)</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="install-temp-note">
+          <p id="install-temp-note" class="callout-title">実験時の分離</p>
+          <p class="callout-body">手元で動きを試すときは、一時フォルダを作って <code>Mailbox(root_dir=..., dead_letter_store=FileSystemDeadLetterStore(agy_base_dir=...))</code> と <code>FileSystemAliasRegistry(registry_dir=...)</code> を渡すと、既定の受信箱・台帳・<code>dead_letter</code>（<code>central</code> 隔離）に触れずに試せます。</p>
+        </aside>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="getting-started.html">← 前: はじめに</a>
+        <a class="doc-pager-link doc-pager-link--next" href="features.html">次: コアと任意機能の一覧表 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#requirements">必要な環境</a></li>
+          <li><a class="toc-link" href="#install">入れ方</a></li>
+          <li><a class="toc-link" href="#verify">入ったことを確かめる</a></li>
+          <li><a class="toc-link" href="#dirs">既定で使うディレクトリ</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

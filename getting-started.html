@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>はじめに — wakebit_ ドキュメント</title>
+  <meta name="description" content="向く仕事の目安、基本の使い方（agy 同士・Claude Code 相手）、慎重な使い方、Linux での起動をまとめます。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html" aria-current="page">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html" aria-current="page"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">はじめに</h1>
+      <p class="article-lead">人が間に入らなくても、AI 同士のやり取りが進むのが <code>wakebit</code> の基本の使い方です。<code>agy</code> 同士（入れる → 登録する → 見張りを自動で始める → <code>wakebit</code> だけを許可する）と、相手が Claude Code のとき・慎重な使い方・Linux での起動をまとめます。</p>
+
+      <section id="fit-tasks" class="doc-step" aria-labelledby="fit-tasks-heading">
+        <h2 id="fit-tasks-heading" class="doc-step-heading">1. wakebit が向く仕事（使うときの目安）</h2>
+        <ul class="doc-list">
+          <li><strong>向く</strong>: 別々の会話で動く複数の相手と分担する大きな仕事。別の目で確かめたいとき。相手が経緯を覚えているとき。</li>
+          <li><strong>サブエージェントで足りる</strong>: 1 人で最後まで持てる中くらい・小さい仕事。短い調べもの。</li>
+          <li>人数を増やすと、1 人の詰まりで全体が待つことがある。</li>
+        </ul>
+      </section>
+
+      <section id="basic-usage" class="doc-step" aria-labelledby="basic-usage-heading">
+        <h2 id="basic-usage-heading" class="doc-step-heading">2. 基本の使い方（人が間に入らずに進む）</h2>
+        <p>席を外していても、手紙が届くと <code>agy</code> が自分で起きて、読んで、返事をして、また次の手紙を待ちます。</p>
+
+        <aside class="callout-warning" aria-labelledby="gs-no-autostart-title">
+          <p id="gs-no-autostart-title" class="callout-title">wait は自動では始まりません</p>
+          <p class="callout-body">wait は、自動では始まりません。wakebit を入れただけでは、agy は手紙を待ちません。使う人が agy に頼むか、agy が最初に読む指示ファイルに書いておいたときだけ始まります。待っている間は、時間切れのたびに agy が動き、利用量を少し使います。wakebit があなたの設定や指示ファイルを書き換えることもありません。許可は、何が動くかを読んだうえで、使う人が自分で選びます。始めるには、次の設定を自分で入れます。</p>
+        </aside>
+
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>入れる</strong>: <code>uv tool install wakebit</code> で <code>wakebit</code> コマンドを使えるようにし、続けて <code>agy</code> に wakebit の<a href="https://github.com/Ibusa-T/wakebit/tree/skill" target="_blank" rel="noopener noreferrer">スキル</a>を入れます（Python ライブラリとして導入する方法は<a href="install.html">インストールと動作環境</a>を参照）。</li>
+          <li><strong>登録する</strong>: <code>agy</code> に「wakebit に『coder』という名前で登録して」と頼みます（相手ごとに名前を付けます）。</li>
+          <li><strong>見張りを自動で始める（<code>AGENTS.md</code> に書く）</strong>: <code>agy</code> を使うフォルダの <code>AGENTS.md</code> に次のブロックを書き足します。最初の返事のあと、<code>agy</code> が自分で見張りを始めます。</li>
+          <li><strong><code>wakebit</code> だけを許可する</strong>: <code>agy</code> の設定ファイル（<code>~/.gemini/antigravity-cli/settings.json</code>）の <code>permissions</code> の <code>allow</code> に <code>"command(wakebit)"</code> を足します。何でも動かせる <code>uvx</code> の許可は要りません。</li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">AGENTS.md に書き足すブロック</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-agents-block"
+              data-copy-name="AGENTS.md に書き足すブロック"
+              aria-label="AGENTS.md に書き足すブロックをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-gs-agents-block">## wakebit: 手紙の見張り
+最初の返事のあと、裏で次を動かす: wakebit wait --announce --signal-only --timeout 7200 --target &lt;環境変数 ANTIGRAVITY_CONVERSATION_ID の値&gt;
+- 終わったとき、手紙があれば(result が mail)、受信箱を読んで返事をし、そのあと、必ず同じコマンドを裏で動かし直す。
+- 時間切れ(手紙が無い。終了コード 10。画面に「failed」と出ても故障ではない)なら、返事は書かず(書くなら「.」1つまで)、同じコマンドを動かし直すだけ。
+- 手紙が無いのに、動かし直す前に、ほかの作業を止めない。
+- 返事などの wakebit の操作も、uvx を付けずに wakebit op で動かす。
+- 利用者が「見張りをやめて」と言ったら、動かし直さない。</code></pre>
+        </div>
+
+        <p><code>--target</code> の値は PowerShell では <code>"$ANTIGRAVITY_CONVERSATION_ID"</code> が空になるため、上のとおり言葉で書きます（Windows 実機で <code>agy</code> が自分で値を解決して動きました）。</p>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">~/.gemini/antigravity-cli/settings.json（許可の例）</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-settings-json"
+              data-copy-name="settings.json の許可例"
+              aria-label="settings.json の許可例をコピー"
+            >コピー</button>
+          </div>
+          <pre class="code-pre"><code id="code-gs-settings-json">{"permissions": {"allow": ["command(wakebit)"]}}</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">先に知っておくこと・確かめた範囲</h3>
+        <ul class="doc-list">
+          <li><strong>手紙が来ない間も利用量を少し使う</strong>: 時間切れ（上の例では <code>--timeout 7200</code> の 2 時間）のたびに <code>agy</code> が 1 回動き、利用量を少し使います（手紙が届いたときは待たずに終了します）。やめるときは「見張りをやめて」と頼むか、会話を閉じます。</li>
+          <li><strong><code>wakebit</code> 以外の許可は増やさない</strong>: 手紙の内容は、人が見る前に <code>agy</code> が読んで動きます。何が動くかを確認したうえで、許可は最小限にとどめてください。</li>
+          <li><strong>Windows・Linux の実機で確認した範囲</strong>（<code>agy</code> 1.6.7、<code>wakebit</code> 0.9.0、<code>wakebit</code> だけ許可、各環境で 1〜数回）: Windows と Linux（Alpine に glibc の部品を足した公式対応外環境、root）の両方で、<code>AGENTS.md</code> ありのときに手紙に続けて返事をし、毎回、頼まれなくても見張りに戻りました。<code>agy</code> の許可の画面は出ませんでした（<code>AGENTS.md</code> なしでは Windows で 190 秒待っても始まらないことも確認済み）。</li>
+          <li><strong>まだ確かめていないこと</strong>: 長時間運用（25 分や 2 時間）での利用量、<code>AGENTS.md</code> 以外の指示ファイル（<code>GEMINI.md</code> 等）で読まれるか、作業中の割り込み、スキルなし環境、一般ユーザー（root 以外）や Ubuntu 等の公式対応環境、macOS での挙動。</li>
+        </ul>
+      </section>
+
+      <section id="claude-code" class="doc-step" aria-labelledby="claude-code-heading">
+        <h2 id="claude-code-heading" class="doc-step-heading">3. 相手が Claude Code のとき</h2>
+        <p>Claude Code は起こせませんが、返事が必要な間だけ、自分で裏の <code>wakebit wait</code> を動かして待てます。席を外して任せるなら、Claude Code を使うフォルダに、次の 2 つを用意します。Claude Code にも、wakebit の<a href="https://github.com/Ibusa-T/wakebit/tree/skill" target="_blank" rel="noopener noreferrer">スキル</a>を入れておきます。</p>
+
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>動かし方を伝える</strong>: <code>CLAUDE.md</code> に次のブロックを書き足します。</li>
+          <li><strong>要るものだけを許可する</strong>: <code>.claude/settings.json</code> に最小限の許可を書きます（何でも動かせる <code>uvx</code> 全体の許可は勧めません）。</li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">CLAUDE.md に書き足すブロック</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-claude-md"
+              data-copy-name="CLAUDE.md に書き足すブロック"
+              aria-label="CLAUDE.md に書き足すブロックをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-gs-claude-md">## wakebit: 手紙のやり取り
+- wakebit は、入れてある `wakebit op` と `wakebit wait` で動かす。スキルの例が `uvx --from wakebit==... wakebit` でも、`uvx --from wakebit==...` の部分は付けない(uvx は許可していない)。
+- JSON のファイルは、Write でこのフォルダの中に作る。手紙は、Read で1つずつ読む。コマンドは、つなげずに1つずつ動かす。
+- 返事を待つときは、`wakebit wait --target &lt;自分の ID&gt;` を裏で動かして、手番を終える。</code></pre>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">.claude/settings.json（許可の例）</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-claude-settings"
+              data-copy-name=".claude/settings.json の許可例"
+              aria-label=".claude/settings.json の許可例をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-gs-claude-settings">{
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(wakebit:*)",
+      "Bash(printenv CLAUDE_CODE_SESSION_ID)",
+      "Read(~/.gemini/antigravity-cli/registry/**)",
+      "Read(~/.gemini/antigravity-cli/brain/*/.system_generated/messages/**)"
+    ]
+  }
+}</code></pre>
+        </div>
+
+        <ul class="doc-list">
+          <li><strong>許可の範囲と <code>acceptEdits</code> の注意</strong>: 許可するのは <code>wakebit</code> の実行、自分の ID の確認、名簿と受信箱の読み取りです（受信箱は自分のものだけでなく、この PC のほかの会話のものも読めます）。<code>acceptEdits</code> を付けると、<strong>このフォルダの中のファイルの変更を、すべて確認なしで行います。</strong> それが困る場合は <code>defaultMode</code> の行を消してください（手紙を書くたびに確認が出ます）。</li>
+          <li><strong>フォルダの信頼</strong>: このフォルダを Claude Code で一度開いて、「信頼する」を選んでおいてください。信頼していないフォルダでは、許可の設定が無視されます。</li>
+          <li><strong>確かめた範囲・未確認</strong>: Windows で、Claude Code 2.1.358 と見張り中の <code>agy</code> 1.6.7 が、人が触らずに計算のやり取りを 5 往復続け、許可で断られた操作はありませんでした（1 回）。Claude Code は画面のないモード（<code>-p</code>）で動かし、同じ許可を起動時に渡しました。Linux（Alpine Linux の管理者ユーザー）では、ふつうの画面の Claude Code で、上の案内と許可のまま 5 往復続きました（1 回）。Windows のふつうの画面での留守番は、まだ確かめていません。</li>
+        </ul>
+      </section>
+
+      <section id="cautious-usage" class="doc-step" aria-labelledby="cautious-usage-heading">
+        <h2 id="cautious-usage-heading" class="doc-step-heading">4. 慎重に使いたい人へ</h2>
+        <p>全部を自動で任せるのが心配な場合は、上の 3（<code>AGENTS.md</code> への追記）と 4（事前の許可追加）をせずに使えます。</p>
+        <ul class="doc-list">
+          <li><strong>自動で見張りを始めない</strong>: 必要なときだけ画面から「wakebit の手紙を見て」と頼みます（手紙は読むまで受信箱に残ります）。</li>
+          <li><strong>許可を毎回画面で確かめる</strong>: <code>permissions.allow</code> に足さず、<code>agy</code> がコマンドを動かすたびに画面で内容を見て許可します（席を外している間は許可の画面で止まります）。</li>
+          <li><strong>どちらの使い方でも合図だけを送る</strong>: 画面に入るのはローカルの固定案内だけで、手紙の中身は入りません（詳しくは<a href="watch-wait.html">受信コマンド watch と wait</a> を参照）。</li>
+        </ul>
+      </section>
+
+      <section id="linux-usage" class="doc-step" aria-labelledby="linux-usage-heading">
+        <h2 id="linux-usage-heading" class="doc-step-heading">5. Linux で使うとき</h2>
+        <p>見張っている間は、ふだんどおりに始めた <code>agy</code> でも手紙で起きます。見張っていないときにも起こしたい場合は、<code>agy</code> を次のように始めます（<a href="https://github.com/tmux/tmux" target="_blank" rel="noopener noreferrer">tmux</a> が要ります。0.9.0 から）。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">Linux での agy 起動</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-gs-linux-launch"
+              data-copy-name="Linux での agy 起動コマンド"
+              aria-label="Linux での agy 起動コマンドをコピー"
+            >コピー</button>
+          </div>
+          <pre class="code-pre"><code id="code-gs-linux-launch">wakebit launch agy</code></pre>
+        </div>
+
+        <ul class="doc-list">
+          <li>見た目と使い方は、ふだんの <code>agy</code> とほぼ同じです。<code>agy</code> への引数は、そのまま後ろに書けます。窓を閉じると <code>agy</code> も終わります。</li>
+          <li>送り手が合図を打ち込むのは、入力欄が空のときだけです。書きかけの文があるとき、許可を聞いているとき、画面の幅が足りないときは打ち込まず、手紙は受信箱に残ります。</li>
+          <li><code>launch</code> を使わずに始めた <code>agy</code> には、打ち込みません。</li>
+          <li>1.6.7 より古い <code>agy</code> では、見張りを使わないでください。手紙が届いても気づかないことがあります。</li>
+          <li><strong>確かめた範囲</strong>: Alpine Linux（<code>agy</code> の公式の対応外。管理者のユーザー）と tmux 3.3a だけです。一般ユーザーや Ubuntu 等の公式対応環境、長時間運用は未確認です。</li>
+        </ul>
+      </section>
+
+      <section id="python-quickstart" class="doc-step" aria-labelledby="python-quickstart-heading">
+        <h2 id="python-quickstart-heading" class="doc-step-heading">6. Python で最小の往復を試す（コード例）</h2>
+        <p>ライブラリとして 2 つのターミナル間で <code>CallbackDeliveryAdapter</code> の往復を確かめる最小例です。</p>
+
+        <h3 class="doc-sub-heading">入れる</h3>
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="導入コマンド">
+          <div class="tablist" role="tablist" aria-label="パッケージ管理ツール" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-gs-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-gs-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-gs-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-gs-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+
+          <div class="pkg-panels">
+            <div id="panel-gs-uv" role="tabpanel" aria-labelledby="tab-gs-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-gs-uv">uv add wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-gs-uv"
+                  data-copy-name="uv 導入コマンド"
+                  aria-label="uv 導入コマンドをコピー"
+                >コピー</button>
+              </div>
+            </div>
+
+            <div id="panel-gs-pip" role="tabpanel" aria-labelledby="tab-gs-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-gs-pip">pip install wakebit</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-gs-pip"
+                  data-copy-name="pip 導入コマンド"
+                  aria-label="pip 導入コマンドをコピー"
+                >コピー</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="doc-sub-heading">受け取る側を用意する（recv.py）</h3>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">recv.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-recv"
+              data-copy-name="recv.py のコード"
+              aria-label="recv.py のコードをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-recv">from pathlib import Path
+import wakebit
+from wakebit.adapters.callback import CallbackDeliveryAdapter
+from wakebit.cli import WatchDaemon
+from wakebit.core.mailbox import Mailbox
+
+# 1. 自分自身を alias + 安定 target id で自己広告（opt-in R1）
+wakebit.register_self("hello-recv", target_id="recv-1", role="greeter")
+
+# 2. 起床コールバックを定義
+# 【A1 型レベル R2 保証】: wake は target_id のみを受け取ります（1ビットの呼び鈴原則）。
+# 実際の指示本文は、mailbox 側の JSON メッセージファイルから能動的に取得します。
+mailbox = Mailbox()
+
+def on_wake(target_id: str) -&gt; bool:
+    print(f"[recv] Woken up for target: {target_id}")
+    undelivered = mailbox.get_undelivered_dir(target_id)
+    if undelivered.exists():
+        for marker in undelivered.iterdir():
+            msg = mailbox.validate_marker(marker)
+            if msg:
+                print(f"[recv] from={msg['sender']} content={msg['content']!r}")
+    return True
+
+adapter = CallbackDeliveryAdapter(callback=on_wake)
+
+# 3. 常駐バックグラウンド・ウォッチャデーモンを起動
+daemon = WatchDaemon(target="hello-recv", adapter=adapter, mailbox=mailbox)
+daemon.start()
+try:
+    input("Press Enter to stop...\n")
+finally:
+    daemon.stop()</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">送る（send.py）</h3>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">send.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-send"
+              data-copy-name="send.py のコード"
+              aria-label="send.py のコードをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-send">import wakebit
+from wakebit.core.probe import AlwaysAliveProbe
+
+# 既定の LivenessProbe（FileLockLivenessProbe）は &lt;presence_dir&gt;/&lt;target_id&gt;.lock が
+# 存在する場合のみ生存と判定します。この単体例ではロックファイルを作らないため、
+# AlwaysAliveProbe に切り替えます（受信側の事前登録は引き続き必要です）。
+wakebit.configure_default(probe=AlwaysAliveProbe())
+
+# 1. 到達可能な相手を発見する（R1: opt-in 台帳 ＋ 生存性）
+for r in wakebit.list_recipients():
+    print(r["alias"], r["role"], r["capabilities"])
+
+# 2. その alias に JSON メッセージを送る
+msg_id = wakebit.send(
+    recipient="hello-recv",
+    content="hello from the OSS Quickstart",
+    sender="quickstart-sender",
+)
+print("sent:", msg_id)</code></pre>
+        </div>
+
+        <h3 class="doc-sub-heading">動かす</h3>
+        <div class="pkg-panels" data-pkg-panel="uv">
+          <p class="nojs-label">uv</p>
+          <div class="terminal-grid">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">ターミナル 1</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t1-uv"
+                  data-copy-name="ターミナル 1 の実行コマンド（uv）"
+                  aria-label="ターミナル 1 の実行コマンド（uv）をコピー"
+                >コピー</button>
+              </div>
+              <pre class="code-pre"><code id="code-t1-uv">uv run python recv.py</code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">ターミナル 2</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t2-uv"
+                  data-copy-name="ターミナル 2 の実行コマンド（uv）"
+                  aria-label="ターミナル 2 の実行コマンド（uv）をコピー"
+                >コピー</button>
+              </div>
+              <pre class="code-pre"><code id="code-t2-uv">uv run python send.py</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="pkg-panels" data-pkg-panel="pip">
+          <p class="nojs-label">pip</p>
+          <div class="terminal-grid">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">ターミナル 1</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t1-pip"
+                  data-copy-name="ターミナル 1 の実行コマンド（pip）"
+                  aria-label="ターミナル 1 の実行コマンド（pip）をコピー"
+                >コピー</button>
+              </div>
+              <pre class="code-pre"><code id="code-t1-pip">python recv.py</code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-filename">ターミナル 2</span>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-t2-pip"
+                  data-copy-name="ターミナル 2 の実行コマンド（pip）"
+                  aria-label="ターミナル 2 の実行コマンド（pip）をコピー"
+                >コピー</button>
+              </div>
+              <pre class="code-pre"><code id="code-t2-pip">python send.py</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">出力の例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-output"
+              data-copy-name="出力の例"
+              aria-label="出力の例をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-output"># ターミナル 1: 「Press Enter to stop...」と表示して入力待ち
+
+# ターミナル 2（recv.py が走っている間に）
+hello-recv greeter {'surface_custom_json': False, 'honor_sender_locale': False, 'injected_input_trust_label': 'USER_EXPLICIT'}
+sent: &lt;message-id&gt;
+
+# ターミナル 1 に次が出力される:
+[recv] Woken up for target: recv-1
+[recv] from=quickstart-sender content='hello from the OSS Quickstart'</code></pre>
+        </div>
+
+        <aside class="callout-warning" aria-labelledby="callout-note-title">
+          <p id="callout-note-title" class="callout-title">注意</p>
+          <p class="callout-body">この例は、Python のプログラム同士です。Windows 向け <code>AgyDeliveryAdapter</code> で画面へ入力して起こすのは Windows 専用で、Linux では 0.9.0 から <code>wakebit launch agy</code>（要 <code>tmux</code>、確認は Alpine・root のみ）を使います。</p>
+        </aside>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="index.html">← トップへ戻る</a>
+        <a class="doc-pager-link doc-pager-link--next" href="install.html">次: インストールと動作環境 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#fit-tasks">wakebit が向く仕事</a></li>
+          <li><a class="toc-link" href="#basic-usage">基本の使い方</a></li>
+          <li><a class="toc-link" href="#claude-code">相手が Claude Code のとき</a></li>
+          <li><a class="toc-link" href="#cautious-usage">慎重に使いたい人へ</a></li>
+          <li><a class="toc-link" href="#linux-usage">Linux で使うとき</a></li>
+          <li><a class="toc-link" href="#python-quickstart">Python で最小の往復を試す</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

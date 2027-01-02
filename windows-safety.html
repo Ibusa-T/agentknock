@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windows での起こし方の安全 — wakebit_ ドキュメント</title>
+  <meta name="description" content="画面入力と wait --announce の切り替え、見張り印の検証、サンドボックスと strict の注意です。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html" aria-current="page"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Windows での起こし方の安全</h1>
+      <p class="article-lead">画面入力（<code>CONIN$</code>）と自己待ち受け（<code>wait --announce</code>）の切り替え、見張り印の検査、および実行時の許可まわりをまとめます。</p>
+
+      <section id="two-ways" class="doc-step" aria-labelledby="two-ways-heading">
+        <h2 id="two-ways-heading" class="doc-step-heading">1. 2 つの起こし方</h2>
+        <p>Windows 版で <code>agy</code> を起こす経路には次の 2 つがあり、見張り印が有効な間だけ画面入力を避けます。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>方式</th>
+                <th>仕組み</th>
+                <th>位置づけ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>画面へ入力する方式（従来）</td>
+                <td><code>AgyDeliveryAdapter</code> が <code>presence/&lt;ID&gt;.lock</code> から <code>(pid, start_time)</code> を検証し、<code>CONIN$</code> へローカル固定チャイム文だけを入力します。</td>
+                <td>準備不要。裏作業の行増加などで画面判定が外れる場面があります。見張り印が無い・無効なときのフォールバックとして残ります。</td>
+              </tr>
+              <tr>
+                <td><code>agy</code> が自分で待つ方式（<code>wait --announce</code>）</td>
+                <td>相手自身が裏で <code>wakebit wait --announce</code> を動かし、手紙到着でコマンドが終了して気づきます。</td>
+                <td>画面（罫線や <code>&gt;</code>）の読み取りに頼りません。見張り印が有効な間は送る側が画面に入力しません。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="sender-decision" class="doc-step" aria-labelledby="sender-decision-heading">
+        <h2 id="sender-decision-heading" class="doc-step-heading">2. 送る側の判断</h2>
+        <p><code>wakebit op</code>（<code>ops.py</code>）の <code>send</code>・<code>start</code>・<code>reply</code> は、郵便受けへ手紙を置いたあと、画面へ入力（<code>knock</code>）する前に <code>_wait_notice_row_if_active</code> で印を調べます。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>印が有効（<code>active: true</code>）</strong>: 画面へ入力せず、<code>"woke": false</code>・<code>"wake_detail": "skipped_wait_active"</code> を返します（再ノックにも回しません）。</li>
+          <li><strong>印のファイルが有るのに無効で、その手紙がもう既読</strong>: <code>reason</code> が <code>missing</code> と <code>invalid_target_id</code> 以外のときに限り、その <code>msg_id</code> 1 通だけ（<code>undelivered/&lt;msg_id&gt;</code> と <code>read.json</code>）を確認し、すでに既読なら画面に入力せず <code>"wake_detail": "skipped_already_read"</code> を返します。確認中に例外が出たときは安全側で画面入力へ進みます。</li>
+          <li><strong>印のファイルが無い（<code>missing</code>）・未読のまま無効</strong>: 0.7.0 と同じくそのまま画面入力（<code>knock</code>）へ進みます。</li>
+        </ol>
+      </section>
+
+      <section id="valid-conditions" class="doc-step" aria-labelledby="valid-conditions-heading">
+        <h2 id="valid-conditions-heading" class="doc-step-heading">3. 印が「有効」になる条件</h2>
+        <p><code>check_wait_notice()</code> は次の項目を順に確かめ、<strong>1 つでも外れたら無効（<code>active: false</code>）</strong> として扱います。どの失敗でも例外は出さず、呼び出し側は従来の起こし方へ倒れます。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><code>target_id</code> が安全な単一パス識別子（<code>is_safe_path_id</code>）である。</li>
+          <li>印のパスが <code>brain_dir</code> 配下に収まり、途中にシンボリックリンク・再解析ポイントが無い。</li>
+          <li>印のファイルが存在する。</li>
+          <li>読み取り可能で 4096 バイト以下、UTF-8 JSON の辞書である。</li>
+          <li><code>version == 1</code>、各フィールド型が正しい（<code>pid</code>・<code>start_time</code> は <code>bool</code> でない正の整数、<code>owner</code> は 32 桁の 16 進数、日時が解釈可能。<code>boot_id</code> があるときは UUID の形）。</li>
+          <li>中の <code>target_id</code> が確かめている宛先と同じである。</li>
+          <li><code>started_at</code> が未来すぎない（5 秒まで）、かつ <code>expires_at</code> が現在より 7215 秒（最長 7200 + 余裕 10 + ずれ 5）を超えて先でない。</li>
+          <li><code>expires_at</code> が現在時刻より先（期限内）である。</li>
+          <li>開始時刻を読める OS（Windows、および 0.9.0 以降の Linux。macOS 等は非対応）であり、<code>pid</code> のプロセスがいま動いている。</li>
+          <li>その実行中プロセスの開始時刻（Windows は Win32 <code>GetProcessTimes</code>、0.9.0 以降の Linux は <code>/proc/&lt;pid&gt;/stat</code> の 22 番目の項目）が印の <code>start_time</code> と一致する（PID 使い回し対策）。Linux では、終了したプロセスと zombie を「動いていない」とみなし、OS を起動し直すと変わる <code>boot_id</code> も印と一致することを確かめる。</li>
+        </ol>
+      </section>
+
+      <section id="invalid-reasons" class="doc-step" aria-labelledby="invalid-reasons-heading">
+        <h2 id="invalid-reasons-heading" class="doc-step-heading">4. 無効な理由の一覧（reason）</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th><code>reason</code></th>
+                <th>意味</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>invalid_target_id</code></td>
+                <td>宛先 ID が安全な識別子形式ではない。</td>
+              </tr>
+              <tr>
+                <td><code>unsafe_path</code></td>
+                <td><code>brain_dir</code> 外への脱出、または途中にシンボリックリンク・再解析ポイントがある。</td>
+              </tr>
+              <tr>
+                <td><code>missing</code></td>
+                <td>見張り印ファイルが存在しない（印を使っていない通常の相手）。</td>
+              </tr>
+              <tr>
+                <td><code>unreadable</code></td>
+                <td>読み取りエラーまたは想定外エラー。</td>
+              </tr>
+              <tr>
+                <td><code>malformed</code></td>
+                <td>通常ファイルでない、4096 バイト超、JSON 破損、版・型・日時書式が不正。</td>
+              </tr>
+              <tr>
+                <td><code>wrong_target</code></td>
+                <td>ファイル内の <code>target_id</code> が別の相手になっている。</td>
+              </tr>
+              <tr>
+                <td><code>future_timestamp</code></td>
+                <td><code>started_at</code> が 5 秒超未来、または <code>expires_at</code> が許容範囲超えの未来。</td>
+              </tr>
+              <tr>
+                <td><code>expired</code></td>
+                <td><code>expires_at</code> の期限切れ。</td>
+              </tr>
+              <tr>
+                <td><code>unsupported_platform</code></td>
+                <td>macOS など、プロセスの開始時刻検証に対応していない OS（Windows と 0.9.0 以降の Linux 以外。macOS では常に無効）。</td>
+              </tr>
+              <tr>
+                <td><code>process_gone</code></td>
+                <td>印を書いた <code>pid</code> のプロセスがもう動いていない。</td>
+              </tr>
+              <tr>
+                <td><code>process_mismatch</code></td>
+                <td>同じ <code>pid</code> はあるが開始時刻が一致しない（別プロセスによる PID 再利用）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="minimal-notice" class="doc-step" aria-labelledby="minimal-notice-heading">
+        <h2 id="minimal-notice-heading" class="doc-step-heading">5. 印の中身は最小限</h2>
+        <p>印（<code>&lt;brain_dir&gt;/&lt;会話ID&gt;/.system_generated/wait_notice.json</code>）は、書き込み時にディレクトリを自動作成せず、一時ファイル（<code>.wait_notice.&lt;owner&gt;.tmp</code>）経由で原子的に差し替えます。送り主の文字・<code>title</code>・<code>topic</code>・本文・ファイルパスは一切入れません。0.9.0 以降の Linux では、下の例の項目に加えて <code>boot_id</code>（OS の起動ごとに変わる番号）が入ります。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">wait_notice.json の構造（抜粋）</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-notice-shape"
+              data-copy-name="wait_notice.json の構造（抜粋）"
+              aria-label="wait_notice.json の構造（抜粋）をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-notice-shape">{
+  "version": 1,
+  "target_id": "&lt;会話ID&gt;",
+  "owner": "&lt;32桁16進の使い捨てトークン&gt;",
+  "pid": 12345,
+  "start_time": 133800000000000000,
+  "started_at": "2026-12-31T10:00:00Z",
+  "expires_at": "2026-12-31T10:25:10Z"
+}</code></pre>
+        </div>
+
+        <p>さらに <code>wait --signal-only</code> を併用すると、<code>wait</code> の標準出力からも送り主由来の <code>title</code>・<code>topic</code>・<code>sender</code> を完全に外せます。</p>
+      </section>
+
+      <section id="link-rejection" class="doc-step" aria-labelledby="link-rejection-heading">
+        <h2 id="link-rejection-heading" class="doc-step-heading">6. シンボリックリンク・再解析ポイントの拒否</h2>
+        <p><code>wait</code> 側・送る側の両方で、<code>brain_dir</code> 配下の途中経路にシンボリックリンクや Windows の再解析ポイント（ジャンクション等）が無いことを <code>os.lstat()</code> 等で確認します。</p>
+        <ul class="doc-list">
+          <li><strong>書く前（<code>announce_waiting</code>）</strong>: 途中にリンクがあれば書かずに <code>unsafe_path</code> で失敗します。</li>
+          <li><strong>消す前（<code>WaitNoticeHandle.close</code>）</strong>: リンク経由のパスなら何も触れず（<code>unlink</code> せず）戻ります。</li>
+          <li><strong>読む前（<code>check_wait_notice</code>）</strong>: 途中にリンクがあれば即座に無効（<code>reason: "unsafe_path"</code>）を返します。</li>
+        </ul>
+      </section>
+
+      <section id="sandbox-strict" class="doc-step" aria-labelledby="sandbox-strict-heading">
+        <h2 id="sandbox-strict-heading" class="doc-step-heading">7. サンドボックス・strict 許可と未確認事項</h2>
+        <ul class="doc-list">
+          <li><strong><code>uv tool install wakebit</code> と <code>command(wakebit)</code> だけの許可を推奨</strong>: <code>uvx</code> は何でも動かせるため許可の範囲が広すぎ、サンドボックス内の <code>uvx</code> は uv のロックファイルを開けず停止する場合があります。あらかじめ <code>wakebit</code> を入れて <code>"command(wakebit)"</code> だけを許可する形を推奨します（Windows・Linux の各 1 回の実機確認では許可画面 0 回で動作しました）。</li>
+          <li><strong>確認を毎回聞く設定（<code>strict</code>）は自動見張り（基本の使い方）に向かない</strong>: <code>strict</code> ではコマンドごとに許可画面が出て <code>uvx</code> を使った開始までに 4 回の許可を要し、許可画面が出ている間は手紙が届いても <code>agy</code> が先へ進みません（<code>strict</code> や別環境・複数回での動かし直し時許可回数は未確認です）。</li>
+          <li><strong>その他の未確認事項</strong>: Alpine Linux（<code>agy</code> 公式対応外・root）以外の Linux 環境や一般ユーザーでの印検証（macOS では印は常に無効）、サンドボックス内からの <code>send</code> 実行、既定 25 分・最長 2 時間での長時間利用量、モデル生成中の到着、会話の開き直し・別会話切替・共有サーバー利用時の動き、<code>AGENTS.md</code> 以外の指示ファイル名は未確認です。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="messages-and-trust.html">← 前: メッセージの形と信頼の範囲</a>
+        <a class="doc-pager-link doc-pager-link--next" href="receiver-rules.html">次: 受け取る側の決まり →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#two-ways">2 つの起こし方</a></li>
+          <li><a class="toc-link" href="#sender-decision">送る側の判断</a></li>
+          <li><a class="toc-link" href="#valid-conditions">印が「有効」になる条件</a></li>
+          <li><a class="toc-link" href="#invalid-reasons">無効な理由の一覧</a></li>
+          <li><a class="toc-link" href="#minimal-notice">印の中身は最小限</a></li>
+          <li><a class="toc-link" href="#link-rejection">シンボリックリンク・再解析ポイントの拒否</a></li>
+          <li><a class="toc-link" href="#sandbox-strict">サンドボックス・strict と未確認事項</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

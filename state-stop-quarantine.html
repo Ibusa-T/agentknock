@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>状態・停止・隔離 — wakebit_ ドキュメント</title>
+  <meta name="description" content="8 状態プロトコル（states/）、停止の制御（control）、隔離（dead_letter/）の仕様です。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html" aria-current="page"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">状態・停止・隔離</h1>
+      <p class="article-lead">受信側の 8 状態プロトコル（<code>states/</code>）、停止の制御（<code>control</code>）、返信不能メールの隔離（<code>dead_letter/</code>）と、見張り印との順序関係です。</p>
+
+      <section id="state-protocol" class="doc-step" aria-labelledby="state-protocol-heading">
+        <h2 id="state-protocol-heading" class="doc-step-heading">1. 受信側の状態プロトコル（states/ と見張り印の優先順）</h2>
+        <p>各エージェントが自分の状態を <code>~/.gemini/antigravity-cli/states/&lt;alias&gt;.json</code> に公開し、<code>wakebit op</code>（<code>action: "state"</code>）の <code>set</code> / <code>touch</code> / <code>get</code> で管理します。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>状態（8種）</th>
+                <th>期限（リース）</th>
+                <th>主な遷移（T1〜T10）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Idle</code> / <code>Hold</code></td>
+                <td>期限なし</td>
+                <td><code>Idle -&gt; Reception</code>（T1）、<code>Elaboration / Run -&gt; Hold</code>（T8）、<code>Hold -&gt; Send</code>（T9）、<code>Hold -&gt; Elaboration / Run</code>（T10）</td>
+              </tr>
+              <tr>
+                <td><code>Reception</code>, <code>Elaboration</code>, <code>Run</code>, <code>Send</code>, <code>Check</code></td>
+                <td>600 秒（<code>touch</code> で更新可）</td>
+                <td>T2〜T5、T7（<code>Check -&gt; Elaboration</code>）、T6（<code>Check -&gt; Idle</code>。未読または <code>control</code> 未処理があれば同一呼び出し内で T6b により <code>Elaboration</code> へ継続）</td>
+              </tr>
+              <tr>
+                <td><code>Rewrite</code></td>
+                <td>10 秒</td>
+                <td>通常遷移時に目標状態の直前へ挟む二段階公開用状態</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="state-vs-notice-note">
+          <p id="state-vs-notice-note" class="callout-title">状態と見張り印の優先順</p>
+          <p class="callout-body">送る側（<code>run_send</code>・<code>run_start</code>・<code>run_reply</code>）は、まず相手の状態が <code>idle</code> / <code>unknown</code> 以外かを確かめて <code>skipped_peer_state</code> を返します。見張り印（<code>check_wait_notice</code>）を調べるのはそのあとです（状態プロトコルで忙しい相手には印を見ずにスキップします）。</p>
+        </aside>
+      </section>
+
+      <section id="stop-control" class="doc-step" aria-labelledby="stop-control-heading">
+        <h2 id="stop-control-heading" class="doc-step-heading">2. 停止の制御（control と Hold）</h2>
+        <p>作業の中止を求める制御要求（<code>kind: "stop"</code>）は、<code>control/&lt;alias&gt;/{pending,held,processed}/&lt;id&gt;.json</code> を使って扱います。</p>
+
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>送る側（<code>control op="send"</code>）</strong>: <code>pending/</code> へ要求を書いたあと、相手を起こします。<strong><code>run_control</code> は見張り印を見ません</strong>（0.7.0 からの制御送信の動きを変えないため、有効な見張り印がある相手にも従来どおり <code>knock</code> します）。</li>
+          <li><strong>受け側の確認（<code>op: "peek"</code>）</strong>: <code>Elaboration -&gt; Run</code> の区切り、T6b 後、空振り起床時に <code>pending/</code> と <code>held/</code> を読み取り専用で確認します（<code>truncated: true</code> や <code>unreadable &gt; 0</code> のときは未確認要求ありとして作業を再開しません）。</li>
+          <li><strong>常に「状態遷移が先 → ファイル操作が後」</strong>: <code>pending</code> を見つけたら、まず <code>state set Hold</code>（<code>Elaboration</code> または <code>Run</code> から T8、<code>resume_to</code> を保存）を公開してから <code>control op="claim"</code>（<code>pending -&gt; held</code>）を呼びます。</li>
+          <li><strong>送信元候補の判定と完了（<code>op: "resolve"</code>）</strong>: <code>sender_candidates</code> が空でなければ <code>state set Send</code>（T9）後に <code>resolve</code>（<code>held -&gt; processed</code>）して中断報告へ進みます。空（未検証）なら <code>Hold</code> に留まり <code>quarantine</code>（<code>stop_unverified</code>）を記録して人間の承認を待ちます。</li>
+        </ol>
+      </section>
+
+      <section id="quarantine" class="doc-step" aria-labelledby="quarantine-heading">
+        <h2 id="quarantine-heading" class="doc-step-heading">3. 隔離（quarantine と dead_letter/）</h2>
+        <p>処理できないメッセージや配送不能メッセージは、原因に応じて 2 通りの方法で隔離・記録されます。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>経路</th>
+                <th>条件・理由</th>
+                <th>動作と保存先</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>受け手からの <code>quarantine</code>（<code>run_op</code> / <code>wakebit op</code>）</td>
+                <td><code>invalid_sender</code>, <code>unknown_sender</code>, <code>send_failed</code>, <code>stop_unverified</code></td>
+                <td>まず <code>brain/&lt;self_id&gt;/.system_generated/messages/dead_letter/&lt;id&gt;.json</code> へメタデータのみ（<code>id</code>, <code>reason</code>, <code>quarantined_at</code>。送信者 ID・本文・パスなし）を原子書き込みし、成功したときだけ <code>ack</code>（<code>undelivered/</code> 削除＋<code>read.json</code> 更新）します。元のメッセージ JSON は移動しません。</td>
+              </tr>
+              <tr>
+                <td>常駐ウォッチャ（<code>ResidentWatcher</code>）の自動隔離</td>
+                <td><code>validation_failed</code> または <code>max_attempts_exhausted</code>（既定 5 回の試行を使い切ったとき）</td>
+                <td><code>FileSystemDeadLetterStore</code> が、宛先が UUID なら <code>brain/&lt;id&gt;/.system_generated/messages/dead_letter/</code>（<code>local</code>）、それ以外なら <code>~/.gemini/antigravity-cli/dead_letter/</code>（<code>central</code>）へ移動またはスタブ記録し、未読マーカーを消します。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="pathsafe.html">← 前: パスの安全検査</a>
+        <a class="doc-pager-link doc-pager-link--next" href="adapters.html">次: 4つの拡張点と実装の決まり →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#state-protocol">状態プロトコルと見張り印の優先順</a></li>
+          <li><a class="toc-link" href="#stop-control">停止の制御（control と Hold）</a></li>
+          <li><a class="toc-link" href="#quarantine">隔離（quarantine と dead_letter/）</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

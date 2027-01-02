@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ライセンスと対象外 — wakebit_ ドキュメント</title>
+  <meta name="description" content="AGPL-3.0-or-later と対象範囲外・免責事項を説明します。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html" aria-current="page"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">ライセンスと対象外</h1>
+      <p class="article-lead">ライセンス条項（AGPL-3.0-or-later）と、<code>wakebit</code> が設計上あえて対象外としている範囲です。</p>
+
+      <section id="license" class="doc-step" aria-labelledby="license-heading">
+        <h2 id="license-heading" class="doc-step-heading">1. ライセンス</h2>
+        <p><code>wakebit</code> は GNU Affero General Public License v3.0 以降（<code>AGPL-3.0-or-later</code>）のもとで公開されています（リポジトリ直下の <code>LICENSE</code>）。</p>
+        <ul class="doc-list">
+          <li><strong>コピーレフト条項</strong>: 改変・再配布に加えて、改変版をネットワーク越しに利用させる場合にも、対応するソースコードを利用者へ提供する義務が適用されます。</li>
+          <li><strong>無保証</strong>: 適用法令で認められる範囲において、商品性・特定目的適合性を含め無保証で提供されます。</li>
+        </ul>
+      </section>
+
+      <section id="agy-scope" class="doc-step" aria-labelledby="agy-scope-heading">
+        <h2 id="agy-scope-heading" class="doc-step-heading">2. AgyDeliveryAdapter が動作する条件</h2>
+        <p>Windows 上の <code>agy.exe</code> を非フォーカスで起こす <code>AgyDeliveryAdapter</code> は、次の条件をすべて満たす場合に対象内となります。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li>OS が Windows 10 または Windows 11 である。</li>
+          <li>対象プロセスが <code>agy.exe</code>（Antigravity CLI）である（Web 版や IDE 拡張ではない）。</li>
+          <li>パイプやリダイレクトではなく、実コンソール（conhost、Windows Terminal / ConPTY、<code>cmd.exe</code>、<code>pwsh</code> 等）を所有してコンソール入力レコードを読んでいる。</li>
+          <li>監視プロセス（<code>WatchDaemon</code> / <code>wakebit op</code> 実行側）と同一ユーザーセッションかつ同一整合性レベルで動いている。</li>
+          <li>相手が <code>register_self()</code> で登録済みかつ <code>presence/&lt;id&gt;.lock</code> を保持している。</li>
+        </ol>
+      </section>
+
+      <section id="out-of-scope" class="doc-step" aria-labelledby="out-of-scope-heading">
+        <h2 id="out-of-scope-heading" class="doc-step-heading">3. 対象外・設計上動かないケース</h2>
+        <p>次の構成は不具合ではなく、設計および OS 制約により動作しません。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>ケース</th>
+                <th>動かない理由</th>
+                <th>代わりの手段</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>stdin</code> がパイプまたはリダイレクトの <code>agy.exe</code></td>
+                <td>バイトストリーム読み取りになっており <code>WriteConsoleInputW</code> が届かない</td>
+                <td>実コンソール上で対話起動する</td>
+              </tr>
+              <tr>
+                <td>コンソールを持たないプロセス（GUI / <code>DETACHED_PROCESS</code> / <code>CREATE_NO_WINDOW</code>）</td>
+                <td>アタッチ可能な <code>CONIN$</code> が存在しない</td>
+                <td><code>OutboxDeliveryAdapter</code> と受け手側ポーリングを使う</td>
+              </tr>
+              <tr>
+                <td>昇格済み（管理者など）と非昇格の混在</td>
+                <td>整合性レベル違いへの <code>AttachConsole</code> を Windows が拒否する（セキュリティ境界）</td>
+                <td>同じ整合性レベルで起動する</td>
+              </tr>
+              <tr>
+                <td>別セッション（RDP / ユーザー切り替え）</td>
+                <td>セッションをまたぐ <code>AttachConsole</code> が拒否される</td>
+                <td>同一セッション内で動かす</td>
+              </tr>
+              <tr>
+                <td>WSL 側・リモートマシン上のプロセス</td>
+                <td>Win32 コンソールへ直接到達できない</td>
+                <td>共有ファイルシステム上の <code>OutboxDeliveryAdapter</code> や別トランスポートを使う</td>
+              </tr>
+              <tr>
+                <td><code>register_self()</code> 未実施のプロセス</td>
+                <td>R1 原則により OS プロセス列挙を行わない</td>
+                <td>起動時に <code>register_self()</code> を呼ぶ</td>
+              </tr>
+              <tr>
+                <td>Claude Code の画面起床・送り主の本人証明</td>
+                <td>Claude Code 向けキー注入アダプタや暗号署名機能を持たない</td>
+                <td>メールボックス受け渡し＋<code>wakebit wait</code> / <code>CONINJECT_ALLOWED_SENDERS</code> を併用する</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="glossary.html">← 前: 用語集</a>
+        <a class="doc-pager-link doc-pager-link--next" href="index.html">トップへ →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#license">ライセンス</a></li>
+          <li><a class="toc-link" href="#agy-scope">AgyDeliveryAdapter が動く条件</a></li>
+          <li><a class="toc-link" href="#out-of-scope">対象外・動かないケース</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

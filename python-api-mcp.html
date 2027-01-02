@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python API と MCP — wakebit_ ドキュメント</title>
+  <meta name="description" content="Python API・Wakebit クライアント・MCP サーバの使い方を説明します。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html" aria-current="page"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">Python API と MCP</h1>
+      <p class="article-lead">Python コードから呼ぶ公開 API と、MCP（stdio）サーバの 4 つのツールを説明します。</p>
+
+      <section id="api-overview" class="doc-step" aria-labelledby="api-overview-heading">
+        <h2 id="api-overview-heading" class="doc-step-heading">1. 公開 API の 2 つの使い方</h2>
+        <p><code>wakebit</code> パッケージの公開面（<code>wakebit.__all__</code>）は 6 つのシンボルに絞られています。</p>
+        <ul class="doc-list">
+          <li><strong>トップレベル関数（既定インスタンス）</strong>: <code>register_self</code>, <code>list_recipients</code>, <code>send</code>, <code>unregister_self</code>, <code>configure_default</code>。手早く試すときやプロセス内で共通設定を使うときに適しています。</li>
+          <li><strong>DI クラス <code>Wakebit</code></strong>: <code>Mailbox</code> / <code>AliasRegistry</code> / <code>LivenessProbe</code> を個別に差し替えられます。テストや一時ディレクトリ分離、話題機能（<code>wb.start</code> / <code>wb.reply</code>）を独立インスタンスで使うときに使います。</li>
+        </ul>
+        <p>話題を区切ってターン上限を付けたいときは <code>Wakebit.start()</code> / <code>Wakebit.reply()</code> または <code>wakebit.topics</code> の <code>start()</code> / <code>reply()</code> を使います。</p>
+      </section>
+
+      <section id="api-reference" class="doc-step" aria-labelledby="api-reference-heading">
+        <h2 id="api-reference-heading" class="doc-step-heading">2. 主な関数・メソッド一覧</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>名前</th>
+                <th>役割と主な引数</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>register_self(alias, target_id, *, role="", capabilities=None, ttl_sec=86400.0, replace_from=None)</code></td>
+                <td>台帳へ別名を登録します（opt-in R1）。別の ID が保持中なら <code>AliasConflictError</code>。明示引き継ぎ時のみ <code>replace_from</code> に相手の ID を渡します。</td>
+              </tr>
+              <tr>
+                <td><code>list_recipients()</code></td>
+                <td>書式有効・未失効・<code>probe.is_alive()</code> が真の相手一覧を返します（<code>alias</code>, <code>role</code>, <code>capabilities</code>）。生の <code>target_id</code> は返しません。</td>
+              </tr>
+              <tr>
+                <td><code>send(recipient, content, *, sender)</code></td>
+                <td><code>recipient</code>（alias）を解決し、JSON と未読マーカーを原子書き込みします。返り値は <code>message_id</code>。起床処理へは静的・型レベルで到達しません（R2）。</td>
+              </tr>
+              <tr>
+                <td><code>Wakebit.start(recipient, content, *, sender, max_turns=50)</code></td>
+                <td>新しい話題（<code>turn=0</code>）を開始します。</td>
+              </tr>
+              <tr>
+                <td><code>Wakebit.reply(recipient, content, *, sender, topic=None, in_reply_to=None)</code></td>
+                <td>既存話題へ返信（<code>turn = parent.turn + 1</code>）します。上限超過で <code>TurnLimitReached</code>。</td>
+              </tr>
+              <tr>
+                <td><code>unregister_self(alias)</code></td>
+                <td>Kill switch。台帳から別名を削除し、以降の解決・受信を止めます。</td>
+              </tr>
+              <tr>
+                <td><code>configure_default(*, mailbox=None, registry=None, probe=None, short_generator=None, clock=None)</code></td>
+                <td>トップレベル糖衣関数が使う既定の <code>Wakebit</code> と既定の <code>TopicMessenger</code> を差し替えます。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="mcp-server" class="doc-step" aria-labelledby="mcp-server-heading">
+        <h2 id="mcp-server-heading" class="doc-step-heading">3. MCP サーバ（stdio）と 4 つのツール</h2>
+        <p>外部 MCP クライアントから使うため、標準ライブラリのみで動く JSON-RPC 2.0（stdio）サーバ <code>wakebit.mcp_server</code> を同梱しています。</p>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="MCP サーバ起動コマンド">
+          <div class="tablist" role="tablist" aria-label="パッケージ管理ツール" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-mcp-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-mcp-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-mcp-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-mcp-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-mcp-uv" role="tabpanel" aria-labelledby="tab-mcp-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-mcp-uv">uv run python -m wakebit.mcp_server</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-mcp-uv"
+                  data-copy-name="uv MCP サーバ起動コマンド"
+                  aria-label="uv MCP サーバ起動コマンドをコピー"
+                >コピー</button>
+              </div>
+            </div>
+            <div id="panel-mcp-pip" role="tabpanel" aria-labelledby="tab-mcp-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-mcp-pip">python -m wakebit.mcp_server</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-mcp-pip"
+                  data-copy-name="pip MCP サーバ起動コマンド"
+                  aria-label="pip MCP サーバ起動コマンドをコピー"
+                >コピー</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>MCP ツール名</th>
+                <th>必須 / 任意パラメータ（<code>additionalProperties: False</code>）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>register_self</code></td>
+                <td>必須: <code>alias</code>（<code>ALIAS_PATTERN</code>）, <code>target_id</code>（UUID）, <code>role</code>。任意: <code>ttl_sec</code>（1以上）, <code>replace_from</code></td>
+              </tr>
+              <tr>
+                <td><code>list_recipients</code></td>
+                <td>引数なし（<code>{}</code> のみ許可）</td>
+              </tr>
+              <tr>
+                <td><code>send</code></td>
+                <td>必須: <code>recipient</code>（<code>ALIAS_PATTERN</code> かつ UUID 不可）, <code>content</code>（1文字以上）, <code>sender</code>（<code>ALIAS_PATTERN</code>）</td>
+              </tr>
+              <tr>
+                <td><code>unregister_self</code></td>
+                <td>必須: <code>alias</code>（<code>ALIAS_PATTERN</code>）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-info" aria-labelledby="mcp-strict-note">
+          <p id="mcp-strict-note" class="callout-title">厳格スキーマと非搭載ツール</p>
+          <p class="callout-body">全ツールが <code>additionalProperties: False</code> で、定義外のキーを渡すと <code>ValueError</code> になります（<code>register_self</code> の別名衝突は <code>isError: True</code> + <code>error_type: "alias_conflict"</code>）。話題付き送信（<code>start</code> / <code>reply</code>）は MCP には含まれず、Python API または <code>wakebit op</code> を使います。</p>
+        </aside>
+      </section>
+
+      <section id="try-api" class="doc-step" aria-labelledby="try-api-heading">
+        <h2 id="try-api-heading" class="doc-step-heading">4. 隔離環境で試す（DI と MCP ディスパッチャ）</h2>
+        <p>一時ディレクトリ上で <code>Wakebit</code> と <code>dispatch_mcp_tool</code> を動かし、登録・一覧・送信・スキーマ外キー拒否・登録解除を確かめる例です。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">api_mcp_demo.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-api-mcp-demo"
+              data-copy-name="api_mcp_demo.py のコード"
+              aria-label="api_mcp_demo.py のコードをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-api-mcp-demo">import tempfile
+from pathlib import Path
+
+from wakebit import Wakebit, configure_default
+from wakebit.core.mailbox import Mailbox
+from wakebit.core.probe import AlwaysAliveProbe
+from wakebit.core.registry import FileSystemAliasRegistry
+from wakebit.mcp_server import dispatch_mcp_tool
+
+TARGET_UUID = "00000000-0000-4000-8000-000000000001"
+
+with tempfile.TemporaryDirectory(prefix="wakebit-api-") as tmp:
+    base = Path(tmp)
+    mb = Mailbox(root_dir=base / "brain")
+    reg = FileSystemAliasRegistry(registry_dir=base / "registry")
+
+    # 1. DI クライアントを分離ディレクトリで使う
+    client = Wakebit(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    client.register_self("worker", TARGET_UUID, role="reviewer", ttl_sec=3600.0)
+    recs = client.list_recipients()
+    print("DI recipients:", [r["alias"] for r in recs])
+
+    # 2. MCP ディスパッチャを同じ分離設定へ差し替えて試す
+    configure_default(mailbox=mb, registry=reg, probe=AlwaysAliveProbe())
+    res = dispatch_mcp_tool(
+        "send",
+        {"recipient": "worker", "content": "Review PR #1", "sender": "orchestrator"},
+    )
+    print("MCP send ok:", bool(res["message_id"]))
+
+    try:
+        dispatch_mcp_tool(
+            "send",
+            {"recipient": "worker", "content": "hi", "sender": "orchestrator", "locale": "ja"},
+        )
+    except ValueError as exc:
+        print("extra key rejected:", type(exc).__name__)
+
+    unreg = dispatch_mcp_tool("unregister_self", {"alias": "worker"})
+    print("unregistered:", unreg["unregistered"])</code></pre>
+        </div>
+
+        <div class="pkg-switcher pkg-switcher--wide" aria-label="api_mcp_demo.py の実行コマンド">
+          <div class="tablist" role="tablist" aria-label="パッケージ管理ツール" data-sync-group="pkg">
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-api-run-uv"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-api-run-uv"
+              data-pkg="uv"
+              tabindex="0"
+            >uv</button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tab-api-run-pip"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-api-run-pip"
+              data-pkg="pip"
+              tabindex="-1"
+            >pip</button>
+          </div>
+          <div class="pkg-panels">
+            <div id="panel-api-run-uv" role="tabpanel" aria-labelledby="tab-api-run-uv" data-pkg-panel="uv">
+              <p class="nojs-label">uv</p>
+              <div class="install-box">
+                <code id="code-api-run-uv">uv run python api_mcp_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-api-run-uv"
+                  data-copy-name="api_mcp_demo.py 実行コマンド（uv）"
+                  aria-label="api_mcp_demo.py 実行コマンド（uv）をコピー"
+                >コピー</button>
+              </div>
+            </div>
+            <div id="panel-api-run-pip" role="tabpanel" aria-labelledby="tab-api-run-pip" data-pkg-panel="pip">
+              <p class="nojs-label">pip</p>
+              <div class="install-box">
+                <code id="code-api-run-pip">python api_mcp_demo.py</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy-target="code-api-run-pip"
+                  data-copy-name="api_mcp_demo.py 実行コマンド（pip）"
+                  aria-label="api_mcp_demo.py 実行コマンド（pip）をコピー"
+                >コピー</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">出力の例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-api-out"
+              data-copy-name="api_mcp_demo.py の出力例"
+              aria-label="api_mcp_demo.py の出力例をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-api-out">DI recipients: ['worker']
+MCP send ok: True
+extra key rejected: ValueError
+unregistered: True</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="troubleshooting.html">← 前: 困りごとから引く</a>
+        <a class="doc-pager-link doc-pager-link--next" href="topics.html">次: 話題とターン上限 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#api-overview">公開 API の使い方</a></li>
+          <li><a class="toc-link" href="#api-reference">主な関数・メソッド一覧</a></li>
+          <li><a class="toc-link" href="#mcp-server">MCP サーバと 4 つのツール</a></li>
+          <li><a class="toc-link" href="#try-api">隔離環境で試す</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

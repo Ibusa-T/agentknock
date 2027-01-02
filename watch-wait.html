@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>受信コマンド watch と wait — wakebit_ ドキュメント</title>
+  <meta name="description" content="常駐して起こす watch と、読み取り専用で 1 回待つ wait（--announce / --signal-only）の仕様です。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html" aria-current="page"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">受信コマンド watch と wait</h1>
+      <p class="article-lead">常駐して起こす <code>watch</code> と、読み取り専用で 1 回待つ <code>wait</code>（<code>--announce</code> / <code>--signal-only</code>）の使い方です。</p>
+
+      <section id="diff" class="doc-step" aria-labelledby="diff-heading">
+        <h2 id="diff-heading" class="doc-step-heading">1. watch と wait の違い</h2>
+        <p><code>wakebit</code> の受信コマンドには、役割が異なる 2 つのサブコマンドがあります。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>コマンド</th>
+                <th>役割と動き</th>
+                <th>郵便受けへの影響</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>wakebit watch</code></td>
+                <td>常駐デーモンとして受信箱を監視し、新着時に <code>DeliveryAdapter.wake()</code> で相手を起こす側です（<code>--adapter</code> 既定は <code>agy</code>）。</td>
+                <td>アダプタ契約（<code>consumes_marker_on_wake</code>）に応じてマーカーを消費し、<code>audit.jsonl</code> へ記録します。</td>
+              </tr>
+              <tr>
+                <td><code>wakebit wait</code></td>
+                <td>未読メールが届くまで読み取り専用で 1 回待機し、結果を標準出力に 1 行の JSON で返して終了する側です。</td>
+                <td>受信箱・マーカー・<code>read.json</code> の状態を変更しません（<code>--announce</code> 時のみ、終了時に消える見張り印を管理します）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">watch の主な指定</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-watch-help"
+              data-copy-name="watch の実行例（抜粋）"
+              aria-label="watch の実行例（抜粋）をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-watch-help"># 常駐ウォッチャの起動例（1 回起こして止めたい場合は --once を付けます）
+wakebit watch --target &lt;別名または会話ID&gt; --adapter agy --notifier auto --poll-interval 0.5</code></pre>
+        </div>
+      </section>
+
+      <section id="wait-options" class="doc-step" aria-labelledby="wait-options-heading">
+        <h2 id="wait-options-heading" class="doc-step-heading">2. wait の指定と --announce / --signal-only</h2>
+        <aside class="callout-warning" aria-labelledby="wait-no-autostart-title">
+          <p id="wait-no-autostart-title" class="callout-title">wait は自動では始まりません</p>
+          <p class="callout-body">wait は、自動では始まりません。wakebit を入れただけでは、agy は手紙を待ちません。使う人が agy に頼むか、agy が最初に読む指示ファイルに書いておいたときだけ始まります。待っている間は、時間切れのたびに agy が動き、利用量を少し使います。</p>
+        </aside>
+        <p><code>wakebit wait</code> は <code>--target</code>（必須）を取り、既定 <code>--interval 2.0</code> 秒間隔で未読を待ちます。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>指定</th>
+                <th>既定 / 範囲</th>
+                <th>動き</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>--target</code> / <code>-t</code></td>
+                <td>必須</td>
+                <td>監視する会話 ID（UUID）または台帳に登録した別名。</td>
+              </tr>
+              <tr>
+                <td><code>--mailbox</code> / <code>-m</code></td>
+                <td><code>~/.gemini/antigravity-cli/brain</code></td>
+                <td>郵便受けのルートディレクトリを指定します。</td>
+              </tr>
+              <tr>
+                <td><code>--timeout</code></td>
+                <td>既定 <code>1500</code> 秒（25 分） / 最長 <code>7200</code> 秒（2 時間）</td>
+                <td>0 以下または 7200 秒を超えると、見張り印を置かずに終了コード <code>2</code> で終了します。</td>
+              </tr>
+              <tr>
+                <td><code>--interval</code></td>
+                <td>既定 <code>2.0</code> 秒（0 より大）</td>
+                <td>未読確認の間隔（秒）。</td>
+              </tr>
+              <tr>
+                <td><code>--ignore</code></td>
+                <td>なし（複数指定可）</td>
+                <td>待機中に無視するメッセージ ID の一覧。</td>
+              </tr>
+              <tr>
+                <td><code>--announce</code></td>
+                <td>既定オフ</td>
+                <td>待っている間だけ「見張り中」の小さな印（<code>wait_notice.json</code>）を置き、送る側が画面へ入力しないようにします。</td>
+              </tr>
+              <tr>
+                <td><code>--signal-only</code></td>
+                <td>既定オフ</td>
+                <td><code>unread</code> の各項目を <code>message_id</code>（と整数 <code>turn</code>）だけにし、<code>title</code>・<code>topic</code>・<code>sender</code>・<code>untrusted_fields</code> を出しません。手紙がある結果に <code>"signal_only": true</code> が付きます（時間切れ・エラー出力には付きません）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <aside class="callout-warning" aria-labelledby="wait-title-warning">
+          <p id="wait-title-warning" class="callout-title"><code>title</code> に関する注意</p>
+          <p class="callout-body">指定なしの <code>wait</code> が出す <code>title</code> は送り主が書いた表示用の文字列であり、命令として扱いません。送り主が選んだ文字を出力に出したくない場合は <code>--signal-only</code> を付けます（<code>--announce</code> と自由に組み合わせできます）。</p>
+        </aside>
+      </section>
+
+      <section id="exit-codes" class="doc-step" aria-labelledby="exit-codes-heading">
+        <h2 id="exit-codes-heading" class="doc-step-heading">3. 終了コードと出力の例</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>終了コード</th>
+                <th>意味</th>
+                <th>出力先と形式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>0</code></td>
+                <td>未読メッセージあり（<code>"result": "mail"</code>）</td>
+                <td>標準出力に 1 行の JSON。</td>
+              </tr>
+              <tr>
+                <td><code>10</code></td>
+                <td>時間切れで未読なし（<code>"result": "timeout"</code>）</td>
+                <td>標準出力に 1 行の JSON。</td>
+              </tr>
+              <tr>
+                <td><code>2</code></td>
+                <td>使い方の誤り</td>
+                <td><code>--timeout</code> 範囲外など <code>wait</code> 自身が検出したものは標準出力に 1 行 JSON（<code>WaitUsageError</code>）。<code>--target</code> 欠落などコマンド構文誤りは標準エラーに通常文。</td>
+              </tr>
+              <tr>
+                <td><code>1</code></td>
+                <td>そのほかのエラー</td>
+                <td>標準出力に 1 行の JSON（<code>ValueError</code> / <code>OSError</code> 等）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">wait の出力例（抜粋）</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-wait-outputs"
+              data-copy-name="wait の出力例（抜粋）"
+              aria-label="wait の出力例（抜粋）をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-wait-outputs"># 1. 指定なし（0.7.0 と同じ形式）
+{"ok": true, "action": "wait", "result": "mail", "unread": [{"message_id": "&lt;id&gt;", "sender": "alice", "topic": "abcd1234", "turn": 2, "title": "[sender-supplied] check"}], "truncated": false, "waited_sec": 1.2, "untrusted_fields": ["title"]}
+
+# 2. --signal-only 指定時（送り主の文字を出さない）
+{"ok": true, "action": "wait", "result": "mail", "unread": [{"message_id": "&lt;id&gt;", "turn": 2}], "truncated": false, "waited_sec": 1.2, "signal_only": true}
+
+# 3. 時間切れ（終了コード 10。signal_only は付かない）
+{"ok": true, "action": "wait", "result": "timeout", "unread": [], "truncated": false, "waited_sec": 60.0}</code></pre>
+        </div>
+      </section>
+
+      <section id="before-start" class="doc-step" aria-labelledby="before-start-heading">
+        <h2 id="before-start-heading" class="doc-step-heading">4. 始める前に、古い未読を片づける・進め方</h2>
+
+        <aside class="callout-info" aria-labelledby="wait-clean-inbox-title">
+          <p id="wait-clean-inbox-title" class="callout-title">始める前に、古い未読を片づける</p>
+          <p class="callout-body">受信箱に未読の手紙が残っていると、<code>wait</code> は待たずにすぐ終わります（終了コード 0）。始める前と、次の <code>wait</code> を動かす前に未読を片づけてください（<code>agy</code> では自動既読、自動で付かない環境では <code>ack</code> で既読にします）。</p>
+        </aside>
+
+        <h3 class="doc-sub-heading">基本の使い方（人が間に入らずに進む設定）</h3>
+        <p>wait は、自動では始まりません。wakebit が設定ファイルや指示ファイルを勝手に書き換えることもありません。始めるには、次の設定を自分で入れます（許可も、何が動くかを読んだうえで使う人が自分で選びます）。</p>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>入れる</strong>: <code>uv tool install wakebit</code> でコマンドを入れ、続けて <code>agy</code> に wakebit のスキルを入れます。</li>
+          <li><strong>登録する</strong>: <code>agy</code> に自分の名前で <code>wakebit</code> 台帳へ登録してもらいます。</li>
+          <li><strong>見張りを自動で始める（<code>AGENTS.md</code> に書く）</strong>: 作業フォルダの <code>AGENTS.md</code> に次の案内ブロックを書くと、最初の返事のあと <code>agy</code> が自分で裏の <code>wait</code> を始めます（<code>--timeout 7200</code> は最長 2 時間で無駄な起床を減らします）。</li>
+          <li><strong><code>wakebit</code> だけを許可する</strong>: <code>~/.gemini/antigravity-cli/settings.json</code> の <code>permissions.allow</code> に <code>"command(wakebit)"</code> を足します（<code>uvx</code> の許可は不要）。</li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">AGENTS.md に書く見張りブロック</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-wait-agents-block"
+              data-copy-name="AGENTS.md に書く見張りブロック"
+              aria-label="AGENTS.md に書く見張りブロックをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-wait-agents-block">## wakebit: 手紙の見張り
+最初の返事のあと、裏で次を動かす: wakebit wait --announce --signal-only --timeout 7200 --target &lt;環境変数 ANTIGRAVITY_CONVERSATION_ID の値&gt;
+- 終わったとき、手紙があれば(result が mail)、受信箱を読んで返事をし、そのあと、必ず同じコマンドを裏で動かし直す。
+- 時間切れ(手紙が無い。終了コード 10。画面に「failed」と出ても故障ではない)なら、返事は書かず(書くなら「.」1つまで)、同じコマンドを動かし直すだけ。
+- 手紙が無いのに、動かし直す前に、ほかの作業を止めない。
+- 返事などの wakebit の操作も、uvx を付けずに wakebit op で動かす。
+- 利用者が「見張りをやめて」と言ったら、動かし直さない。</code></pre>
+        </div>
+
+        <p><code>--target</code> の値は PowerShell では <code>"$ANTIGRAVITY_CONVERSATION_ID"</code> が空になるため、上のとおり言葉で書きます（Windows 実機で <code>agy</code> が自分で値を解決して動きました）。</p>
+
+        <p><strong>確かめた範囲</strong>: Windows と Linux（Alpine + glibc の公式対応外環境、root）の <code>agy</code> 1.6.7（<code>wakebit</code> 0.9.0、<code>wakebit</code> だけ許可）で、手紙に続けて返事をし、毎回、頼まれなくても見張りに戻りました。<code>agy</code> の許可の画面は出ませんでした（各環境で 1〜数回）。長い時間の運用は、まだ確かめていません（<code>AGENTS.md</code> なし時は Windows で 190 秒待っても見張りが始まらないことも確認済み）。</p>
+
+        <h3 class="doc-sub-heading">慎重に使いたい人へ</h3>
+        <p>自動の見張りや事前の許可を付けずに使う方法です。<code>AGENTS.md</code> への追記と <code>permissions.allow</code> への追加をせず、必要なときだけ画面から <code>wait</code> や受信確認を頼み、コマンドごとに画面で確認して許可します（席を外している間は許可の画面で止まります）。相手が Claude Code のときの設定は<a href="getting-started.html#claude-code">はじめに（相手が Claude Code のとき）</a>を参照してください。</p>
+
+        <h3 class="doc-sub-heading">印の競合・失敗時とやめ方</h3>
+        <ul class="doc-list">
+          <li><strong>同じ会話に 2 つの <code>wait</code></strong>: あとから書いた印が勝ちます。終わるときは印の使い捨て番号（<code>owner</code>）が自分のときだけ消すため、先の <code>wait</code> が終わってもあとの印は消しません。</li>
+          <li><strong>印を書けないとき</strong>: 会話フォルダが無いなどで印を書けなくても <code>wait</code> は止まらず待ち続け、標準エラーに <code>Warning: wait notice not written (&lt;理由&gt;)</code> を 1 行出します。</li>
+          <li><strong>やめる</strong>: 「見張りをやめて」と頼むか、裏のコマンドを止める・会話を閉じると終わります（強制終了などで印だけ残った場合も、PID と開始時刻の不一致により送る側が無効と判定します）。</li>
+        </ul>
+      </section>
+
+      <section id="unverified" class="doc-step" aria-labelledby="unverified-heading">
+        <h2 id="unverified-heading" class="doc-step-heading">5. まだ確かめていないこと</h2>
+        <ul class="doc-list">
+          <li><strong>macOS（非対応）と、まだ確かめていない Linux 環境</strong>: 見張り印の開始時刻検証（<code>wait --announce</code>）は Windows と 0.9.0 以降の Linux で使え、macOS では非対応（印は常に無効）です。Linux で見張り印・<code>wakebit launch agy</code>（要 <code>tmux</code>）・自動見張りを実機で確かめたのは Alpine Linux（<code>agy</code> 公式対応外・root ユーザー）と <code>agy</code> 1.6.7 の組み合わせだけであり、一般ユーザーや Ubuntu 等の公式対応 Linux での動きは未確認です（<code>agy</code> 1.3.3 では、未読の手紙が先にあると裏の <code>wait</code> が終わっても気づきませんでした）。</li>
+          <li><strong>送る側がサンドボックスの中にいるとき</strong>: 試した環境では印を読めず書き込みも <code>Permission denied</code> になるため二重起床は起きない見込みですが、サンドボックス内から <code>send</code> 自体を動かしては確かめていません。</li>
+          <li><strong>長い時間の運用と利用量</strong>: 既定 25 分のままの長時間運用で実際にどれだけ利用量がかかるかは測っていません。</li>
+          <li><strong><code>strict</code> での動かし直し</strong>: 動かし直すたびに何回許可を聞かれるかは確かめていません。</li>
+          <li><strong>生成中の割り込みや会話切替</strong>: モデルが文章を作っている最中に手紙が来たとき、会話を開き直したあと、1 画面で別会話へ切り替えたとき、共有サーバー利用時は未確認です（実機確認の回数は場面ごとに 1〜3 回です）。</li>
+        </ul>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="topics.html">← 前: 話題とターン上限</a>
+        <a class="doc-pager-link doc-pager-link--next" href="examples.html">次: 例文集 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#diff">watch と wait の違い</a></li>
+          <li><a class="toc-link" href="#wait-options">wait の指定と --announce / --signal-only</a></li>
+          <li><a class="toc-link" href="#exit-codes">終了コードと出力の例</a></li>
+          <li><a class="toc-link" href="#before-start">始める前に、古い未読を片づける</a></li>
+          <li><a class="toc-link" href="#unverified">まだ確かめていないこと</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

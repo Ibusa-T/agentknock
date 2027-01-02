@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>静的検査 — wakebit_ ドキュメント</title>
+  <meta name="description" content="wakebit.testing による契約・R2 静的検査の使い方です。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html" aria-current="page"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">静的検査</h1>
+      <p class="article-lead"><code>wakebit.testing</code> は AST 静的解析によって「<code>send()</code> が絶対に起床コードへ到達しないこと（R2）」を検査します。</p>
+
+      <section id="overview" class="doc-step" aria-labelledby="overview-heading">
+        <h2 id="overview-heading" class="doc-step-heading">1. wakebit.testing が守るもの</h2>
+        <p>将来のリファクタリングで誤って <code>wakebit.send()</code> から <code>DeliveryAdapter</code> や Windows コンソール注入（<code>CONIN$</code>）へ繋がるコードが入らないよう、テストスイートから静的検査を走らせられます。</p>
+        <ul class="doc-list">
+          <li><strong>Fail-closed 設計</strong>: <code>__import__</code>、<code>importlib</code>、<code>import_module</code> などの動的 import を検出した時点で <code>AssertionError</code> を出して止めます。</li>
+          <li><strong>部分一致の誤判定防止</strong>: シンボル判定はモジュール区切り <code>.</code> 単位で一致を検査し、文字列リテラル <code>"CONIN$"</code> や禁止名リテラルも検出します（docstring は対象外）。</li>
+        </ul>
+      </section>
+
+      <section id="shallow-vs-closure" class="doc-step" aria-labelledby="shallow-vs-closure-heading">
+        <h2 id="shallow-vs-closure-heading" class="doc-step-heading">2. 浅い検査と推移閉包検査の違い</h2>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>関数</th>
+                <th>検査範囲</th>
+                <th>用途と注意点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>assert_send_cannot_reach</code></td>
+                <td>指定した関数／メソッド（または再エクスポート）<strong>自身の本文のみ</strong></td>
+                <td>アダプタ固有禁止シンボルを軽く確認するときに使います。薄いラッパー（例: <code>wakebit.send</code> → <code>_default_client.send</code>）の呼び出し先は辿りません。</td>
+              </tr>
+              <tr>
+                <td><code>assert_send_closure_cannot_reach</code></td>
+                <td><code>module_path</code> から <code>import</code> で辿れる全 <code>wakebit.*</code> モジュール（親 <code>__init__.py</code> 含む）の import 時実行部 ＋ 到達可能関数・クラス初期化子の閉包全体</td>
+                <td>実装本体が 1 段奥に隠れていても漏らさず検証し、検査済みモジュール名の <code>set[str]</code> を返します（意図的対象外: DI で注入される外部実装・受信側 <code>run_op.run_send</code>）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="default-forbidden" class="doc-step" aria-labelledby="default-forbidden-heading">
+        <h2 id="default-forbidden-heading" class="doc-step-heading">3. 既定の禁止シンボル（DEFAULT_FORBIDDEN_SYMBOLS）</h2>
+        <p>既定の <code>DEFAULT_FORBIDDEN_SYMBOLS</code> には、コンソール注入・アダプタ起床へ繋がる識別子が含まれます（アダプタ固有のシンボルを足したい場合は引数 <code>forbidden_symbols</code> で渡します）。</p>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">主な禁止シンボル</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-forbidden-list"
+              data-copy-name="主な禁止シンボル一覧"
+              aria-label="主な禁止シンボル一覧をコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-forbidden-list">_adapter, _default_adapter, _win_console, _win_console_ctypes,
+CONIN$, AttachConsole, WriteConsoleInputW, OpenProcess, GetProcessTimes,
+wake, _inject, _find_pid, _find_process_identity,
+find_agy_pid_by_conversation_id, _find_agy_process_by_conversation_id,
+inject_console_input, inject_console_input_verified,
+find_pid_by_lock_path, find_process_by_lock_path</code></pre>
+        </div>
+      </section>
+
+      <section id="run-check" class="doc-step" aria-labelledby="run-check-heading">
+        <h2 id="run-check-heading" class="doc-step-heading">4. 手元で R2 検査を実行する</h2>
+        <p>導入済みパッケージの <code>wakebit/__init__.py</code> に対して浅い検査と推移閉包検査の両方を実行する例です（<code>package_root</code> には <code>wakebit/</code> フォルダを含む親ディレクトリを渡します）。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">verify_r2_static.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-r2-static"
+              data-copy-name="verify_r2_static.py のコード"
+              aria-label="verify_r2_static.py のコードをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-r2-static">from pathlib import Path
+import wakebit
+from wakebit.testing import (
+    assert_send_cannot_reach,
+    assert_send_closure_cannot_reach,
+)
+
+pkg_dir = Path(wakebit.__file__).resolve().parent
+package_root = pkg_dir.parent
+init_file = pkg_dir / "__init__.py"
+
+assert_send_cannot_reach(init_file, entry_func_name="send")
+checked = assert_send_closure_cannot_reach(
+    init_file,
+    entry_func_name="send",
+    package_root=package_root,
+    extra_roots=[("send", "Wakebit")],
+)
+print("checked count:", len(checked), "includes core.mailbox:", "wakebit.core.mailbox" in checked)</code></pre>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">出力の例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-r2-out"
+              data-copy-name="verify_r2_static.py の出力例"
+              aria-label="verify_r2_static.py の出力例をコピー"
+            >コピー</button>
+          </div>
+          <pre class="code-pre"><code id="code-r2-out">checked count: 10 includes core.mailbox: True</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="adapters.html">← 前: 4つの拡張点と実装の決まり</a>
+        <a class="doc-pager-link doc-pager-link--next" href="glossary.html">次: 用語集 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#overview">wakebit.testing が守るもの</a></li>
+          <li><a class="toc-link" href="#shallow-vs-closure">浅い検査と推移閉包検査の違い</a></li>
+          <li><a class="toc-link" href="#default-forbidden">既定の禁止シンボル</a></li>
+          <li><a class="toc-link" href="#run-check">手元で R2 検査を実行する</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

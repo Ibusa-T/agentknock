@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja" class="docs-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4つの拡張点と実装の決まり — wakebit_ ドキュメント</title>
+  <meta name="description" content="4つの Protocol 拡張点とカスタムアダプタの実装規約です。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%2314120F'/%3E%3Crect x='14' y='30' width='20' height='6' fill='%23FFC95C'/%3E%3C/svg%3E">
+  <script>(function(){var d=document.documentElement,t=null;d.classList.add("has-js");try{t=localStorage.getItem("wakebit-theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">wakebit<span class="brand-cursor" aria-hidden="true">_</span></a>
+      <nav class="header-nav" aria-label="グローバルナビゲーション">
+        <a href="getting-started.html">ドキュメント</a>
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="ライトモードに切り替え">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mobile-doc-bar">
+    <div class="container mobile-doc-bar-inner">
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-sidebar"
+        data-drawer-target="doc-sidebar"
+      >
+        <span>目次</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+      <button
+        type="button"
+        class="drawer-trigger"
+        aria-expanded="false"
+        aria-controls="doc-toc"
+        data-drawer-target="doc-toc"
+      >
+        <span>このページの内容</span>
+        <span aria-hidden="true">&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container docs-shell">
+    <aside id="doc-sidebar" class="docs-sidebar" aria-label="ドキュメント目次">
+      <nav aria-label="ページ一覧">
+        <div class="sidebar-groups">
+          <div>
+            <p class="sidebar-group-title">入口</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="getting-started.html"><span>はじめに</span></a></li>
+              <li><a class="sidebar-link" href="install.html"><span>インストールと動作環境</span></a></li>
+              <li><a class="sidebar-link" href="features.html"><span>コアと任意機能の一覧表</span></a></li>
+              <li><a class="sidebar-link" href="troubleshooting.html"><span>困りごとから引く</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">使い方</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="python-api-mcp.html"><span>Python API と MCP</span></a></li>
+              <li><a class="sidebar-link" href="topics.html"><span>話題とターン上限</span></a></li>
+              <li><a class="sidebar-link" href="watch-wait.html"><span>受信コマンド watch と wait</span></a></li>
+              <li><a class="sidebar-link" href="examples.html"><span>例文集</span></a></li>
+              <li><a class="sidebar-link" href="stuck-troubleshooting.html"><span>届かない・止まったとき</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">仕組みと信頼の範囲</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="wake-not-command.html"><span>起こすだけで、命令しない</span></a></li>
+              <li><a class="sidebar-link" href="messages-and-trust.html"><span>メッセージの形と信頼の範囲</span></a></li>
+              <li><a class="sidebar-link" href="windows-safety.html"><span>Windows での起こし方の安全</span></a></li>
+              <li><a class="sidebar-link" href="receiver-rules.html"><span>受け取る側の決まり</span></a></li>
+              <li><a class="sidebar-link" href="pathsafe.html"><span>パスの安全検査</span></a></li>
+              <li><a class="sidebar-link" href="state-stop-quarantine.html"><span>状態・停止・隔離</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">アダプタを作る</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="adapters.html" aria-current="page"><span>4つの拡張点と実装の決まり</span></a></li>
+              <li><a class="sidebar-link" href="static-checks.html"><span>静的検査</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-group-title">参考</p>
+            <ul class="sidebar-list">
+              <li><a class="sidebar-link" href="glossary.html"><span>用語集</span></a></li>
+              <li><a class="sidebar-link" href="license-scope.html"><span>ライセンスと対象外</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+      <p id="sidebar-scroll-cue" class="sidebar-scroll-cue" hidden>↓ 下に続きがあります</p>
+    </aside>
+
+    <main id="main-content" class="docs-article">
+<h1 class="article-title">4つの拡張点と実装の決まり</h1>
+      <p class="article-lead">別のエージェント基盤や通知手段へ広げるための Protocol 契約と、新しい <code>DeliveryAdapter</code> の必須要件です。</p>
+
+      <section id="extension-points" class="doc-step" aria-labelledby="extension-points-heading">
+        <h2 id="extension-points-heading" class="doc-step-heading">1. 4 つの拡張点（Protocol）</h2>
+        <p><code>wakebit._contract</code> には、差し替え可能な 4 つの <code>Protocol</code>（＋隔離ストア <code>DeadLetterStore</code>）が凍結契約として定義されています。</p>
+
+        <div class="doc-table-block">
+          <p class="table-scroll-hint" aria-hidden="true">→ 表の続きは枠内で横にスクロールできます</p>
+          <div class="doc-table-wrap" tabindex="0" role="region" aria-label="表（必要に応じて枠内で横にスクロールできます）">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Protocol</th>
+                <th>必須メソッド・プロパティ</th>
+                <th>同梱実装の例</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>DeliveryAdapter</code></td>
+                <td><code>capabilities</code>, <code>consumes_marker_on_wake</code>, <code>wake(target_id) -&gt; bool</code></td>
+                <td><code>AgyDeliveryAdapter</code>, <code>CallbackDeliveryAdapter</code>, <code>OutboxDeliveryAdapter</code></td>
+              </tr>
+              <tr>
+                <td><code>LivenessProbe</code></td>
+                <td><code>is_alive(target_id) -&gt; bool</code></td>
+                <td><code>FileLockLivenessProbe</code>, <code>AgyLockLivenessProbe</code>, <code>ClaudeSessionLivenessProbe</code>, <code>AlwaysAliveProbe</code>, <code>CallableLivenessProbe</code></td>
+              </tr>
+              <tr>
+                <td><code>AliasRegistry</code></td>
+                <td><code>register</code>, <code>unregister</code>, <code>resolve</code>, <code>list_active</code>, <code>is_registered_id</code></td>
+                <td><code>FileSystemAliasRegistry</code>, <code>InMemoryAliasRegistry</code></td>
+              </tr>
+              <tr>
+                <td><code>Notifier</code></td>
+                <td><code>subscribe(directory, on_created)</code>, <code>start()</code>, <code>stop(timeout=2.0)</code></td>
+                <td><code>WatchdogNotifier</code>, <code>PollingNotifier</code></td>
+              </tr>
+              <tr>
+                <td><code>DeadLetterStore</code>（補助）</td>
+                <td><code>quarantine(marker_path, *, message_id, recipient_id, sender_id, attempts, reason)</code></td>
+                <td><code>FileSystemDeadLetterStore</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      <section id="capabilities" class="doc-step" aria-labelledby="capabilities-heading">
+        <h2 id="capabilities-heading" class="doc-step-heading">2. capabilities 契約と trust label</h2>
+        <p>アダプタは 3 つの capability フィールドを正確に宣言し、強制できない機能をできると偽らない決まりです。</p>
+        <ul class="doc-list">
+          <li><code>surface_custom_json</code>（<code>bool</code>）: 送信 JSON の任意フィールドを受信側コンテキストへ出せるか。</li>
+          <li><code>honor_sender_locale</code>（<code>bool</code>）: 送信側の言語指定を尊重するか（<code>surface_custom_json=True</code> のときのみ意味を持つ）。</li>
+          <li><code>injected_input_trust_label</code>（<code>str</code>）: 新規アダプタ設計では <code>"USER_EXPLICIT"</code>（帰属不能なコンソール注入）、<code>"ATTRIBUTED_METADATA"</code>（<code>sender</code> 付き JSON を受け取る帰属可能チャネル。暗号署名はない）、<code>"SYSTEM"</code> から選びます（既存同梱アダプタの <code>"CALLBACK"</code> と歴史的名称 <code>"OUTBOX_SIGNED_PAYLOAD"</code> は互換維持）。</li>
+        </ul>
+      </section>
+
+      <section id="must-rules" class="doc-step" aria-labelledby="must-rules-heading">
+        <h2 id="must-rules-heading" class="doc-step-heading">3. 新しいアダプタに課される必須ルール</h2>
+        <ol class="doc-list doc-list--ordered">
+          <li><strong>型レベル R2（A1）</strong>: <code>wake(self, target_id: str) -&gt; bool</code> のみを実装し、<code>text</code>・<code>content</code>・<code>**kwargs</code> を一切受け取りません。</li>
+          <li><strong>マーカー所有権（R-M1）</strong>: <code>consumes_marker_on_wake</code> は <code>True</code>（<code>wake()</code> 内で同期配送完了 → Watcher が削除）か <code>False</code>（外部プロセスが後で自力 dequeue → Watcher は削除しない）のどちらか一方を明示します。</li>
+          <li><strong><code>LivenessProbe</code> 互換宣言</strong>: 組み合わせる既定・カスタム probe を文書化します。</li>
+          <li><strong><code>SCOPE_&lt;ADAPTER&gt;.md</code>（B4）</strong>: 導入方法、capability 宣言、動作条件、対象外・代替手段表、R-M1、i18n、R2 テスト名を同梱します。</li>
+          <li><strong>R2 構造テスト（B1）</strong>: <code>tests/test_r2_&lt;adapter&gt;.py</code> に <code>assert_send_cannot_reach</code> テストを置きます。</li>
+          <li><strong><code>audit.jsonl</code> への非干渉</strong>: 監査ログ書き込みは <code>ResidentWatcher</code> の責務です。アダプタ自身は書き込まず、<code>True</code>/<code>False</code>（必要なら <code>last_wake_detail["reason"]</code>）だけを返します。</li>
+        </ol>
+      </section>
+
+      <section id="minimal-adapter" class="doc-step" aria-labelledby="minimal-adapter-heading">
+        <h2 id="minimal-adapter-heading" class="doc-step-heading">4. 最小のカスタムアダプタ骨格</h2>
+        <p><code>DeliveryAdapter</code> と <code>LivenessProbe</code> の契約を満たし、<code>isinstance()</code> で確認する最小例です。</p>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="code-filename">custom_adapter_skeleton.py</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-adapter-skel"
+              data-copy-name="custom_adapter_skeleton.py のコード"
+              aria-label="custom_adapter_skeleton.py のコードをコピー"
+            >コピー</button>
+          </div>
+          <p class="code-scroll-hint">長い行はコード枠内で横にスクロールできます。</p>
+          <pre class="code-pre"><code id="code-adapter-skel">from wakebit._contract import Capabilities, DeliveryAdapter
+from wakebit.core.probe import AlwaysAliveProbe
+
+
+class EchoPrintAdapter:
+    def __init__(self) -&gt; None:
+        self.woken: list[str] = []
+
+    @property
+    def capabilities(self) -&gt; Capabilities:
+        return {
+            "surface_custom_json": True,
+            "honor_sender_locale": False,
+            "injected_input_trust_label": "ATTRIBUTED_METADATA",
+        }
+
+    @property
+    def consumes_marker_on_wake(self) -&gt; bool:
+        return True
+
+    def wake(self, target_id: str) -&gt; bool:
+        self.woken.append(target_id)
+        return True
+
+
+adapter = EchoPrintAdapter()
+probe = AlwaysAliveProbe()
+assert isinstance(adapter, DeliveryAdapter)
+print("ok:", adapter.wake("worker-1"), adapter.woken, probe.is_alive("worker-1"))</code></pre>
+        </div>
+
+        <div class="code-card output-card">
+          <div class="code-card-head">
+            <span class="code-filename">出力の例</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-target="code-adapter-out"
+              data-copy-name="custom_adapter_skeleton.py の出力例"
+              aria-label="custom_adapter_skeleton.py の出力例をコピー"
+            >コピー</button>
+          </div>
+          <pre class="code-pre"><code id="code-adapter-out">ok: True ['worker-1'] True</code></pre>
+        </div>
+      </section>
+
+      <nav class="doc-pager" aria-label="前後のページ">
+        <a class="doc-pager-link" href="state-stop-quarantine.html">← 前: 状態・停止・隔離</a>
+        <a class="doc-pager-link doc-pager-link--next" href="static-checks.html">次: 静的検査 →</a>
+      </nav>
+    </main>
+
+    <aside id="doc-toc" class="docs-toc" aria-label="このページの内容">
+      <nav aria-label="見出し一覧">
+        <p class="toc-title">このページの内容</p>
+        <ul class="toc-list">
+          <li><a class="toc-link" href="#extension-points">4 つの拡張点（Protocol）</a></li>
+          <li><a class="toc-link" href="#capabilities">capabilities 契約と trust label</a></li>
+          <li><a class="toc-link" href="#must-rules">新しいアダプタの必須ルール</a></li>
+          <li><a class="toc-link" href="#minimal-adapter">最小のカスタムアダプタ骨格</a></li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AGPL-3.0-or-later</p>
+      <div class="footer-links">
+        <a href="https://github.com/Ibusa-T/wakebit" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/wakebit/" target="_blank" rel="noopener noreferrer">PyPI</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/site.js" defer></script>
+</body>
+</html>
