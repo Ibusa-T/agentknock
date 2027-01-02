@@ -1056,6 +1056,11 @@ guard does not recognise, it returns `(False, "not_at_input_prompt", 0)`, and
 `agy` picks the message up after the owner answers. `respect_user_typing=False`
 skips the typing check but never this one.
 
+On a Japanese Windows console the cursor is drawn one cell to the right while
+`agy` runs a background command. The guard still treats the box as empty there,
+but only when its one row shows exactly `>` or `agy`'s own hint text. A single
+space typed by the owner looks the same and does not hold the wake back.
+
 ### Read-only environment diagnostics (`run_op.py` `doctor`)
 
 Pass `{"action": "doctor"}` via `run_op.py --payload <payload.json>` (with optional `--wake-locale` / `--output-locale`) to verify native extension loading, TOCTOU hardening, required directories, presence lock counts, stale aliases, state summary counts, dead-letter counts, and effective locales as single-line JSON. `doctor` is strictly read-only and never leaks UUIDs, PIDs, start times, or full paths.
