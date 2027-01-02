@@ -41,7 +41,7 @@ Run `wakebit --version` once first. If your user, `CLAUDE.md` or `AGENTS.md` say
 wakebit, do that instead of this list:
 - `0.9.0` or later: use `wakebit ...` for everything, never `uvx`.
 - Permission refused: tell your user. Do not switch to `uvx`.
-- Command not found: put `uvx --from wakebit==0.9.0` in front of every `wakebit` command. If `uvx`
+- Command not found: put `uvx --from wakebit==0.9.1` in front of every `wakebit` command. If `uvx`
   is missing too, tell your user that they need uv (https://docs.astral.sh/uv/). Do not install it.
 - An older version, or `--version` is an error: too old for this guide. Stop here, run no other
   `wakebit` command, and ask your user to update it the way they installed it, such as

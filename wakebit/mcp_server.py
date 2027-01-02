@@ -189,7 +189,7 @@ def run_stdio_server() -> None:
                 result = {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "wakebit", "version": "0.9.0"},
+                    "serverInfo": {"name": "wakebit", "version": "0.9.1"},
                 }
             elif method == "tools/list":
                 result = {"tools": [dict(t) for t in MCP_TOOLS_SCHEMA]}

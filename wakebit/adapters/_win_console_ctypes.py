@@ -59,6 +59,16 @@ MAX_PEEK_INPUT_EVENTS: Final[int] = 64
 MAX_CONSOLE_READ_COLS: Final[int] = 4096
 INPUT_BOX_RULE_CHAR: Final[str] = "─"
 INPUT_BOX_TEXT_COL: Final[int] = 2
+# agy counts "●" and "○" as one cell, but a Japanese Windows console draws them two
+# cells wide. While such a mark blinks, the cursor is drawn one cell to the right.
+SHIFTED_INPUT_BOX_TEXT_COL: Final[int] = 3
+# What the first row of agy's input box shows when nothing is typed in it.
+EMPTY_INPUT_BOX_ROWS: Final[frozenset[str]] = frozenset(
+    {
+        ">",
+        "> Auto mode: edits & safe commands auto-approved (shift+tab to cycle)",
+    }
+)
 MAX_INPUT_BOX_ROWS: Final[int] = 12
 
 CCH_RM_SESSION_KEY: Final[int] = 32
@@ -600,6 +610,53 @@ def _has_active_cursor_or_input_line(h_conout: int) -> tuple[Optional[bool], int
     return (_has_visible_text(char_buf[:actual_len]), 0)
 
 
+def _read_console_row(h_conout: int, y: int, width: int, height: int) -> tuple[str, int]:
+    """Read one row without trailing spaces. Returns `(row, win32_error)`."""
+    if not 0 <= y < height:
+        return ("", 0)
+    buf = ctypes.create_unicode_buffer(width + 1)
+    chars_read = wintypes.DWORD(0)
+    if not _kernel32.ReadConsoleOutputCharacterW(
+        h_conout, buf, width, COORD(0, y), ctypes.byref(chars_read)
+    ):
+        return ("", ctypes.get_last_error())
+    return (buf[: min(int(chars_read.value), width)].rstrip(), 0)
+
+
+def _is_input_box_rule(row: str) -> bool:
+    return bool(row) and set(row) == {INPUT_BOX_RULE_CHAR}
+
+
+def _is_empty_box_with_shifted_cursor(h_conout: int) -> tuple[bool, int]:
+    """
+    True when the input box is empty although the cursor is drawn one cell to the
+    right of where agy puts it: the box is a single row, and that row is exactly
+    what agy shows when nothing is typed. One typed space looks the same.
+    Returns `(is_empty, win32_error)`.
+    """
+    csbi = CONSOLE_SCREEN_BUFFER_INFO()
+    if not _kernel32.GetConsoleScreenBufferInfo(h_conout, ctypes.byref(csbi)):
+        return (False, ctypes.get_last_error())
+    if int(csbi.dwCursorPosition.X) != SHIFTED_INPUT_BOX_TEXT_COL:
+        return (False, 0)
+    width = min(int(csbi.dwSize.X), MAX_CONSOLE_READ_COLS)
+    height = int(csbi.dwSize.Y)
+    cur_y = int(csbi.dwCursorPosition.Y)
+    rows = []
+    for y in (cur_y - 1, cur_y, cur_y + 1):
+        row, err = _read_console_row(h_conout, y, width, height)
+        if err:
+            return (False, err)
+        rows.append(row)
+    above, text, below = rows
+    return (
+        _is_input_box_rule(above)
+        and text in EMPTY_INPUT_BOX_ROWS
+        and _is_input_box_rule(below),
+        0,
+    )
+
+
 def _find_input_box_cursor(h_conout: int) -> tuple[Optional[tuple[int, int]], int]:
     """
     Locate the cursor inside the agent's input box: rows between two horizontal
@@ -619,36 +676,22 @@ def _find_input_box_cursor(h_conout: int) -> tuple[Optional[tuple[int, int]], in
     if width <= 0:
         return (None, 0)
 
-    def read_row(y: int) -> tuple[str, int]:
-        if not 0 <= y < height:
-            return ("", 0)
-        buf = ctypes.create_unicode_buffer(width + 1)
-        chars_read = wintypes.DWORD(0)
-        if not _kernel32.ReadConsoleOutputCharacterW(
-            h_conout, buf, width, COORD(0, y), ctypes.byref(chars_read)
-        ):
-            return ("", ctypes.get_last_error())
-        return (buf[: min(int(chars_read.value), width)].rstrip(), 0)
-
-    def is_rule(row: str) -> bool:
-        return bool(row) and set(row) == {INPUT_BOX_RULE_CHAR}
-
     below = ""
     for y in range(cur_y + 1, cur_y + 1 + MAX_INPUT_BOX_ROWS):
-        below, err = read_row(y)
+        below, err = _read_console_row(h_conout, y, width, height)
         if err:
             return (None, err)
-        if is_rule(below):
+        if _is_input_box_rule(below):
             break
-    if not is_rule(below):
+    if not _is_input_box_rule(below):
         return (None, 0)
 
     first_row = ""
     for y in range(cur_y, cur_y - MAX_INPUT_BOX_ROWS - 1, -1):
-        row, err = read_row(y)
+        row, err = _read_console_row(h_conout, y, width, height)
         if err:
             return (None, err)
-        if is_rule(row):
+        if _is_input_box_rule(row):
             if y == cur_y or not first_row.startswith(">"):
                 return (None, 0)
             return ((cur_y - y - 1, cur_x), 0)
@@ -734,6 +777,12 @@ def _is_user_typing_with_retries(h_proc: int, h_conin: int) -> tuple[str, int]:
                 scr_typing, scr_err = _has_active_cursor_or_input_line(h_conout)
                 if scr_typing is None:
                     return ("user_typing_check_failed", scr_err)
+                if not typing_now:
+                    empty, box_err = _is_empty_box_with_shifted_cursor(h_conout)
+                    if box_err:
+                        return ("user_typing_check_failed", box_err)
+                    if empty:
+                        return ("ok", 0)
                 typing_now = typing_now or scr_typing
 
             if typing_now:

@@ -189,9 +189,10 @@ trusted, the permission settings are ignored.
 What we checked: on Windows, using the Japanese text of the block above, Claude Code
 2.1.358 and an `agy` 1.6.7 that was watching exchanged five rounds of a calculation
 with nobody touching them, and no operation was refused (one run). Claude Code ran
-without a screen (`-p`), with the same permissions passed at startup. On Linux, five
-rounds also worked with slightly different permissions (one run). Unattended use on
-the normal screen has not been checked.
+without a screen (`-p`), with the same permissions passed at startup. On Linux (Alpine
+Linux, as root), Claude Code on its normal screen also completed five rounds with the
+instructions and permissions above, using the Japanese text (one run). Unattended use
+on the normal screen on Windows has not been checked.
 
 ### If you prefer to stay in control
 
@@ -1148,6 +1149,11 @@ this command?" would approve the command. On that screen, or any screen the
 guard does not recognise, it returns `(False, "not_at_input_prompt", 0)`, and
 `agy` picks the message up after the owner answers. `respect_user_typing=False`
 skips the typing check but never this one.
+
+On a Japanese Windows console the cursor is drawn one cell to the right while
+`agy` runs a background command. The guard still treats the box as empty there,
+but only when its one row shows exactly `>` or `agy`'s own hint text. A single
+space typed by the owner looks the same and does not hold the wake back.
 
 ### Read-only environment diagnostics (`run_op.py` `doctor`)
 

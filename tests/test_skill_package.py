@@ -509,7 +509,8 @@ def test_skill_says_how_to_choose_the_command(capsys):
     assert capsys.readouterr().out == f"wakebit {version}\n"
 
     cases = [
-        f"`{version}` or later: use `wakebit ...` for everything, never `uvx`",
+        # The oldest version that fits the guides: `--version` came with it.
+        "`0.9.0` or later: use `wakebit ...` for everything, never `uvx`",
         "Permission refused: tell your user. Do not switch to `uvx`",
         f"Command not found: put `uvx --from wakebit=={version}` in front",
         "Stop here, run no other `wakebit` command, and ask your user to update it the way they "

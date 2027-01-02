@@ -25,7 +25,7 @@ from tests.test_v034_user_typing_guard_and_runner import (
     _VALID_FT,
 )
 
-WIDTH = 60
+WIDTH = 80
 RULE = "─" * WIDTH
 SUBMIT_DELAY_SEC = 0.08
 
@@ -47,6 +47,12 @@ PERMISSION = (
     ],
     (0, 8),
 )
+# agy counts "●" as one cell, but a Japanese Windows console draws it two cells
+# wide. While such a mark blinks (a background command is running), the cursor
+# sits one cell to the right of where agy means to put it.
+HINT = "> Auto mode: edits & safe commands auto-approved (shift+tab to cycle)"
+SHIFTED_HINT = ([RULE, HINT, RULE, "? for shortcuts"], (3, 1))
+SHIFTED_NO_HINT = ([RULE, ">", RULE, "  ● [22:18:51] ping running"], (3, 1))
 HALF_TYPED = ([RULE, "> half typed", RULE, ""], (12, 1))
 PERMISSION_CURSOR_ON_CHOICE = (PERMISSION[0], (2, 5))
 BLANK = (["", "", ""], (0, 1))
@@ -142,6 +148,63 @@ def test_empty_input_box_is_woken(monkeypatch, screen):
     result, fake = _inject(monkeypatch, screen, NUDGE_TYPED, advance_on="write")
     assert result == (True, "ok", 0)
     assert fake.written == [len("wake") * 2, 2]
+
+
+@windows_console_only
+@pytest.mark.parametrize(
+    "screen", [SHIFTED_HINT, SHIFTED_NO_HINT], ids=["hint", "no-hint"]
+)
+def test_empty_input_box_is_woken_when_the_cursor_is_drawn_one_cell_off(
+    monkeypatch, screen
+):
+    result, fake = _inject(monkeypatch, screen, NUDGE_TYPED, advance_on="write")
+    assert result == (True, "ok", 0)
+    assert fake.written == [len("wake") * 2, 2]
+
+
+@windows_console_only
+@pytest.mark.parametrize(
+    "rows, cursor",
+    [
+        ([RULE, "> a", RULE, ""], (3, 1)),
+        ([RULE, "> A", RULE, ""], (3, 1)),
+        ([RULE, "> Aa", RULE, ""], (4, 1)),
+        ([RULE, HINT + ".", RULE, ""], (3, 1)),
+        ([RULE, HINT[:-1], RULE, ""], (3, 1)),
+        ([RULE, HINT, RULE, ""], (4, 1)),
+        ([RULE, ">", RULE, ""], (4, 1)),
+        ([RULE, ">", "  second line", RULE], (3, 2)),
+        ([RULE, ">", "", RULE], (3, 2)),
+        ([RULE, ">", "  second line", RULE], (3, 1)),
+        ([RULE, HINT, "  second line", RULE], (3, 1)),
+    ],
+    ids=[
+        "one-letter", "one-capital", "two-letters", "longer-than-hint",
+        "shorter-than-hint", "hint-two-off", "empty-two-off", "on-second-row",
+        "on-empty-second-row", "text-below", "text-below-hint",
+    ],
+)
+def test_a_shifted_cursor_is_not_taken_for_an_empty_box_when_text_may_be_there(
+    monkeypatch, rows, cursor
+):
+    result, fake = _inject(monkeypatch, (rows, cursor))
+    assert result[0] is False
+    assert result[1] in ("deferred_user_typing", "not_at_input_prompt")
+    assert fake.written == []
+
+
+def test_windows_and_linux_agree_on_what_an_empty_input_box_shows():
+    from wakebit.adapters import agy_tmux
+
+    assert wc.EMPTY_INPUT_BOX_ROWS == agy_tmux._EMPTY_PROMPT_ROWS
+
+
+@windows_console_only
+def test_a_pending_key_still_defers_when_the_cursor_is_drawn_one_cell_off(monkeypatch):
+    monkeypatch.setattr(wc, "_has_pending_console_key_input", lambda h: (True, 0))
+    result, fake = _inject(monkeypatch, SHIFTED_HINT)
+    assert result == (False, "deferred_user_typing", 0)
+    assert fake.written == []
 
 
 @windows_console_only
